@@ -1,0 +1,186 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: teacher evaluation}\\\large Segmentation metrics, Experiment 6 and Experiment 7}
+\author{Shahin Alakbarov}\date{30 November 2026}
+\begin{document}\maketitle
+
+\section*{Summary}
+I did the three Trello cards in order. First I wrote one evaluation script that every SAM and YOLO model now goes through.
+Then I compared SAM\,1, SAM\,2.1 and SAM\,3 without fine-tuning (Experiment 6), and I evaluated SAM\,2.1 Large zero-shot and
+fine-tuned on 10\%, 25\% and 100\% of the training crops under the same protocol (Experiment 7). The main findings:
+\begin{itemize}
+\item Among box-prompted models, SAM\,3 is the best zero-shot one (val-crop F1 0.562, against 0.538 for SAM\,2.1 Large), but it is
+about 12 times slower. By the rule I fixed before the run, it is worth fine-tuning.
+\item Fine-tuning matters much more than the amount of fine-tuning data. SAM\,2.1 Large goes from F1 0.50 to 0.80 on held-out
+train crops, and the teacher fine-tuned on 10\% is almost as good as the one fine-tuned on 25\% (0.796 against 0.803).
+\item On full-resolution photos every SAM model is much weaker than on crops, even after fine-tuning (best test F1 0.575).
+\item The surprise is SAM\,3 with only the text prompt ``crack'', with no boxes and no GT. It reaches F1 0.728 on the validation crops
+and 0.782 on the full validation photos, far above every box-prompted zero-shot model. On full photos it is even above the fine-tuned
+SAM\,2.1 teachers. These numbers are on validation only, so they still need a test-set check.
+\end{itemize}
+
+\section{One evaluation protocol (card ``Segmentation Metrics'')}
+The script \texttt{scripts/crack\_eval.py} works in two stages, so that every model is scored by the same code on the same images:
+\begin{enumerate}
+\item \textbf{Predict.} A model runs on one split and saves a probability map for every image, together with the model name, the
+prompt mode, the SHA-256 of every checkpoint and the list of images (with its hash).
+\item \textbf{Score.} The saved maps are compared with the GT. Each model's threshold is chosen on the validation split only, and every
+split is reported both at that threshold and at the fixed threshold 0.5. Metrics per image go to a CSV file.
+\end{enumerate}
+\paragraph{Metrics.} Pixel precision, recall, F1 (equal to Dice when pooled over all pixels), IoU, mIoU and mean Dice (averaged
+over images), clDice (skeleton based, sensitive to broken cracks), boundary F-score (boundary pixels matched within 2\,px) and
+thin-crack recall (GT pixels where the crack is at most 4\,px wide).
+
+\paragraph{Prompts.} Box-prompted models get one box per GT connected component of at least 50\,px, the same boxes as in the
+distillation. A model's map is the pixel-wise maximum over its boxes.
+
+\paragraph{Splits.} Crops and full-resolution photos are always reported separately. Crack500 has no crack-free crops, so
+false positives on crack-free pavement cannot be measured on this dataset; the script reports them when such images exist.
+
+As a check, I compared the new script with my earlier teacher bake-off (T0), which used the same prompts at threshold 0.5. All seven
+SAM\,1 and SAM\,2.1 models give exactly the same F1 as before.
+
+\section{Experiment 6: SAM\,1 vs SAM\,2.1 vs SAM\,3, zero-shot}
+All models see the same 348 validation crops and the same box prompts. Threshold chosen on the validation crops.
+\begin{center}\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrcccccccc}
+\toprule
+Model & ms/img & Prec. & Recall & F1 & IoU & mIoU & clDice & Bound.\,F & Thin R.\\
+\midrule
+SAM\,3, box & 3101 & 0.421 & 0.844 & \textbf{0.562} & \textbf{0.391} & \textbf{0.563} & \textbf{0.635} & \textbf{0.354} & 0.681\\
+SAM\,2.1 Large & 250 & 0.395 & 0.844 & 0.538 & 0.368 & 0.550 & 0.574 & 0.335 & 0.653\\
+SAM\,2.1 Small & 100 & 0.373 & 0.865 & 0.521 & 0.353 & 0.514 & 0.566 & 0.311 & 0.681\\
+SAM\,2.1 Base+ & 143 & 0.371 & 0.797 & 0.506 & 0.339 & 0.504 & 0.508 & 0.288 & 0.584\\
+SAM\,2.1 Tiny & 92 & 0.361 & 0.804 & 0.498 & 0.332 & 0.489 & 0.484 & 0.263 & 0.616\\
+SAM\,1 ViT-L & 1239 & 0.265 & 0.829 & 0.401 & 0.251 & 0.392 & 0.438 & 0.236 & 0.595\\
+SAM\,1 ViT-B & 471 & 0.266 & 0.796 & 0.399 & 0.249 & 0.378 & 0.432 & 0.230 & 0.518\\
+SAM\,1 ViT-H & 2317 & 0.262 & 0.810 & 0.396 & 0.247 & 0.373 & 0.419 & 0.220 & 0.528\\
+\bottomrule
+\end{tabular}\end{center}
+
+On the 50 full-resolution validation photos all values are much lower, and SAM\,2.1 Large falls behind the three smaller SAM\,2.1 models:
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+Full val photos, F1 & Threshold 0.5 & Threshold chosen on val\\
+\midrule
+SAM\,3, box & \textbf{0.304} & \textbf{0.360}\\
+SAM\,2.1 Base+ / Tiny / Small & 0.194 to 0.229 & 0.243 to 0.284\\
+SAM\,2.1 Large & 0.179 & 0.186\\
+SAM\,1 (B, L, H) & 0.142 to 0.155 & 0.172 to 0.229\\
+\bottomrule
+\end{tabular}\end{center}
+
+What I take from this:
+\begin{itemize}
+\item SAM\,3 is the best zero-shot teacher on F1, IoU, mIoU, clDice and boundary F-score. Its lead is largest on clDice (0.635 against
+0.574 for SAM\,2.1 Large), so its cracks stay more connected. SAM\,2.1 Small has a slightly higher recall and the same thin-crack recall.
+SAM\,3 is also the slowest model: 3.1\,s per crop on a T4, about 12 times SAM\,2.1 Large.
+\item SAM\,2.1 is clearly better than SAM\,1. Within SAM\,2.1, size matters little on crops (F1 0.50 to 0.54).
+\item Every model over-segments. Recall is about 0.8 and precision only 0.26 to 0.43: without fine-tuning, SAM marks much of the pavement
+inside each box as crack.
+\item Zero-shot SAM is very weak on full photos (F1 at most 0.36). SAM shrinks the 2560\,px photo to 1024\,px, so thin cracks become one or
+two pixels wide, while each box covers a large area of pavement.
+\item My rule was to fine-tune SAM\,3 if its box mode came within 0.02 F1 of SAM\,2.1 Large or beat it. It is 0.024 better,
+so I will fine-tune it (Experiment 8).
+\end{itemize}
+
+\subsection*{SAM\,3 with a text prompt (E6b)}
+In the text mode SAM\,3 gets only a noun phrase and finds every matching instance in the image by itself: no boxes and no GT are used.
+The first run crashed on a software problem inside SAM\,3, so I reran this part separately (E6b) with the same scoring script.
+I tried three prompts on the validation crops and kept the best one; its threshold is also chosen on validation.
+\begin{center}\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{llcccccccc}
+\toprule
+Prompt & Split & Thr. & Prec. & Recall & F1 & IoU & clDice & Bound.\,F & Thin R.\\
+\midrule
+``crack'' & val crops & 0.20 & 0.718 & 0.739 & \textbf{0.728} & 0.573 & 0.743 & 0.370 & 0.591\\
+``pavement crack'' & val crops & 0.20 & 0.766 & 0.585 & 0.663 & 0.496 & 0.722 & 0.380 & 0.492\\
+``road crack'' & val crops & 0.10 & 0.701 & 0.558 & 0.621 & 0.451 & 0.650 & 0.334 & 0.489\\
+``crack'' & val photos & 0.40 & 0.735 & 0.836 & \textbf{0.782} & 0.643 & 0.867 & 0.316 & 0.612\\
+\bottomrule
+\end{tabular}\end{center}
+The plain prompt ``crack'' works best, and more specific prompts lose recall. For comparison, on the validation crops the box-prompted zero-shot
+models reach at most 0.562 (SAM\,3) and the fine-tuned SAM\,2.1 teachers 0.824 to 0.840. On the full validation photos the text mode
+(0.782) is above all fine-tuned SAM\,2.1 teachers (0.729 to 0.768) and far above box-prompted SAM\,3 (0.360). A likely reason is that the
+text mode finds the crack itself, while a box from a long crack covers a large area of pavement that SAM then partly fills.
+
+Two cautions. The threshold is low (0.20 on crops) and was chosen on the same validation images it is reported on, so the values are
+optimistic; at 0.5 the crop F1 is 0.519, with precision 0.89 and recall 0.37. And thin-crack recall (0.59) is lower than that of the
+fine-tuned teachers (about 0.64). Both points need the test set. The text mode is as slow as the box mode (about 3.2\,s per image on a T4).
+
+\section{Experiment 7: standardized evaluation of the fine-tuned SAM\,2.1 Large}
+I compare four teachers: SAM\,2.1 Large zero-shot, the two teachers from my distillation runs (fine-tuned on 10\% of the train photos,
+201 crops, and on 25\%, 478 crops), and a new teacher fine-tuned on all 1896 crops with the same recipe (mask decoder and prompt encoder,
+10 epochs, best validation epoch kept). The new teacher reached a validation F1 of 0.840 during training.
+
+The notebook rebuilds the 10\% and 25\% subsets, checks their hashes against the ones the teachers were trained on, and checks that the
+10\% subset lies inside the 25\% subset. It also saves the image lists and the SHA-256 of every checkpoint. The 1418 train crops outside
+the 25\% subset are therefore unseen by the zero-shot, 10\% and 25\% teachers.
+
+\subsection*{Held-out train crops (1418), identical prompts, threshold 0.5}
+\begin{center}\small
+\begin{tabular}{lcccccccc}
+\toprule
+Teacher & Prec. & Recall & F1 & IoU & mIoU & clDice & Bound.\,F & Thin R.\\
+\midrule
+Zero-shot & 0.379 & 0.742 & 0.502 & 0.335 & 0.512 & 0.538 & 0.281 & 0.603\\
+Fine-tuned, 10\% & 0.801 & 0.790 & 0.796 & 0.660 & 0.656 & 0.820 & 0.404 & 0.623\\
+Fine-tuned, 25\% & 0.797 & 0.809 & \textbf{0.803} & \textbf{0.671} & \textbf{0.664} & \textbf{0.834} & 0.404 & \textbf{0.651}\\
+\bottomrule
+\end{tabular}\end{center}
+The 100\% teacher is not in this table, because it was trained on these crops. The 25\% value (F1 0.803) is exactly what I measured
+for the masks that this teacher made in my distillation run, so the new protocol reproduces the old number.
+
+\subsection*{Official splits, threshold chosen on validation}
+\begin{center}\small
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{4}{c}{Test crops (1124)} & \multicolumn{4}{c}{Test full photos (200)}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Teacher & F1 & IoU & clDice & Thin R. & F1 & IoU & clDice & Thin R.\\
+\midrule
+Zero-shot & 0.467 & 0.305 & 0.500 & 0.622 & 0.147 & 0.079 & 0.190 & 0.584\\
+Fine-tuned, 10\% & 0.748 & 0.597 & 0.769 & 0.590 & 0.436 & 0.279 & 0.431 & 0.445\\
+Fine-tuned, 25\% & 0.762 & 0.616 & 0.794 & 0.618 & 0.536 & 0.366 & 0.544 & 0.458\\
+Fine-tuned, 100\% & \textbf{0.777} & \textbf{0.635} & \textbf{0.818} & \textbf{0.625} & \textbf{0.575} & \textbf{0.403} & \textbf{0.602} & \textbf{0.552}\\
+\bottomrule
+\end{tabular}\end{center}
+On the validation crops the F1 values are 0.538, 0.824, 0.828 and 0.840 in the same order.
+
+What I take from this:
+\begin{itemize}
+\item Fine-tuning is the big step. F1 rises from about 0.50 to about 0.80 on every crop split, and precision more than doubles
+(0.38 to 0.80 on the held-out crops). Fine-tuning mainly teaches SAM where the crack ends inside the box.
+\item More fine-tuning data helps only a little on crops: from 10\% to 100\% of the masks, test-crop F1 rises by 0.029. This is why my
+label distillation works almost as well with 10\% of the masks as with 25\%.
+\item On full photos more data helps more (test F1 0.436, 0.536 and 0.575), but even the best teacher stays far below its crop score.
+For full photos the teacher should run on tiles at the crop scale, as the YOLO student does, instead of on the shrunk photo.
+\item Boundary F-score is low for every model (at most 0.48). Crack500's GT edges are drawn roughly, so matching edges within
+2\,px is strict; I report it but would not use it to choose models.
+\end{itemize}
+
+\section{Open points}
+\begin{itemize}
+\item On the full photos, the threshold chosen on the 50 validation photos often lands at the edge of the grid (0.85 to 0.95). With only
+50 photos this choice is noisy, so for photos I also report threshold 0.5 in the saved results.
+\item The test numbers of the fine-tuned teachers come from one fine-tuning run each.
+\item The boxes come from the GT components, as in the distillation, so these are upper bounds for hand-drawn boxes.
+\end{itemize}
+
+\section{Next steps}
+\begin{enumerate}
+\item SAM\,3 text prompt on the test set: score ``crack'' on the 1124 test crops and 200 test photos with the threshold fixed from
+validation (about 1.5\,h). If it holds, SAM\,3 can label images that have no annotation at all.
+\item SAM\,3 text as a teacher with no annotation: repeat my 0\%-mask distillation run, where zero-shot SAM\,2 box masks gave the student
+only 0.335 mAP50, with SAM\,3 text masks instead. No masks and no boxes would be needed for training.
+\item Experiment 8: fine-tune SAM\,3 in its box mode. Its box mode uses the same decoder design as SAM\,2, so my fine-tuning
+code should carry over with small changes. Then evaluate it with this protocol next to the 10\% and 25\% SAM\,2.1 teachers.
+\item Experiment 9: score the YOLO students (trained with 10\%, 25\% and 100\% of the masks, with and without SAM's labels) with the same
+script, so that teachers and students appear in one table under one protocol.
+\item Full photos: add tiled inference at the crop scale for SAM and compare it with the current whole-photo result.
+\end{enumerate}
+\end{document}
