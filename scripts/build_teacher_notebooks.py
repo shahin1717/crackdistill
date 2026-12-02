@@ -7,6 +7,9 @@ Build the teacher notebooks in teacher_notebooks/ (separate from the student tra
   T2_sam3_zeroshot.ipynb          SAM 3 zero-shot with the text prompt "crack", same metrics (bake-off; optional)
   E6_zero_shot_sam1_sam2_sam3.ipynb   Trello "Experiment 6": SAM 1 / 2.1 / 3 zero-shot under scripts/crack_eval.py
   E7_finetuned_sam2_eval.ipynb        Trello "Experiment 7": zero-shot vs 10% / 25% / 100% fine-tuned SAM 2.1 Large
+  E10_sam3_text_test.ipynb            Trello "Experiment 10": frozen SAM 3 text prompt "crack" on the test crops and photos
+  DT1_sam2_direct_vs_tiled.ipynb      Trello "Direct vs Tiled Inference": SAM 2.1 Large (zero-shot, 25%, 100%), photos
+  DT2_sam3_direct_vs_tiled.ipynb      Trello "Direct vs Tiled Inference": SAM 3 text "crack" (and optionally SAM 3 box)
 
 Usage: python scripts/build_teacher_notebooks.py
 """
@@ -440,10 +443,312 @@ print("Failed commands:", FAILED or "none")
     ])
 
 
+# Experiment 10: everything that defines the SAM 3 text teacher is fixed before the test set is touched
+SAM3_COMMIT = "31cb7e624e4fe95301b1be1d4e809111593d2e45"   # facebookresearch/sam3 main on 2026-11-17, used by E6b
+SAM3_HF_REVISION = "3c879f39826c281e95690f02c7821c4de09afae7"   # facebook/sam3 (sam3.pt), unchanged since 2025-11-20
+E10_FROZEN = {"valcrop": 0.20, "valdata": 0.40}           # chosen on validation in E6b
+E10_VAL = {"valcrop": 0.728, "valdata": 0.782}            # E6b validation F1 at those thresholds
+# E7, SAM 2.1 Large box prompts, threshold chosen on val: test F1 (crops, photos)
+E7_TEST = {"SAM 2.1 L zero-shot (box)": (0.467, 0.147), "SAM 2.1 L ft 10% (box)": (0.748, 0.436),
+           "SAM 2.1 L ft 25% (box)": (0.762, 0.536), "SAM 2.1 L ft 100% (box)": (0.777, 0.575)}
+
+
+def e10():
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    assert env != SAM3_ENV
+    freeze = " ".join(f"{k}={v:.2f}" for k, v in E10_FROZEN.items())
+    common = f"--model sam3_text --prompt crack --name sam3_text_crack --sam3-revision {SAM3_HF_REVISION} --crack500 {{CRACK500}} --out runs/eval"
+    return make_nb([
+        make_cell("markdown", f"""# E10: zero-shot SAM 3 text prompt on the test set (Trello: Experiment 10)
+Can zero-shot SAM 3 segment cracks on unseen images without any box or mask? Everything is frozen from E6b:
+
+* **SAM 3 code** `facebookresearch/sam3@{SAM3_COMMIT[:7]}`, **checkpoint** `facebook/sam3` `sam3.pt` at revision
+  `{SAM3_HF_REVISION[:7]}`, in its own Python 3.12 env (package versions saved to `env_freeze.txt`).
+* **Prompt** `"crack"`, instance confidence cutoff 0.05, score map = max over instances of mask probability x score.
+* **Thresholds** 0.20 for crops and 0.40 for full photos (chosen on validation in E6b); threshold 0.5 is reported too.
+
+**Order:** (1) re-run validation and confirm E6b (F1 0.728 crops, 0.782 photos, tolerance 0.01); the notebook stops here if it
+does not match, before the test set is read. (2) 1124 test crops and 200 test photos. GT is used only for scoring.
+
+**Reported:** pixel F1, IoU, precision / recall, macro metrics, clDice, boundary F-score, thin-crack recall, ms per image,
+95% intervals by resampling parent photos, the other-camera subgroup of the photos, overlays, per-image CSVs and maps.
+
+**Attach:** `distill-datasetforme`, and if available the output of the first E10 run (its maps are reused after a
+check). **Secret:** `HF_TOKEN`. **GPU:** T4, Internet on. **Time:** ~2 h, ~30 min with the earlier crop maps. **Download:** `e10_eval.zip`."""),
+        make_cell("code", "!mkdir -p scripts checkpoints runs\n!pip install -q scikit-image"),
+        *writefiles(),
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", RUN + "\n" + env + f"""
+run(f"uv pip freeze --python {{PY3}} > runs/env_freeze.txt")
+print("[SAM3] pinned:", [l for l in Path("runs/env_freeze.txt").read_text().splitlines() if "sam3" in l or l.startswith("torch==")])"""),
+        make_cell("code", f"""# ── Maps of an earlier E10 run (optional) ──
+# The first two E10 runs (2026-12-01) finished valcrop, valdata and testcrop, then ran out of GPU memory on a test photo.
+# The photo path now upsamples the instance masks in chunks (same maps, less memory). If an earlier run's output is
+# attached (Add input -> Your Work -> notebook output), its CROP maps are reused when they were made with the same
+# pinned code, checkpoint, prompt, cutoff and image list. Photos are always predicted here, so the valdata check
+# (E6b 0.782) tests the new code before the test photos are read.
+import os, shutil, sys
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+sys.path.insert(0, "scripts")
+from crack_eval import manifest, split_items
+PIN = {{"prompt": "crack", "hf_revision": "{SAM3_HF_REVISION}", "sam3_commit": "{SAM3_COMMIT}", "confidence_threshold": 0.05}}
+REUSED = {{}}
+
+def earlier_maps(split):
+    \"\"\"Folder of an attached earlier run's maps for `split` if they match the pinned settings, else None.\"\"\"
+    want = manifest(split_items(CRACK500, split))["sha256"]
+    for m in Path("/kaggle/input").rglob("sam3_text_crack/" + split + "/meta.json"):
+        meta = json.loads(m.read_text())
+        bad = {{k: meta.get(k) for k, v in PIN.items() if meta.get(k) != v}}
+        if meta["manifest"]["sha256"] != want:
+            bad["manifest"] = meta["manifest"]["n"]
+        if not bad and all((m.parent / f"{{st}}.png").exists() for st in meta["manifest"]["stems"]):
+            return m.parent
+        print(f"[Reuse] {{m.parent}} does not match the pinned settings: {{bad}}")
+    return None
+
+def predict(split):
+    \"\"\"Reuse matching earlier maps for `split`, or run SAM 3 on it. Returns True on success.\"\"\"
+    src = earlier_maps(split) if split in ("valcrop", "testcrop") else None
+    dst = Path("runs/eval/sam3_text_crack") / split
+    if src is not None:
+        shutil.copytree(src, dst, dirs_exist_ok=True)
+        REUSED[split] = str(src)
+        print(f"[Reuse] {{split}}: maps of the earlier run, {{src}}")
+        return True
+    return run(f"{{PY3}} scripts/crack_eval.py predict {common} --split {{split}}")"""),
+        make_cell("code", f"""# ── Step 1: validation at the frozen settings must reproduce E6b before the test set is read ──
+for split in ("valcrop", "valdata"):
+    assert predict(split), f"[FATAL] SAM 3 on {{split}}"
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models sam3_text_crack --freeze {freeze}")
+s = json.loads(Path("runs/eval/summary.json").read_text())["sam3_text_crack"]
+E6B = {E10_VAL!r}
+for split, f1_e6b in E6B.items():
+    f1 = s["splits"][split]["val_tuned"]["f1"]
+    print(f"[Confirm] {{split}}: F1 {{f1:.3f}} at threshold {{s['thresholds'][split]:.2f}}, E6b {{f1_e6b:.3f}}")
+    assert abs(f1 - f1_e6b) < 0.01, f"[STOP] {{split}} does not reproduce E6b: the setup differs; do not run the test set"
+print("[Confirm] validation reproduces E6b: the settings are frozen, going to the test set")"""),
+        make_cell("code", f"""# ── Step 2: the test set, no change to any setting ──
+for split in ("testcrop", "testdata"):
+    assert predict(split), f"[FATAL] SAM 3 on {{split}}"
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models sam3_text_crack --freeze {freeze}")"""),
+        make_cell("code", f"""# ── Results ──
+import pandas as pd
+pd.set_option("display.width", 250)
+s = json.loads(Path("runs/eval/summary.json").read_text())["sam3_text_crack"]
+cols = ["threshold", "precision", "recall", "f1", "iou", "miou", "mean_dice", "macro_precision", "macro_recall",
+        "cldice", "boundary_f", "thin_recall"]
+rows = []
+for split in ("valcrop", "testcrop", "valdata", "testdata"):
+    e = s["splits"][split]
+    for tag in ("val_tuned", "fixed_0.5"):
+        if tag == "fixed_0.5" and e["fixed_0.5"]["threshold"] == e["val_tuned"]["threshold"]:
+            continue
+        m = e[tag]
+        rows.append({{"split": split, "thr": tag, **{{k: m[k] for k in cols}}, "F1 95% CI": "{{:.3f}}-{{:.3f}}".format(*m["ci95"]["f1"]),
+                     "parents": m["ci95"]["parents"], "ms/img": e["meta"]["ms_per_image"]}})
+df = pd.DataFrame(rows)
+print(df.to_string(index=False, float_format=lambda x: f"{{x:.3f}}"))
+df.to_csv("runs/eval/e10_table.csv", index=False)
+
+sub = s["splits"]["testdata"]["val_tuned"]["subgroups"]
+print("\\nTest photos by camera (frozen threshold):", {{g: {{"images": v["images"], "f1": round(v["f1"], 3), "iou": round(v["iou"], 3)}} for g, v in sub.items()}})
+
+t = s["splits"]
+print("\\nTest F1, threshold chosen on validation (SAM 2.1 rows from E7, same script and splits):")
+cmp = {{"SAM 3 text 'crack' (no boxes)": (t["testcrop"]["val_tuned"]["f1"], t["testdata"]["val_tuned"]["f1"]), **{E7_TEST!r}}}
+print(pd.DataFrame(cmp, index=["test crops", "test photos"]).T.to_string(float_format=lambda x: f"{{x:.3f}}"))
+
+meta = s["splits"]["testcrop"]["meta"]
+settings = {{"prompt": "crack", "confidence_threshold": meta.get("confidence_threshold"), "thresholds": s["thresholds"],
+            "frozen": s["frozen"], "sam3_commit": meta.get("sam3_commit"), "hf_repo": meta.get("hf_repo"),
+            "hf_revision": meta.get("hf_revision"), "checkpoints": meta.get("checkpoints"), "autocast": meta.get("autocast"),
+            "reused_maps": REUSED, "manifests": {{sp: e["manifest"] for sp, e in t.items()}}}}
+Path("runs/eval/e10_settings.json").write_text(json.dumps(settings, indent=1))
+print("\\n" + json.dumps({{k: v for k, v in settings.items() if k != "manifests"}}, indent=1))
+assert settings["sam3_commit"] == "{SAM3_COMMIT}", "[CHECK] the installed sam3 commit is not the pinned one"
+"""),
+        make_cell("code", """# ── Overlays (white: hit, red: false positive, blue: missed) and the archive ──
+run(f"python scripts/crack_eval.py examples --crack500 {CRACK500} --out runs/eval --models sam3_text_crack --split testcrop --n 12")
+run(f"python scripts/crack_eval.py examples --crack500 {CRACK500} --out runs/eval --models sam3_text_crack --split testdata --n 8")
+!cp runs/env_freeze.txt runs/eval/ && cd runs && zip -qr ../e10_eval.zip eval && ls -lh ../e10_eval.zip
+print("Failed commands:", FAILED or "none")"""),
+    ])
+
+
+# ── Direct vs tiled inference on the full photos (Trello: "Direct vs Tiled Inference — SAM and YOLO") ──
+# Every predict job runs as one shard per GPU (Kaggle "GPU T4 x2" gives two), then the shards are merged and checked.
+GPU_RUN = """import threading, time, torch
+NGPU = max(1, torch.cuda.device_count())
+print(f"[GPU] {NGPU} x {torch.cuda.get_device_name(0)}")
+Path("runs/logs").mkdir(parents=True, exist_ok=True)
+
+def predict_all(jobs):
+    \"\"\"jobs: (python, model args, name, split, mode). Each job runs as NGPU shards in parallel, then is merged.\"\"\"
+    def worker(g):
+        for py, args, name, split, mode in jobs:
+            log = Path(f"runs/logs/{name}_{split}_gpu{g}.log")
+            cmd = (f"CUDA_VISIBLE_DEVICES={g} {py} scripts/crack_eval.py predict {args} --name {name} --split {split} "
+                   f"--mode {mode} --shard {g}/{NGPU} --crack500 {CRACK500} --out runs/eval > {log} 2>&1")
+            t0 = time.time()
+            ok = subprocess.run(cmd, shell=True).returncode == 0
+            print(f"[gpu{g}] {'done' if ok else 'FAILED'} {name}/{split} in {(time.time() - t0) / 60:.1f} min", flush=True)
+            if not ok:
+                FAILED.append(cmd)
+                print(log.read_text()[-3000:], flush=True)
+    threads = [threading.Thread(target=worker, args=(g,)) for g in range(NGPU)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    for py, args, name, split, mode in jobs:
+        run(f"python scripts/crack_eval.py merge --out runs/eval --name {name} --split {split}")
+"""
+
+DT_RESULTS = """# ── Score (thresholds chosen on the 50 val photos, per model and mode), paired table, overlays ──
+assert not FAILED, FAILED
+names = [f"{b}_{m}" for b in BASES for m in ("direct", "tiled")]
+assert run(f"python scripts/crack_eval.py score --crack500 {CRACK500} --out runs/eval --models {' '.join(names)}")
+for b in BASES:
+    run(f"python scripts/crack_eval.py paired --crack500 {CRACK500} --out runs/eval --direct {b}_direct --tiled {b}_tiled --split valdata testdata")
+import pandas as pd
+pd.set_option("display.width", 250)
+s = json.loads(Path("runs/eval/summary.json").read_text())
+cols = ["threshold", "precision", "recall", "f1", "iou", "cldice", "boundary_f", "thin_recall"]
+rows = []
+for b in BASES:
+    for m in ("direct", "tiled"):
+        for tag in ("val_tuned", "fixed_0.5"):
+            e = s[f"{b}_{m}"]["splits"]["testdata"]
+            rows.append({"model": b, "mode": m, "thr": tag, **{k: e[tag][k] for k in cols},
+                         "FP/Mpx": e[tag]["fp_per_mpx"], "F1 95% CI": "{:.3f}-{:.3f}".format(*e[tag]["ci95"]["f1"]),
+                         "ms/photo": e["meta"]["ms_per_image"]})
+df = pd.DataFrame(rows)
+print("Test photos (200), threshold chosen on the 50 val photos per model and mode:")
+print(df.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+df.to_csv("runs/eval/dt_table.csv", index=False)
+for b in BASES:
+    pj = json.loads(Path(f"runs/eval/paired_{b}_direct_vs_{b}_tiled_testdata.json").read_text())["tags"]["val_tuned"]
+    print(f"\\n{b}: tiled - direct F1 on the same 200 photos (95% interval over photos), and false-positive pixels")
+    for r in ("all", "seam", "interior", "edge"):
+        e = pj[r]
+        print(f"  {r:<9} direct {e['f1_direct']:.3f}  tiled {e['f1_tiled']:.3f}  diff {e['tiled_minus_direct']:+.3f} "
+              f"[{e['ci95'][0]:+.3f}, {e['ci95'][1]:+.3f}]  FP px {e['fp_direct']:,} -> {e['fp_tiled']:,}")
+    print("  cameras:", {g: (round(v["f1_direct"], 3), round(v["f1_tiled"], 3)) for g, v in pj["subgroups"].items()})
+Path("runs/eval/dt_settings.json").write_text(json.dumps({n: {"thresholds": s[n]["thresholds"],
+    "meta": {k: v for k, v in s[n]["splits"]["testdata"]["meta"].items() if k not in ("environment",)}} for n in names}, indent=1))
+for b in BASES:      # reconstruction overlays: image | GT | direct | tiled (white hit, red false positive, blue missed)
+    run(f"python scripts/crack_eval.py examples --crack500 {CRACK500} --out runs/eval --models {b}_direct {b}_tiled --split testdata --n 6")
+print("Failed commands:", FAILED or "none")"""
+
+DT_INTRO = """**Question:** is SAM's weak full-photo score (E7: 0.58 F1 at best, YOLO 0.71) caused by the inference scale, by the
+prompting, or by the model? Each model runs on the same 50 val and 200 test photos in two modes:
+
+* **direct:** the whole photo in one pass (SAM resizes it to 1024 / 1008 px inside, so a 2560 px photo is shrunk ~2.5x);
+* **tiled:** the YOLO reference grid: photo x0.8 (the crops' scale), 512 px tiles, stride 256 (50% overlap), grey
+  padding (114) on the last row / column, tiles merged by the pixel-wise maximum, resized back (bilinear). Each tile
+  then goes through the model's own resize, so the modes share scene coverage, not internal resolution.
+* **Box prompts in tiles:** the GT component boxes (>= 50 px) are scaled by 0.8 and clipped to each tile; a clipped
+  box under 8 px on its longer side is dropped; a tile without a box gets no prompt and an empty map. No GT pixel
+  mask is used for prediction. Text and YOLO modes get no GT at all.
+* **Thresholds:** chosen on the 50 val photos separately for every model and mode, then frozen for the 200 test photos;
+  0.5 is reported too. Timing includes tiling and merging (GPU time per photo, summed over the two GPUs).
+* **Reported:** F1, IoU, clDice, boundary F, thin recall, false positives, ms per photo; the paired tiled - direct
+  difference with a 95% interval over photos; the same split into tile-seam bands, the interior and the image edge;
+  the camera subgroups; overlays; checks of the maps, manifests and settings (scripts/crack_eval.py)."""
+
+
+def dt1():
+    return make_nb([
+        make_cell("markdown", f"""# DT1: direct vs tiled inference, SAM 2.1 Large (Trello: Direct vs Tiled Inference)
+{DT_INTRO}
+
+**Models:** SAM 2.1 Large zero-shot, fine-tuned on 25% (the R2 teacher) and on 100% (E7), box prompts; and the YOLO
+students R2 (`best.pt` from the R2 seed-0 output) and R0 (if its output is attached), with no GT.
+
+**Attach:** `distill-datasetforme`, the output of **E7** (for the 100% decoder `runs/teacher_ft100/sam2_crack_decoder.pt`)
+and of **R2 seed 0** (`r2-sam-labels-p25-seed0`, the 25% decoder and the R2 student). Optional, for YOLO R0: the A4
+notebook output (`A4_baseline_ultra_aug_seed0`) or a small dataset holding `baseline_ultra_aug_seed0.pt`. **Accelerator:** GPU T4 x2. **Time:** ~1.5 h.
+**Download:** `dt1_eval.zip`."""),
+        make_cell("code", EVAL_INSTALL + "\n!pip install -q ultralytics"),
+        *writefiles(),
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", "from pathlib import Path\n" + DOWNLOAD),
+        make_cell("code", """# ── Fine-tuned decoders from the attached outputs ──
+from scripts.crack_eval import sha256
+decs = sorted(Path("/kaggle/input").rglob("sam2_crack_decoder.pt"))
+W = {"sam2_ft25": [d for d in decs if "p25" in str(d)], "sam2_ft100": [d for d in decs if "teacher_ft100" in str(d)]}
+for k, v in W.items():
+    print(f"[Teacher] {k}: {v[0] if v else 'NOT FOUND'}" + (f"  sha256 {sha256(v[0])[:12]}" if v else ""))
+W = {k: v[0] for k, v in W.items() if v}
+assert W, f"[FATAL] attach the E7 and / or R2 seed-0 outputs: {decs}"
+# YOLO students (best.pt of the attached training outputs)
+pts = sorted(q for q in Path("/kaggle/input").rglob("*.pt") if q.name == "best.pt" or q.stem.startswith(("sam_labels_p25_seed0", "baseline_ultra_aug_seed0")))
+Y = {"yolo_R2": [q for q in pts if "sam_labels_p25_seed0" in str(q)], "yolo_R0": [q for q in pts if "baseline_ultra_aug_seed0" in str(q)]}
+for k, v in Y.items():
+    print(f"[Student] {k}: {v[0] if v else 'NOT FOUND'}" + (f"  sha256 {sha256(v[0])[:12]}" if v else ""))
+Y = {k: v[0] for k, v in Y.items() if v}
+"""),
+        make_cell("code", RUN + "\n" + GPU_RUN + """
+# ── All maps: three teachers x direct / tiled x val / test photos ──
+TEACHERS = {"sam2_zeroshot": None, **W}
+BASES = list(TEACHERS) + list(Y)
+ARGS = {**{b: "--model sam2.1_large" + (f" --weights {w}" if w else "") for b, w in TEACHERS.items()},
+        **{b: f"--model yolo --weights {w}" for b, w in Y.items()}}
+jobs = [("python", ARGS[b], f"{b}_{m}", split, m) for split in ("valdata", "testdata") for b in BASES for m in ("direct", "tiled")]
+predict_all(jobs)"""),
+        make_cell("code", DT_RESULTS + f"""
+E7 = {E7_TEST!r}
+for b, label in (("sam2_zeroshot", "SAM 2.1 L zero-shot (box)"), ("sam2_ft25", "SAM 2.1 L ft 25% (box)"), ("sam2_ft100", "SAM 2.1 L ft 100% (box)")):
+    if b in BASES:
+        print(f"[Confirm] {{b}}_direct test photos F1 {{s[b + '_direct']['splits']['testdata']['val_tuned']['f1']:.3f}}, E7 {{E7[label][1]:.3f}}")
+for b, ref in (("yolo_R2", 0.711), ("yolo_R0", 0.707)):     # tiled YOLO = the earlier shared-protocol reference
+    if b in BASES:
+        print(f"[Confirm] {{b}}_tiled test photos F1 {{s[b + '_tiled']['splits']['testdata']['val_tuned']['f1']:.3f}}, reference {{ref:.3f}}")
+!cd runs && zip -qr ../dt1_eval.zip eval && ls -lh ../dt1_eval.zip"""),
+    ])
+
+
+def dt2():
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    rev = f"--sam3-revision {SAM3_HF_REVISION}"
+    return make_nb([
+        make_cell("markdown", f"""# DT2: direct vs tiled inference, SAM 3 (Trello: Direct vs Tiled Inference)
+{DT_INTRO}
+
+**Models:** SAM 3 text prompt `"crack"` (frozen since E6b; no boxes, no GT), pinned as in E10
+(`sam3@{SAM3_COMMIT[:7]}`, `facebook/sam3` revision `{SAM3_HF_REVISION[:7]}`). Set `WITH_BOX = True` to add SAM 3 box
+prompts (about +3 h). The direct text maps must reproduce E10 on the val photos (F1 0.782) before the test photos are read.
+
+**Attach:** `distill-datasetforme`. **Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 x2, Internet on.
+**Time:** ~4.5 h (SAM 3 needs ~3.3 s per 512 px tile on a T4; a test photo has 28-70 tiles). **Download:** `dt2_eval.zip`."""),
+        make_cell("code", "!mkdir -p scripts checkpoints runs\n!pip install -q scikit-image"),
+        *writefiles(),
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", RUN + "\n" + env),
+        make_cell("code", GPU_RUN + f"""
+WITH_BOX = False
+BASES = ["sam3_text_crack"] + (["sam3_box"] if WITH_BOX else [])
+ARGS = {{"sam3_text_crack": "--model sam3_text --prompt crack {rev}", "sam3_box": "--model sam3_box {rev}"}}
+# ── Step 1: val photos, and the direct text maps must reproduce E10 before the test photos are read ──
+predict_all([(PY3, ARGS[b], f"{{b}}_{{m}}", "valdata", m) for b in BASES for m in ("direct", "tiled")])
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models sam3_text_crack_direct")
+f1 = json.loads(Path("runs/eval/summary.json").read_text())["sam3_text_crack_direct"]["splits"]["valdata"]["val_tuned"]["f1"]
+print(f"[Confirm] direct SAM 3 text on val photos: F1 {{f1:.3f}}, E10 {E10_VAL['valdata']:.3f}")
+assert abs(f1 - {E10_VAL['valdata']}) < 0.01, "[STOP] the direct maps do not reproduce E10"
+# ── Step 2: test photos ──
+predict_all([(PY3, ARGS[b], f"{{b}}_{{m}}", "testdata", m) for b in BASES for m in ("direct", "tiled")])"""),
+        make_cell("code", DT_RESULTS + """
+print(f"[Confirm] direct SAM 3 text test photos F1 {s['sam3_text_crack_direct']['splits']['testdata']['val_tuned']['f1']:.3f}, E10 0.695")
+!cp runs/env_freeze.txt runs/eval/ 2>/dev/null; cd runs && zip -qr ../dt2_eval.zip eval && ls -lh ../dt2_eval.zip"""),
+    ])
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     for name, nb in [("T0_sam_bakeoff.ipynb", t0()), ("T1_sam2_teacher_finetune.ipynb", t1()), ("T2_sam3_zeroshot.ipynb", t2()),
-                     ("E6_zero_shot_sam1_sam2_sam3.ipynb", e6()), ("E6b_sam3_text_prompt.ipynb", e6b()), ("E7_finetuned_sam2_eval.ipynb", e7())]:
+                     ("E6_zero_shot_sam1_sam2_sam3.ipynb", e6()), ("E6b_sam3_text_prompt.ipynb", e6b()), ("E7_finetuned_sam2_eval.ipynb", e7()), ("E10_sam3_text_test.ipynb", e10()),
+                     ("DT1_sam2_direct_vs_tiled.ipynb", dt1()), ("DT2_sam3_direct_vs_tiled.ipynb", dt2())]:
         (OUT / name).write_text(json.dumps(nb, indent=1) + "\n")
         print(f"wrote {OUT / name}")
 
