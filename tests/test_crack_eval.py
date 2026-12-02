@@ -89,3 +89,263 @@ def test_manifest_hash_depends_on_order_and_content():
     items = [("a", None, None), ("b", None, None)]
     assert manifest(items)["n"] == 2
     assert manifest(items)["sha256"] != manifest(items[::-1])["sha256"]
+
+
+def test_parent_and_camera_subgroup():
+    from scripts.crack_eval import parent_of, subgroup_of
+    assert parent_of("20160222_080933_361_1281", "testcrop") == "20160222_080933"
+    assert parent_of("IMG_1234", "testdata") == "IMG_1234"
+    assert subgroup_of("IMG_1234") == "other_cameras" and subgroup_of("20160222_080933") == "crop_source"
+
+
+def test_bootstrap_interval_resamples_parents_and_contains_the_point_estimate():
+    from scripts.crack_eval import bootstrap_ci
+    rows = [{"stem": f"photo{p}_{x}_{y}", "tp": tp, "fp": 10, "fn": 10}
+            for p, tp in enumerate([20, 40, 60, 80, 100]) for x, y in ((0, 0), (1, 1))]
+    ci = bootstrap_ci(rows, "testcrop", n_boot=500)
+    tp, fp, fn = sum(r["tp"] for r in rows), 100, 100
+    f1 = 2 * tp / (2 * tp + fp + fn)
+    assert ci["parents"] == 5 and ci["f1"][0] < f1 < ci["f1"][1]
+    same = [{"stem": f"p{i}_0_0", "tp": 50, "fp": 10, "fn": 10} for i in range(4)]
+    lo, hi = bootstrap_ci(same, "testcrop", n_boot=50)["f1"]
+    assert abs(lo - hi) < 1e-12        # identical parents: no spread
+
+
+
+def test_chunked_score_map_equals_sam3s_one_shot_path():
+    """max_score_map (added after E10 ran out of GPU memory on test photos) must give SAM 3's map exactly."""
+    import torch
+    import torch.nn.functional as F
+    from scripts.crack_eval import max_score_map
+    g = torch.Generator().manual_seed(0)
+    for n in (0, 1, 15, 16, 17, 203):
+        masks = torch.randn(n, 18, 18, generator=g) * 4
+        scores = torch.rand(n, generator=g)
+        got = max_score_map(masks, scores, (37, 53), F.interpolate, chunk=16)
+        if n == 0:
+            assert got.shape == (37, 53) and not got.any()
+            continue
+        full = F.interpolate(masks.unsqueeze(1), (37, 53), mode="bilinear", align_corners=False).sigmoid()  # Sam3Processor
+        ref = (full[:, 0].float() * scores.float()[:, None, None]).amax(0)
+        assert torch.equal(got, ref), n
+
+
+# ── checks added for the "Segmentation Metrics" card: empty / disjoint masks, maps, manifests, settings ──
+
+def test_all_empty_and_disjoint_masks():
+    from scripts.crack_eval import per_image_metrics
+    empty = np.zeros((32, 32), bool)
+    c = image_counts(empty, empty)
+    m, s = per_image_metrics(c), summarize([c])
+    assert m["dice"] == 1.0 and m["iou"] == 1.0 and m["precision"] != m["precision"]   # both empty: 1, P is NaN
+    assert s["f1"] != s["f1"] and s["miou"] == 1.0                                       # pooled F1 undefined
+    gt, pred = np.zeros((64, 64), bool), np.zeros((64, 64), bool)
+    gt[5:8, 5:30], pred[50:53, 30:60] = True, True                                       # far apart
+    s = summarize([image_counts(pred, gt)])
+    assert s["f1"] == 0 and s["iou"] == 0 and s["boundary_f"] != s["boundary_f"] or s["boundary_f"] == 0
+    assert s["thin_recall"] == 0
+
+
+def _fake_split(tmp_path, n=3, split="valcrop"):
+    """A tiny dataset split and a model folder with valid maps and meta.json written by the real helpers."""
+    import json
+    import cv2
+    from scripts.crack_eval import manifest, split_items
+    d = tmp_path / "crack500" / split
+    d.mkdir(parents=True)
+    for i in range(n):
+        cv2.imwrite(str(d / f"20160222_08093{i}_0_0.jpg"), np.full((16, 16, 3), 100, np.uint8))
+        cv2.imwrite(str(d / f"20160222_08093{i}_0_0.png"), (_crack(16, 16, slice(6, 9), slice(2, 14)) * 255).astype(np.uint8))
+    out = tmp_path / "eval" / "m" / split
+    out.mkdir(parents=True)
+    items = split_items(tmp_path / "crack500", split)
+    for stem, _, _ in items:
+        cv2.imwrite(str(out / f"{stem}.png"), np.full((16, 16), 200, np.uint8))
+    meta = {"name": "m", "model": "yolo", "split": split, "prompt": "none", "checkpoints": {"a.pt": "h"},
+            "exclude_list": None, "max": None, "manifest": manifest(items, files=True)}
+    (out / "meta.json").write_text(json.dumps(meta))
+    return tmp_path / "crack500", out, meta
+
+
+def test_check_split_accepts_a_clean_split_and_rejects_bad_ones(tmp_path, monkeypatch):
+    import json
+    import cv2
+    import pytest
+    import scripts.crack_eval as ce
+    monkeypatch.setitem(ce.EXPECTED_N, "valcrop", 3)
+    root, out, meta = _fake_split(tmp_path)
+    assert ce.check_split(root, out, meta) == "ok"
+    monkeypatch.setitem(ce.EXPECTED_N, "valcrop", 4)                     # wrong split size
+    with pytest.raises(ValueError, match="expected 4"):
+        ce.check_split(root, out, meta)
+    monkeypatch.setitem(ce.EXPECTED_N, "valcrop", 3)
+    cv2.imwrite(str(out / "stale_0_0.png"), np.zeros((16, 16), np.uint8))   # a map that is not in the manifest
+    with pytest.raises(ValueError, match="stale"):
+        ce.check_split(root, out, meta)
+    (out / "stale_0_0.png").unlink()
+    gt = next((root / "valcrop").glob("*.png"))                           # GT changed after prediction
+    cv2.imwrite(str(gt), np.zeros((16, 16), np.uint8))
+    with pytest.raises(ValueError, match="changed"):
+        ce.check_split(root, out, meta)
+    bad = json.loads(json.dumps(meta))
+    bad["manifest"]["stems"] = bad["manifest"]["stems"][::-1]              # reordered list
+    with pytest.raises(ValueError, match="differs"):
+        ce.check_split(root, out, bad)
+    bad["manifest"]["stems"] = [meta["manifest"]["stems"][0]] * 3          # duplicates
+    with pytest.raises(ValueError, match="duplicate"):
+        ce.check_split(root, out, bad)
+
+
+def test_invalid_map_geometry_is_rejected(tmp_path):
+    import cv2
+    import pytest
+    from scripts.crack_eval import read_map
+    p = tmp_path / "m.png"
+    cv2.imwrite(str(p), np.zeros((16, 15), np.uint8))
+    with pytest.raises(ValueError, match="invalid map"):
+        read_map(p, (16, 16))
+    cv2.imwrite(str(p), np.zeros((16, 16, 3), np.uint8))                  # three channels
+    with pytest.raises(ValueError, match="invalid map"):
+        read_map(p, (16, 16))
+    cv2.imwrite(str(p), np.zeros((16, 16), np.uint8))
+    assert read_map(p, (16, 16)).shape == (16, 16)
+
+
+def test_val_and_test_must_share_settings_but_not_paths():
+    from scripts.crack_eval import run_settings
+    val = {"name": "m", "split": "valcrop", "prompt": "crack", "checkpoints": {"/a/sam3.pt": "h1"}, "ms_per_image": 3}
+    test = {**val, "split": "testcrop", "checkpoints": {"/b/sam3.pt": "h1"}, "ms_per_image": 9}
+    assert run_settings(val) == run_settings(test)                        # same weights, other path and speed
+    assert run_settings(val) != run_settings({**test, "checkpoints": {"/b/sam3.pt": "h2"}})
+    assert run_settings(val) != run_settings({**test, "prompt": "road crack"})
+
+
+def test_per_image_csv_has_topology_and_boundary_counts(tmp_path):
+    import csv
+    from scripts.crack_eval import write_per_image_csv
+    gt = _crack()
+    rows = [{"stem": "20160222_080933_0_0", **image_counts(gt.copy(), gt)}]
+    write_per_image_csv(tmp_path / "x.csv", rows, "testcrop")
+    r = next(csv.DictReader(open(tmp_path / "x.csv")))
+    assert r["parent"] == "20160222_080933" and float(r["cldice"]) == 1 and float(r["boundary_f"]) == 1
+    assert int(r["skel_gt"]) > 0 and int(r["bnd_gt"]) > 0 and int(r["pred_pixels"]) == gt.sum()
+
+
+# ── tiled inference ("Direct vs Tiled Inference" card): grid, stitching, box clipping, seams, shards ──
+
+class _Channel:
+    """Stub model: the map of a tile is its red channel / 255, so stitching can be checked pixel by pixel."""
+    uses_boxes = False
+
+    def __init__(self):
+        self.calls = 0
+
+    def predict(self, img, boxes):
+        self.calls += 1
+        return img[..., 0].astype(np.float32) / 255
+
+    def predict_tiles(self, tiles, boxes):
+        return [self.predict(t, b) for t, b in zip(tiles, boxes)]
+
+
+class _BoxPainter(_Channel):
+    """Stub box model: 1 inside each (tile-coordinate) box prompt, 0 elsewhere."""
+    uses_boxes = True
+
+    def predict(self, img, boxes):
+        self.calls += 1
+        m = np.zeros(img.shape[:2], np.float32)
+        for x0, y0, x1, y1 in boxes.astype(int):
+            m[y0:y1 + 1, x0:x1 + 1] = 1
+        return m
+
+
+def test_tile_grid_covers_the_image_with_the_yolo_reference_layout():
+    from scripts.crack_eval import tile_grid
+    pos, (H, W) = tile_grid(1152, 2048)                  # a 1440 x 2560 photo at x0.8
+    assert (H, W) == (1280, 2048) and len(pos) == 4 * 7 and pos[0] == (0, 0) and pos[-1] == (768, 1536)
+    pos, (H, W) = tile_grid(300, 400)                    # smaller than one tile: one padded tile
+    assert pos == [(0, 0)] and (H, W) == (512, 512)
+
+
+def test_tiled_stitching_reproduces_the_image_exactly():
+    from scripts.crack_eval import predict_tiled
+    img = np.random.default_rng(0).integers(0, 256, (700, 1100, 3)).astype(np.uint8)
+    out = predict_tiled(_Channel(), img, np.zeros((0, 4)), scale=1)
+    assert out.shape == (700, 1100) and np.array_equal(out, img[..., 0] / np.float32(255))
+
+
+def test_tiled_box_prompts_are_clipped_translated_and_reassembled():
+    from scripts.crack_eval import predict_tiled
+    img = np.zeros((700, 1100, 3), np.uint8)
+    boxes = np.array([[100, 120, 160, 140],              # inside the first tile
+                      [480, 300, 620, 330]], np.float32)  # crosses tile edges at x = 512 and y = 512 / 256
+    model = _BoxPainter()
+    out = predict_tiled(model, img, boxes, scale=1)
+    want = np.zeros((700, 1100), np.float32)
+    for x0, y0, x1, y1 in boxes.astype(int):
+        want[y0:y1 + 1, x0:x1 + 1] = 1
+    assert np.array_equal(out, want)
+    assert model.calls < 2 * 4                            # tiles without a box are not run (2 x 4 tiles here)
+
+
+def test_tile_boxes_drop_slivers_and_outside_boxes():
+    from scripts.crack_eval import tile_boxes
+    b = np.array([[500, 10, 515, 40],                    # 4 px x 31 px inside the tile at x=512: long side 31, kept
+                  [508, 10, 515, 12],                    # 4 x 3 px after clipping: dropped
+                  [1100, 10, 1150, 40]], np.float32)     # right of the tile (512..1023)
+    t = tile_boxes(b, 0, 512)
+    assert t.tolist() == [[0, 10, 3, 40]]
+
+
+def test_tiled_matches_the_previous_yolo_tiling():
+    """predict_tiled reproduces the tiling YOLOSeg used before it was made generic (x0.8, 512, 256, pad 114)."""
+    import cv2
+    from scripts.crack_eval import predict_tiled
+    img = np.random.default_rng(1).integers(0, 256, (1440, 2560, 3)).astype(np.uint8)
+    m = _Channel()
+    h0, w0 = img.shape[:2]                                # the old YOLOSeg.predict body for a full photo
+    small = cv2.resize(img, (round(w0 * 0.8), round(h0 * 0.8)), interpolation=cv2.INTER_AREA)
+    h, w = small.shape[:2]
+    T, S = 512, 256
+    H, W = max(T, int(np.ceil((h - T) / S)) * S + T), max(T, int(np.ceil((w - T) / S)) * S + T)
+    canvas = np.full((H, W, 3), 114, np.uint8)
+    canvas[:h, :w] = small
+    old = np.zeros((H, W), np.float32)
+    for y in range(0, H - T + 1, S):
+        for x in range(0, W - T + 1, S):
+            np.maximum(old[y:y + T, x:x + T], m.predict(canvas[y:y + T, x:x + T], None), out=old[y:y + T, x:x + T])
+    old = cv2.resize(old[:h, :w], (w0, h0), interpolation=cv2.INTER_LINEAR)
+    assert np.array_equal(predict_tiled(m, img, np.zeros((0, 4))), old)
+
+
+def test_seam_band_lies_on_inner_tile_edges_only():
+    from scripts.crack_eval import edge_mask, seam_mask
+    m = seam_mask((1440, 2560))
+    assert m[:, 320].all() and m[:, 640].all()          # tile edges at 256 / 512 px of the x0.8 image
+    assert not m[100:200, 100:200].any()                # between seams
+    assert not m[100:200, :8].any() and not m[:8, 100:200].any()   # no seam band at the image border
+    e = edge_mask((100, 120), band=10)
+    assert e[0].all() and e[:, -1].all() and not e[10:90, 10:110].any()
+
+
+def test_merge_joins_shards_and_refuses_gaps(tmp_path):
+    import json
+    import types
+    import pytest
+    from scripts.crack_eval import cmd_merge
+    d = tmp_path / "m" / "testdata"
+    d.mkdir(parents=True)
+    stems = ["a", "b", "c", "d", "e"]
+    base = {"name": "m", "split": "testdata", "prompt": "crack", "checkpoints": {"x": "h"}, "environment": {"gpu": "T4"},
+            "manifest": {"n": 5, "sha256": "s", "stems": stems}}
+    for k in range(2):
+        (d / f"meta.shard{k}of2.json").write_text(json.dumps(
+            {**base, "ms_per_image": 1, "shard": {"k": k, "n": 2, "stems": stems[k::2], "seconds": 10.0}}))
+    args = types.SimpleNamespace(out=tmp_path, name="m", split="testdata")
+    cmd_merge(args)
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["ms_per_image"] == 4000 and "shard" not in meta and meta["shards"]["n"] == 2
+    (d / "meta.shard1of2.json").unlink()
+    with pytest.raises(ValueError, match="need 0..1"):
+        cmd_merge(args)
