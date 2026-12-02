@@ -1,0 +1,153 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: segmentation metrics and Experiment 10}\\\large Corrections to the evaluation script, and zero-shot
+SAM\,3 with the text prompt ``crack'' on the test set}
+\author{Shahin Alakbarov}\date{2 December 2026}
+\begin{document}\maketitle
+
+\section*{Summary}
+\begin{itemize}
+\item \textbf{Segmentation metrics.} I made the corrections from the card to \texttt{scripts/crack\_eval.py}. The script now stops
+instead of reporting a number when the images, the masks, the saved predictions or the model settings do not match. Every result
+records what produced it, the per-image files hold all metrics and counts, and unit tests cover every check.
+\item \textbf{Experiment 10.} With everything frozen from Experiment 6b, the validation numbers reproduce exactly (0.728 crops,
+0.782 photos). On the test set, SAM\,3 with only the prompt ``crack'' reaches \textbf{F1 0.695 on the 200 full photos}, close to
+the YOLO students (0.71) and above the best fine-tuned SAM\,2.1 teacher with GT boxes (0.575). On the 1124 test crops it reaches
+\textbf{F1 0.631}, below the fine-tuned teachers (0.75--0.78) and the students (about 0.73).
+\end{itemize}
+
+\section{Segmentation metrics: what I changed}
+The script works in two stages. \emph{Predict} runs one model on one split and saves a score map per image. \emph{Score} compares
+the saved maps with the GT, chooses each model's threshold on validation only and reports every split at that threshold and at 0.5.
+The card asked for the following corrections.
+
+\paragraph{Identical datasets.} Before computing any number, \emph{score} now stops with an error if:
+\begin{itemize}
+\item a split does not have its expected size (348 / 1124 crops, 50 / 200 photos);
+\item the ordered list of images differs from the dataset, or contains duplicates;
+\item an image or GT file changed since prediction (each run stores a SHA-256 over all image and GT files, in order);
+\item a map is missing, a stale map from an older run is left in the folder, or a map is not a single-channel 8-bit image of the
+GT's size;
+\item the test split of a model was predicted with another checkpoint or other settings than the validation split its threshold
+comes from (checkpoints are compared by hash, not by path);
+\item models scored together were run on different image lists.
+\end{itemize}
+
+\paragraph{Reproducibility.} Each prediction run records the SHA-256 of every checkpoint, the evaluator's own file hash and metric
+version, the versions of Python, numpy, OpenCV, torch and the model packages, the GPU, the seed, the numerical precision, the
+preprocessing and the prompt mode. For SAM\,3 it also records the repository commit and the Hugging Face revision of the weights.
+Results computed with a different metric version are moved to a separate file and never mixed into the summary.
+
+\paragraph{Metrics.} Pixel precision, recall, F1 (Dice), IoU; mIoU, mean Dice and macro precision / recall over images; clDice;
+boundary F-score; thin-crack recall; false-positive pixels per megapixel. The per-image CSV now also holds the parent photo, the
+camera group, per-image clDice, boundary F and thin recall, and the skeleton, boundary and thin-crack counts. The script header
+documents the definitions:
+\begin{itemize}
+\item \textbf{Width:} twice the distance to the background, taken over a $5\times5$ neighbourhood so that edge pixels get the
+width of their crack; a GT pixel is thin if the width is at most 4\,px. This is an approximation, exact for straight cracks.
+\item \textbf{Boundary:} a boundary pixel counts as matched if the other mask has a boundary pixel within 2\,px.
+\item \textbf{Empty masks:} a ratio with a zero denominator is undefined (NaN). Per image, Dice and IoU are 1 when prediction and
+GT are both empty and 0 when only one of them is. Undefined per-image values are left out of the averages.
+\item \textbf{Negative controls:} a box-prompted model gets no prompt on an image without GT, so its map there is empty by
+construction. Its false-positive density on crack-free images is therefore reported as unavailable. (Crack500 has no crack-free
+images in any case.)
+\end{itemize}
+Mask mAP50 and mAP50--95 stay with the YOLO runs (Ultralytics). The SAM score maps have no instances that match YOLO's, so the
+pixel metrics above are the ones every model shares.
+
+\paragraph{Output types.} Saved maps are score maps in $[0,1]$ stored as 8-bit images: sigmoid probabilities for box-prompted
+models, mask probability $\times$ instance confidence for SAM\,3 text and YOLO. They are not raw logits. The teacher maps used for
+distillation are produced separately and are not affected.
+
+\paragraph{Validation only.} Thresholds are chosen on the validation crops (for crops) or the 50 validation photos (for photos),
+for each model separately, and can be frozen in advance. Results at 0.5 are always reported as well.
+
+\paragraph{Tests.} Unit tests cover the metrics on synthetic masks (perfect, empty, disjoint, shifted, broken cracks), the
+threshold sweep, the bootstrap intervals, and every check above: wrong size, reordered or duplicated lists, changed GT files,
+stale maps, maps of the wrong size or with three channels, and different settings between validation and test.
+
+\section{Experiment 10: what was frozen}
+Nothing was changed after Experiment 6b, and the test set was read only after the validation check passed.
+\begin{itemize}
+\item \textbf{Model:} SAM\,3 code \texttt{facebookresearch/sam3} at commit \texttt{31cb7e6}, checkpoint \texttt{facebook/sam3}
+\texttt{sam3.pt} at revision \texttt{3c879f3} (SHA-256 \texttt{9999e234\ldots}), torch 2.12.1, bfloat16 autocast, in its own
+Python 3.12 environment. All package versions are saved with the results.
+\item \textbf{Prompt and scoring:} the prompt ``crack''; instances with a score above 0.05 are kept; the map of an image is the
+pixel-wise maximum of mask probability $\times$ instance score.
+\item \textbf{Thresholds:} 0.20 for crops and 0.40 for photos, both chosen on validation in Experiment 6b. Threshold 0.5 is
+reported too.
+\item \textbf{Data:} the 1124 test crops and the 200 test photos, with their image lists hashed. GT was used only for scoring.
+\end{itemize}
+The notebook first re-ran validation and would have stopped if F1 had moved by 0.01 or more. It gave 0.728 and 0.782 again.
+
+\paragraph{A note on the runs.} The first two test runs ran out of GPU memory on one full photo: SAM\,3 found about 200 instances
+there and enlarged all their masks to the full photo size at once (6\,GB). I now enlarge them 16 at a time. A unit test shows the
+maps are identical to SAM\,3's own output, and the validation photos gave the same F1 (0.782) with the new code.
+
+\section{Experiment 10: results}
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccccccccc}
+\toprule
+Split & Thr. & P & R & F1 & IoU & mIoU & clDice & Bound.\,F & Thin R. & F1 95\% CI\\
+\midrule
+Val crops (348) & 0.20 & 0.718 & 0.739 & 0.728 & 0.573 & 0.518 & 0.743 & 0.370 & 0.591 & 0.683--0.767\\
+\textbf{Test crops (1124)} & 0.20 & 0.648 & 0.615 & \textbf{0.631} & 0.461 & 0.428 & 0.679 & 0.334 & 0.633 & 0.607--0.653\\
+Test crops & 0.50 & 0.816 & 0.238 & 0.368 & 0.226 & 0.257 & 0.499 & 0.298 & 0.286 & 0.331--0.408\\
+\midrule
+Val photos (50) & 0.40 & 0.735 & 0.836 & 0.782 & 0.643 & 0.596 & 0.867 & 0.316 & 0.612 & 0.751--0.807\\
+\textbf{Test photos (200)} & 0.40 & 0.712 & 0.678 & \textbf{0.695} & 0.532 & 0.530 & 0.785 & 0.264 & 0.378 & 0.675--0.712\\
+Test photos & 0.50 & 0.753 & 0.524 & 0.618 & 0.447 & 0.465 & 0.700 & 0.246 & 0.261 & 0.587--0.647\\
+\bottomrule
+\end{tabular}\end{center}
+The intervals resample whole parent photos (148 for the test crops), because crops cut from the same photo are correlated.
+Macro precision and recall on test are 0.622 / 0.626 for crops and 0.696 / 0.725 for photos. Inference takes 3.3\,s per crop and
+3.4\,s per photo on a T4.
+
+\paragraph{Cameras.} Of the 200 test photos, 52 come from other cameras than the photos the crops were cut from. SAM\,3 does
+not drop on them: F1 0.704 there against 0.690 on the other 148.
+
+\paragraph{Comparison under the same protocol.} All rows use the same script, the same test images and a threshold chosen on
+validation. SAM\,2.1 rows are from Experiment 7; YOLO rows are the students scored with the same script (photos in tiles at the
+crop scale).
+\begin{center}\small
+\begin{tabular}{llcc}
+\toprule
+Model & Uses at test time & Test crops F1 & Test photos F1\\
+\midrule
+SAM\,3, text ``crack'' & nothing & 0.631 & 0.695\\
+SAM\,2.1 Large, zero-shot & GT boxes & 0.467 & 0.147\\
+SAM\,2.1 Large, fine-tuned 10\% & GT boxes & 0.748 & 0.436\\
+SAM\,2.1 Large, fine-tuned 25\% & GT boxes & 0.762 & 0.536\\
+SAM\,2.1 Large, fine-tuned 100\% & GT boxes & \textbf{0.777} & 0.575\\
+YOLO R0 (100\% masks) & nothing & 0.731 & 0.707\\
+YOLO R2 (25\% masks + SAM masks) & nothing & 0.737 & 0.711\\
+YOLO R5b (10\% masks + SAM masks) & nothing & 0.733 & 0.709\\
+YOLO R1 (25\% masks only) & nothing & 0.724 & \textbf{0.712}\\
+\bottomrule
+\end{tabular}\end{center}
+
+What I take from this:
+\begin{itemize}
+\item On full photos, SAM\,3 text with no annotation comes within about 0.015 F1 of students trained on real masks, and its
+interval overlaps theirs. It is 0.12 above the best box-prompted SAM\,2.1 teacher. SAM\,2.1 sees the photo shrunk to 1024\,px,
+while the students see it in tiles at the crop scale, so part of that gap may come from the scale rather than the model.
+\item On crops, a fine-tuned box-prompted teacher is still much better (0.78 against 0.63). For label distillation on crops,
+fine-tuned SAM\,2.1 remains the right teacher.
+\item The threshold matters a lot. At 0.5, test-crop F1 falls to 0.368 because recall collapses (0.24). The scores are mask
+probability times instance confidence, so they sit low, and the operating point must come from validation.
+\item Thin cracks on full photos are the weak point (thin recall 0.378, against 0.633 on crops). Boundary F is low for every model on
+Crack500, whose GT edges are drawn roughly.
+\end{itemize}
+
+\paragraph{Limits.}
+\begin{itemize}
+\item The thresholds come from 348 validation crops (50 parent photos) and 50 validation photos, so they are noisy. The
+validation-to-test drop on crops (0.10) is larger than for the other models (about 0.06--0.07).
+\item One prompt, chosen among three on validation. I did not try prompt ensembles, so as not to tune on the test set.
+\item The test results are descriptive. They should be confirmed on another dataset before any claim beyond Crack500.
+\item At 3.4\,s per image on a T4, SAM\,3 can label a dataset offline, but it cannot replace the student.
+\end{itemize}
+\end{document}

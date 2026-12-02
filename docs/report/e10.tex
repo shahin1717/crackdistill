@@ -1,0 +1,113 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: Experiment 10}\\\large Zero-shot SAM\,3 with the text prompt ``crack'' on the test set}
+\author{Shahin Alakbarov}\date{2 December 2026}
+\begin{document}\maketitle
+
+\section*{Summary}
+In Experiment 6b, SAM\,3 with only the text prompt ``crack'' (no boxes, no GT) gave F1 0.728 on the validation crops and 0.782 on the
+validation photos. Here I froze everything from that run and evaluated it once on the test set.
+\begin{itemize}
+\item The validation numbers reproduce exactly (0.728 and 0.782) with the pinned code and checkpoint.
+\item \textbf{Test photos: F1 0.695} (95\% interval 0.675--0.712). This is close to the YOLO students (0.71) and well above the best
+fine-tuned SAM\,2.1 teacher with GT boxes (0.575), although SAM\,3 used no annotation of any kind.
+\item \textbf{Test crops: F1 0.631} (0.607--0.653). This is clearly below the fine-tuned SAM\,2.1 teachers (0.75--0.78) and the
+students (about 0.73), but far above zero-shot SAM\,2.1 even with GT boxes (0.467).
+\item The drop from validation to test is about 0.09--0.10 F1. The other models also drop on test, by about 0.06--0.09.
+\item It is slow: 3.4\,s per image on a T4.
+\end{itemize}
+
+\section{What was frozen}
+Nothing was changed after E6b, and the test set was read only after the validation check passed.
+\begin{itemize}
+\item \textbf{Model:} SAM\,3 code \texttt{facebookresearch/sam3} at commit \texttt{31cb7e6}, checkpoint \texttt{facebook/sam3}
+\texttt{sam3.pt} at revision \texttt{3c879f3} (SHA-256 \texttt{9999e234\ldots}), torch 2.12.1, bfloat16 autocast, in its own
+Python 3.12 environment. All package versions are saved with the results.
+\item \textbf{Prompt and scoring:} the prompt ``crack''; instances with a score above 0.05 are kept; the map of an image is the
+pixel-wise maximum of mask probability $\times$ instance score.
+\item \textbf{Thresholds:} 0.20 for crops and 0.40 for photos, both chosen on validation in E6b. Threshold 0.5 is reported too.
+\item \textbf{Data:} the 1124 test crops and the 200 test photos, with their image lists hashed. GT was used only for scoring.
+\end{itemize}
+The notebook first re-ran validation and would have stopped if F1 had moved by 0.01 or more. It gave 0.728 and 0.782 again.
+
+\paragraph{A note on the runs.} The first two test runs ran out of GPU memory on one full photo: SAM\,3 found about 200 instances
+there and enlarged all their masks to the full photo size at once (6\,GB). I now enlarge them 16 at a time. A unit test shows the
+maps are identical to SAM\,3's own output, and the validation photos gave the same F1 (0.782) with the new code.
+
+\section{Results}
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccccccccc}
+\toprule
+Split & Thr. & P & R & F1 & IoU & mIoU & clDice & Bound.\,F & Thin R. & F1 95\% CI\\
+\midrule
+Val crops (348) & 0.20 & 0.718 & 0.739 & 0.728 & 0.573 & 0.518 & 0.743 & 0.370 & 0.591 & 0.683--0.767\\
+\textbf{Test crops (1124)} & 0.20 & 0.648 & 0.615 & \textbf{0.631} & 0.461 & 0.428 & 0.679 & 0.334 & 0.633 & 0.607--0.653\\
+Test crops & 0.50 & 0.816 & 0.238 & 0.368 & 0.226 & 0.257 & 0.499 & 0.298 & 0.286 & 0.331--0.408\\
+\midrule
+Val photos (50) & 0.40 & 0.735 & 0.836 & 0.782 & 0.643 & 0.596 & 0.867 & 0.316 & 0.612 & 0.751--0.807\\
+\textbf{Test photos (200)} & 0.40 & 0.712 & 0.678 & \textbf{0.695} & 0.532 & 0.530 & 0.785 & 0.264 & 0.378 & 0.675--0.712\\
+Test photos & 0.50 & 0.753 & 0.524 & 0.618 & 0.447 & 0.465 & 0.700 & 0.246 & 0.261 & 0.587--0.647\\
+\bottomrule
+\end{tabular}\end{center}
+The intervals resample whole parent photos (148 for the test crops), because crops cut from the same photo are correlated.
+Macro precision and recall on test are 0.622 / 0.626 for crops and 0.696 / 0.725 for photos.
+
+\paragraph{Cameras.} Of the 200 test photos, 52 come from other cameras than the photos the crops were cut from. SAM\,3 does
+not drop on them: F1 0.704 there against 0.690 on the other 148.
+
+\section{Comparison under the same protocol}
+All rows use the same script, the same test images and a threshold chosen on validation. SAM\,2.1 rows are from Experiment 7;
+YOLO rows are the students scored with the same script (photos in tiles at the crop scale).
+\begin{center}\small
+\begin{tabular}{llcc}
+\toprule
+Model & Uses at test time & Test crops F1 & Test photos F1\\
+\midrule
+SAM\,3, text ``crack'' & nothing & 0.631 & 0.695\\
+SAM\,2.1 Large, zero-shot & GT boxes & 0.467 & 0.147\\
+SAM\,2.1 Large, fine-tuned 10\% & GT boxes & 0.748 & 0.436\\
+SAM\,2.1 Large, fine-tuned 25\% & GT boxes & 0.762 & 0.536\\
+SAM\,2.1 Large, fine-tuned 100\% & GT boxes & \textbf{0.777} & 0.575\\
+YOLO R0 (100\% masks) & nothing & 0.731 & 0.707\\
+YOLO R2 (25\% masks + SAM masks) & nothing & 0.737 & 0.711\\
+YOLO R5b (10\% masks + SAM masks) & nothing & 0.733 & 0.709\\
+YOLO R1 (25\% masks only) & nothing & 0.724 & \textbf{0.712}\\
+\bottomrule
+\end{tabular}\end{center}
+
+What I take from this:
+\begin{itemize}
+\item On full photos, SAM\,3 text with no annotation comes within about 0.015 F1 of students trained on real masks, and its
+interval overlaps theirs. It is 0.12 above the best box-prompted SAM\,2.1 teacher. SAM\,2.1 sees the photo shrunk to 1024\,px,
+while the students see it in tiles at the crop scale, so part of that gap may be scale rather than model quality. The next card
+(direct versus tiled inference) tests exactly this.
+\item On crops, a fine-tuned box-prompted teacher is still much better (0.78 against 0.63). For label distillation on crops,
+fine-tuned SAM\,2.1 remains the right teacher.
+\item The threshold matters a lot. At 0.5, test-crop F1 falls to 0.368 because recall collapses (0.24). The scores are mask
+probability times instance confidence, so they sit low, and the operating point must come from validation.
+\item Thin cracks on full photos are the weak point (thin recall 0.378, against 0.633 on crops). Boundary F is low for every model on
+Crack500, whose GT edges are drawn roughly.
+\end{itemize}
+
+\section{Limits}
+\begin{itemize}
+\item The thresholds come from 348 validation crops (50 parent photos) and 50 validation photos, so they are noisy. The
+validation-to-test drop (0.10 on crops) is larger than for the other models (about 0.06--0.07).
+\item One prompt, chosen among three on validation. I did not try prompt ensembles, so as not to tune on the test set.
+\item Test results are descriptive. They should be confirmed on another dataset before any claim beyond Crack500.
+\item Speed: 3.4\,s per image on a T4. SAM\,3 can label a dataset offline, but it cannot replace the student.
+\end{itemize}
+
+\section{Next steps}
+\begin{enumerate}
+\item Direct versus tiled inference (new Trello card): run SAM\,2.1, SAM\,3 and YOLO both on the whole photo and on the crop-scale
+tiles, on the same photos with thresholds from validation. The notebooks and code are ready; the SAM\,3 part takes about
+4.5\,h on two T4 GPUs.
+\item SAM\,3 text as a teacher with no annotation: train the student on SAM\,3 text masks alone and compare it with my 0\%-mask run
+(zero-shot SAM\,2 box masks, 0.335 mAP50).
+\item Experiment 8: fine-tune SAM\,3, then score it with the same protocol.
+\end{enumerate}
+\end{document}
