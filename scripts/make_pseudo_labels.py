@@ -7,6 +7,14 @@ rest get masks predicted from their boxes.
   unlabelled crops  (everything else in train)                 -> boxes of the GT components (>= 50 px) only;
       --source sam      SAM 2.1 box prompts (zero-shot, or --weights from sam2_teacher_finetune.py finetune)
       --source student  a trained YOLO-seg student (--student best.pt), prediction kept inside the boxes
+  --source maps         no boxes and no GT at all: the score maps of `crack_eval.py predict` (--maps DIR, e.g. SAM 3
+      with the text prompt "crack") thresholded at --threshold (chosen on validation beforehand)
+
+Conversion to YOLO polygons (all sources): connected components (8-connected) of the binary mask; components under
+MIN_AREA (50 px) are dropped; each remaining contour is simplified (approxPolyDP, 0.2% of its length) and kept if it
+has at least 3 points. A crop whose mask is empty, or whose components are all too small, gets an EMPTY label file and
+stays in training as a background image: no crop is left out. label_manifest.csv lists, per predicted crop, the label
+lines, mask pixels, components, dropped small components and the label file's SHA-256.
 
 Val and test labels are always GT. The quality of the predicted masks against the hidden GT is saved in meta.json.
 
@@ -19,9 +27,13 @@ Usage:
   python scripts/make_pseudo_labels.py --source sam --weights runs/teacher_ft/sam2_crack_decoder.pt \\
       --labeled-list data/datasets/crack500_yolo/train_photos25.txt --out data/datasets/crack500_pseudo
   python scripts/make_pseudo_labels.py --source sam --out data/datasets/crack500_pseudo        # 0% masks, zero-shot
+  python scripts/make_pseudo_labels.py --source maps --maps runs/eval/sam3_text_crack/traincrop --threshold 0.20 \
+      --out data/datasets/crack500_pseudo                                                    # 0% masks, no boxes
 """
 
 import argparse
+import csv
+import hashlib
 import json
 import os
 import shutil
@@ -34,7 +46,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scripts.convert_crack500 import binary_mask_to_yolo_instances
+from scripts.convert_crack500 import MIN_AREA, binary_mask_to_yolo_instances
 from scripts.sam2_teacher_finetune import (accumulate, decode, instances, jitter, load_predictor, new_acc, pairs,
                                            read_pair, read_stems, set_image, summarize)
 
@@ -84,6 +96,21 @@ def teacher_maps(low, lines, size=256):
     return np.stack(maps).astype(np.float16)
 
 
+def map_mask(maps_dir, stem, shape, threshold):
+    """Binary mask of one crop from a saved uint8 score map (crack_eval.py predict): map >= round(threshold * 255)."""
+    m = cv2.imread(str(Path(maps_dir) / f"{stem}.png"), cv2.IMREAD_UNCHANGED)
+    if m is None or m.dtype != np.uint8 or m.shape != tuple(shape):
+        raise ValueError(f"{maps_dir}/{stem}.png: missing or invalid map ({None if m is None else (m.dtype, m.shape)})")
+    return m >= round(threshold * 255)
+
+
+def mask_stats(pred):
+    """Mask pixels, connected components (8-connected, as in the polygon conversion) and those under MIN_AREA."""
+    _, _, st, _ = cv2.connectedComponentsWithStats(pred.astype(np.uint8), connectivity=8)
+    areas = st[1:, cv2.CC_STAT_AREA]
+    return {"pred_pixels": int(pred.sum()), "components": int(len(areas)), "small_components": int((areas < MIN_AREA).sum())}
+
+
 def student_mask(model, img_path, boxes, shape, imgsz=512, conf=0.25):
     res = model.predict(str(img_path), imgsz=imgsz, conf=conf, retina_masks=True, verbose=False)[0]
     if res.masks is None:
@@ -92,7 +119,7 @@ def student_mask(model, img_path, boxes, shape, imgsz=512, conf=0.25):
 
 
 def build(crack500, yolo, out, source="sam", ckpt="checkpoints/sam2_hiera_large.pt", weights=None, student=None,
-          labeled_list=None, box_jitter=0.0, max_images=None, kd_out=None, features=False):
+          labeled_list=None, box_jitter=0.0, max_images=None, kd_out=None, features=False, maps=None, threshold=None):
     crack500, yolo, out = Path(crack500), Path(yolo).resolve(), Path(out)
     labeled = read_stems(labeled_list) if labeled_list else set()
     if out.exists():
@@ -116,12 +143,16 @@ def build(crack500, yolo, out, source="sam", ckpt="checkpoints/sam2_hiera_large.
             shutil.rmtree(d, ignore_errors=True)
             d.mkdir(parents=True)
     n_logits = 0
-    if source == "sam":
+    if source == "maps":
+        assert maps and threshold is not None, "--source maps needs --maps and --threshold"
+        assert not box_jitter, "--box-jitter has no meaning without boxes"
+    elif source == "sam":
         predictor = load_predictor(ckpt, weights)
     else:
         from ultralytics import YOLO
         model = YOLO(str(student))
     acc, n_gt, n_pseudo, n_empty = new_acc(), 0, 0, 0
+    manifest_rows = []
     np.random.seed(0)
     with tempfile.TemporaryDirectory() as tmp:
         todo = pairs(crack500 / "traincrop")
@@ -136,9 +167,12 @@ def build(crack500, yolo, out, source="sam", ckpt="checkpoints/sam2_hiera_large.
             elif max_images and n_pseudo >= max_images:   # smoke tests: the remaining crops get no label file
                 continue
             img, gt = read_pair(img_path, mask_path)
-            _, boxes = instances(gt)
             pred, low = np.zeros(gt.shape, bool), None
-            if len(boxes):
+            # maps: the prediction never sees the GT (it is read below only to measure label quality)
+            boxes = np.zeros((0, 4)) if source == "maps" else instances(gt)[1]
+            if source == "maps":
+                pred = map_mask(maps, img_path.stem, gt.shape, threshold)
+            elif len(boxes):
                 if box_jitter and not is_gt:
                     boxes = jitter(boxes, *gt.shape, frac=box_jitter)
                 if source == "sam":
@@ -153,6 +187,8 @@ def build(crack500, yolo, out, source="sam", ckpt="checkpoints/sam2_hiera_large.
                 cv2.imwrite(str(png), pred.astype(np.uint8) * 255)
                 lines = binary_mask_to_yolo_instances(str(png), gt.shape[1], gt.shape[0])
                 dst.write_text("".join(f"{l}\n" for l in lines))
+                manifest_rows.append({"stem": img_path.stem, "label_lines": len(lines), **mask_stats(pred),
+                                      "label_sha256": hashlib.sha256(dst.read_bytes()).hexdigest()})
                 n_pseudo += 1
                 n_empty += not lines
                 if n_pseudo % 200 == 0:
@@ -168,16 +204,36 @@ def build(crack500, yolo, out, source="sam", ckpt="checkpoints/sam2_hiera_large.
                              feat1=f["high_res_feats"][1][0].half().cpu().numpy())
     (out / "dataset.yaml").write_text(f"path: {out.resolve()}\ntrain: images/train\nval: images/val\ntest: images/test\n\n"
                                       "nc: 1\nnames:\n  0: crack\n")
-    meta = {"source": source, "weights": str(weights or student or "zero-shot"), "box_jitter": box_jitter,
+    if manifest_rows:
+        with open(out / "label_manifest.csv", "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(manifest_rows[0]))
+            w.writeheader()
+            w.writerows(manifest_rows)
+    tot = lambda k: sum(r[k] for r in manifest_rows)
+    stats = {"instances": tot("label_lines"), "instances_per_crop": tot("label_lines") / max(n_pseudo, 1),
+             "components": tot("components"), "small_components_dropped": tot("small_components"),
+             "mask_pixels": tot("pred_pixels"),
+             "crops_with_mask_but_empty_label": sum(1 for r in manifest_rows if r["pred_pixels"] and not r["label_lines"]),
+             "label_files_sha256": hashlib.sha256("".join(r["stem"] + r["label_sha256"] for r in manifest_rows).encode()).hexdigest()}
+    maps_meta = None
+    if source == "maps" and (Path(maps) / "meta.json").exists():
+        mm = json.loads((Path(maps) / "meta.json").read_text())
+        maps_meta = {k: mm.get(k) for k in ("name", "model", "prompt", "hf_revision", "sam3_commit", "confidence_threshold",
+                                            "checkpoints", "autocast", "mode")}
+        maps_meta["manifest_sha256"] = mm.get("manifest", {}).get("sha256")
+    meta = {"source": source, "weights": str(weights or student or ("maps" if source == "maps" else "zero-shot")),
+            "box_jitter": box_jitter, "maps": str(maps) if maps else None, "threshold": threshold, "maps_meta": maps_meta,
             "gt_crops": n_gt, "pseudo_crops": n_pseudo, "pseudo_empty": n_empty, "kd_logit_files": n_logits,
-            "pseudo_quality_vs_hidden_gt": summarize(acc) if n_pseudo else None}
+            "label_stats": stats, "pseudo_quality_vs_hidden_gt": summarize(acc) if n_pseudo else None}
     (out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     return meta
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--source", choices=["sam", "student"], default="sam")
+    ap.add_argument("--source", choices=["sam", "student", "maps"], default="sam")
+    ap.add_argument("--maps", default=None, help="--source maps: folder of crack_eval.py score maps for traincrop")
+    ap.add_argument("--threshold", type=float, default=None, help="--source maps: binarisation threshold (from val)")
     ap.add_argument("--crack500", default="data/datasets/crack500")
     ap.add_argument("--yolo", default="data/datasets/crack500_yolo")
     ap.add_argument("--out", default="data/datasets/crack500_pseudo")
@@ -191,7 +247,7 @@ def main():
     ap.add_argument("--features", action="store_true", help="with --kd-out: cache SAM encoder features too")
     a = ap.parse_args()
     print(json.dumps(build(a.crack500, a.yolo, a.out, a.source, a.ckpt, a.weights, a.student, a.labeled_list,
-                           a.box_jitter, a.max, a.kd_out, a.features), indent=2))
+                           a.box_jitter, a.max, a.kd_out, a.features, a.maps, a.threshold), indent=2))
 
 
 if __name__ == "__main__":

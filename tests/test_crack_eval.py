@@ -349,3 +349,115 @@ def test_merge_joins_shards_and_refuses_gaps(tmp_path):
     (d / "meta.shard1of2.json").unlink()
     with pytest.raises(ValueError, match="need 0..1"):
         cmd_merge(args)
+
+
+# ── Experiment 11: crop-to-photo geometry, the context comparison and labels from score maps ──
+
+def test_crop_origin_parses_one_based_corner():
+    from scripts.crack_eval import crop_origin
+    assert crop_origin("20160222_080850_1281_361") == ("20160222_080850", 1280, 360)
+    assert crop_origin("20160222_080933_1_1") == ("20160222_080933", 0, 0)
+
+
+def test_paired_diff_ci_is_zero_for_identical_methods_and_signed():
+    from scripts.crack_eval import paired_diff_ci
+    a = np.array([[50, 10, 10], [40, 5, 20], [30, 10, 5], [60, 20, 10]])
+    same = paired_diff_ci(a, a, ["p", "p", "q", "r"], n_boot=200)
+    assert same["diff"] == 0 and same["ci95"] == [0.0, 0.0] and same["groups"] == 3
+    better = a.copy()
+    better[:, 1] = 0                                         # b removes every false positive
+    d = paired_diff_ci(a, better, ["p", "p", "q", "r"], n_boot=200)
+    assert d["diff"] > 0 and d["ci95"][0] > 0
+
+
+def _context_fixture(tmp_path, shift_gt=False):
+    """One photo (720 x 1280, two 360 x 640 crops), crop maps, and a photo map that is better on the second crop."""
+    import json
+    import cv2
+    from scripts.crack_eval import manifest, split_items
+    root = tmp_path / "crack500"
+    photo = np.zeros((720, 1280), np.uint8)
+    photo[100:104, 50:600] = 255                             # crack in the crop at (0, 0)
+    photo[500:503, 700:1250] = 255                           # crack in the crop at (640, 360)
+    for split, psplit in (("valcrop", "valdata"), ("testcrop", "testdata")):
+        (root / split).mkdir(parents=True)
+        (root / psplit).mkdir(parents=True)
+        cv2.imwrite(str(root / psplit / "P1.jpg"), np.zeros((720, 1280, 3), np.uint8))
+        cv2.imwrite(str(root / psplit / "P1_mask.png"), photo)
+        for x, y in ((0, 0), (640, 360)):
+            g = photo[y:y + 360, x:x + 640].copy()
+            if shift_gt and (x, y) == (640, 360):
+                g = np.roll(g, 3, axis=0)
+            cv2.imwrite(str(root / split / f"P1_{x + 1}_{y + 1}.jpg"), np.zeros((360, 640, 3), np.uint8))
+            cv2.imwrite(str(root / split / f"P1_{x + 1}_{y + 1}.png"), g)
+    crop, ph = tmp_path / "crop", tmp_path / "photo"
+    for split, psplit in (("valcrop", "valdata"), ("testcrop", "testdata")):
+        (crop / split).mkdir(parents=True)
+        (ph / psplit).mkdir(parents=True)
+        for stem, _, gt_p in split_items(root, split):
+            g = cv2.imread(str(gt_p), 0)
+            m = np.zeros_like(g)
+            if stem.endswith("_1_1"):
+                m[g > 0] = 200                               # crop map finds the first crack only
+            cv2.imwrite(str(crop / split / f"{stem}.png"), m)
+        cv2.imwrite(str(ph / psplit / "P1.png"), (photo > 0).astype(np.uint8) * 200)   # photo map finds both
+        meta = {"prompt": "crack", "hf_revision": "r", "sam3_commit": "c", "confidence_threshold": 0.05}
+        (crop / split / "meta.json").write_text(json.dumps(meta))
+        (ph / psplit / "meta.json").write_text(json.dumps(meta))
+    return root, crop, ph
+
+
+def test_context_scores_the_same_crops_and_finds_the_better_strategy(tmp_path):
+    import json
+    import types
+    from scripts.crack_eval import cmd_context
+    root, crop, ph = _context_fixture(tmp_path)
+    rep = tmp_path / "r.json"
+    cmd_context(types.SimpleNamespace(crack500=root, crop_maps=str(crop), photo_maps=[f"photo={ph}"], report=str(rep)))
+    r = json.loads(rep.read_text())["splits"]["valcrop"]
+    assert r["photo"]["val_tuned"]["f1"] == 1.0 and r["crop"]["val_tuned"]["recall"] < 0.6
+    assert r["photo"]["vs_crop"]["diff"] > 0
+
+
+def test_context_stops_when_a_crop_is_not_the_photo_window(tmp_path):
+    import types
+    import pytest
+    from scripts.crack_eval import cmd_context
+    root, crop, ph = _context_fixture(tmp_path, shift_gt=True)
+    with pytest.raises(ValueError, match="geometry"):
+        cmd_context(types.SimpleNamespace(crack500=root, crop_maps=str(crop), photo_maps=[f"photo={ph}"],
+                                          report=str(tmp_path / "r.json")))
+
+
+def test_labels_from_score_maps_threshold_and_count_fragments(tmp_path):
+    import cv2
+    import pytest
+    from scripts.make_pseudo_labels import map_mask, mask_stats
+    m = np.zeros((40, 60), np.uint8)
+    m[5:8, 5:50] = 60                                        # 135 px at score 60/255 ~ 0.235
+    m[30:33, 30:33] = 255                                    # 9 px fragment, under MIN_AREA
+    cv2.imwrite(str(tmp_path / "a.png"), m)
+    pred = map_mask(tmp_path, "a", (40, 60), 0.20)
+    assert pred.sum() == 135 + 9
+    assert mask_stats(pred) == {"pred_pixels": 144, "components": 2, "small_components": 1}
+    assert map_mask(tmp_path, "a", (40, 60), 0.30).sum() == 9
+    with pytest.raises(ValueError, match="missing or invalid"):
+        map_mask(tmp_path, "b", (40, 60), 0.2)
+    with pytest.raises(ValueError, match="missing or invalid"):
+        map_mask(tmp_path, "a", (40, 61), 0.2)
+
+
+# ── Experiment 8: helpers of scripts/sam3_box_finetune.py that run without SAM 3 ──
+
+def test_sam3_box_flip_variants_and_loss():
+    import torch
+    from scripts.sam3_box_finetune import VARIANTS, bce_dice, flip
+    a = np.arange(12).reshape(3, 4)
+    assert np.array_equal(flip(a, "none"), a) and np.array_equal(flip(a, "h"), a[:, ::-1])
+    assert np.array_equal(flip(a, "v"), a[::-1]) and np.array_equal(flip(a, "hv"), a[::-1, ::-1])
+    assert VARIANTS[:2] == ("none", "h") and flip(a, "h").flags["C_CONTIGUOUS"]
+    m = np.zeros((1, 8, 8), np.uint8)
+    m[0, 2:5, 2:6] = 1
+    good = torch.where(torch.as_tensor(m, dtype=torch.bool), 20.0, -20.0)
+    bad = -good
+    assert bce_dice(good, list(m)).item() < 0.01 < bce_dice(bad, list(m)).item()

@@ -12,6 +12,8 @@ Two stages, so that every model is scored by the same code on the same images:
   merge     join the shards of one model/split (predict --shard k/n, one process per GPU) into meta.json
   paired    direct versus tiled maps of the same photos: F1 difference with a 95% interval over photos, also in
             the tile-seam bands, the interior and the image-edge band, and per camera subgroup
+  context   the same crops scored with maps made on the crop and with windows of maps made on the parent photo
+            (crop_origin), each with its own valcrop threshold; paired differences over parent photos
 
 Full photos: direct or tiled (--mode)
   direct    the whole photo in one pass (each model applies its own resize, e.g. SAM to 1024 px)
@@ -79,12 +81,13 @@ Where it sits
   environment: `predict` only needs cv2, numpy, torch, PIL and the model's own package, and `score` needs no model at all.
 
 Public interface
-  Data       split_items, read_image, read_gt, gt_boxes, manifest, read_stems, sha256, check_split, run_settings
+  Data       split_items, read_image, read_gt, gt_boxes, manifest, read_stems, sha256, check_split, run_settings,
+             crop_origin
   Tiling     tile_grid, tile_boxes, predict_tiled, seam_mask, edge_mask
   Metrics    image_counts, gt_aux_of, summarize, per_image_metrics, sweep_counts, best_threshold, thin_mask, skeleton,
              boundary, within
   Models     Model (base), SAM1, SAM2, SAM3Box, SAM3Text, YOLOSeg, build_model, load_sam3
-  Commands   cmd_predict, cmd_score, cmd_examples, cmd_merge, cmd_paired, main
+  Commands   cmd_predict, cmd_score, cmd_examples, cmd_merge, cmd_paired, cmd_context, main
 
 Dependencies and side effects
   numpy, OpenCV, scikit-image (skeletons); torch plus segment_anything / sam2 / sam3 / ultralytics only for the model
@@ -204,6 +207,19 @@ def manifest(items, files=False):
         lines = (f"{s} {sha256(i)} {sha256(g)}" for s, i, g in items)
         m["files_sha256"] = hashlib.sha256("\n".join(lines).encode()).hexdigest()
     return m
+
+
+def crop_origin(stem):
+    """Parent photo and top-left corner (x, y, 0-based) of a Crack500 crop: stems are <photo>_<x>_<y>, 1-based.
+
+    Checked against the GT: the mask of every val and test crop equals the window of its photo's mask at this corner
+    (1472 of 1472). The crop JPEGs were saved separately, so their pixels differ from the photo's by JPEG noise only.
+    """
+    photo, x, y = stem.rsplit("_", 2)
+    return photo, int(x) - 1, int(y) - 1
+
+
+PHOTO_OF = {"valcrop": "valdata", "testcrop": "testdata"}
 
 
 def read_image(path):
@@ -375,6 +391,31 @@ def bootstrap_ci(rows, split, n_boot=1000, seed=0):
                  "recall": tp / (tp + fn)}
     return {"parents": len(parents), **{k: [float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))]
                                          for k, v in stats.items()}}
+
+
+def paired_diff_ci(ca, cb, groups, n_boot=1000, seed=0):
+    """F1(b) - F1(a) of two methods scored on the same images, with a 95% interval by resampling groups (parents).
+
+    Args:
+        ca, cb: arrays (n_images, 3) of tp, fp, fn for method a and b, rows in the same image order.
+        groups: n_images group ids (parent photo of each image).
+
+    Returns:
+        dict: {"f1_a", "f1_b", "diff", "ci95": [low, high], "groups"}.
+    """
+    ca, cb = np.asarray(ca, np.float64), np.asarray(cb, np.float64)
+    ids = sorted(set(groups))
+    idx = {g: i for i, g in enumerate(ids)}
+    ga, gb = np.zeros((len(ids), 3)), np.zeros((len(ids), 3))
+    for g, a_, b_ in zip(groups, ca, cb):
+        ga[idx[g]] += a_
+        gb[idx[g]] += b_
+    f1 = lambda c: 2 * c[..., 0] / np.maximum(2 * c[..., 0] + c[..., 1] + c[..., 2], 1e-12)
+    pick = np.random.default_rng(seed).integers(0, len(ids), (n_boot, len(ids)))
+    d = f1(gb[pick].sum(1)) - f1(ga[pick].sum(1))
+    fa, fb = float(f1(ga.sum(0))), float(f1(gb.sum(0)))
+    return {"f1_a": fa, "f1_b": fb, "diff": fb - fa, "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))],
+            "groups": len(ids)}
 
 
 def sweep_counts(prob_u8, gt):
@@ -554,17 +595,24 @@ def load_sam3(interactive, checkpoint=None):
 class SAM3Box(Model):
     """SAM 3 in its interactive (SAM-1 task) mode: one mask per box through model.predict_inst."""
 
-    def __init__(self, device, revision=None):
+    def __init__(self, device, revision=None, weights=None):
         """Build SAM 3 with instance interactivity (gated Hugging Face checkpoint, needs HF_TOKEN).
 
         Args:
             device: "cuda" or "cpu".
             revision: facebook/sam3 revision to pin, or None for SAM 3's default download.
+            weights: fine-tuned mask decoder + prompt encoder of the interactive predictor (from
+                scripts/sam3_box_finetune.py train), or None for zero-shot.
         """
         from sam3.model.sam3_image_processor import Sam3Processor
         ckpt = sam3_checkpoint(revision) if revision else None
-        self.ckpts, self.revision = ((ckpt,) if ckpt else ()), revision
+        self.ckpts, self.revision = ((ckpt,) if ckpt else ()) + ((Path(weights),) if weights else ()), revision
         self.torch, self.model = load_sam3(True, ckpt)
+        if weights:
+            state = self.torch.load(weights, map_location="cpu")
+            tracker = self.model.inst_interactive_predictor.model
+            tracker.sam_mask_decoder.load_state_dict(state["sam_mask_decoder"])
+            tracker.sam_prompt_encoder.load_state_dict(state["sam_prompt_encoder"])
         self.proc = Sam3Processor(self.model, device=device)
 
     def predict(self, img, boxes):
@@ -848,7 +896,7 @@ def build_model(a, device):
     if a.model.startswith("sam2.1_"):
         return SAM2(a.model, a.ckpt_dir, device, a.weights)
     if a.model == "sam3_box":
-        return SAM3Box(device, a.sam3_revision)
+        return SAM3Box(device, a.sam3_revision, a.weights)
     if a.model == "sam3_text":
         return SAM3Text(device, a.prompt, a.sam3_revision)
     if a.model == "yolo":
@@ -1185,6 +1233,86 @@ def cmd_paired(a):
         print(f"  ms/image direct {res['ms_per_image'][a.direct]:.0f}, tiled {res['ms_per_image'][a.tiled]:.0f}")
 
 
+def cmd_context(a):
+    """`context`: score the SAME crops with maps made on the crop and with maps made on the parent photo.
+
+    Strategy "crop" reads the crop maps (--crop-maps DIR holding valcrop/ and testcrop/). Every --photo-maps
+    LABEL=DIR (holding valdata/ and testdata/) gives a strategy whose crop map is the window of the photo map at
+    crop_origin. The GT window of every crop must equal the crop's GT (geometry check), else the command stops.
+    Each strategy gets its own threshold, chosen on valcrop; testcrop is descriptive. Differences against "crop" are
+    paired on the same crops, with 95% intervals by resampling parent photos. Writes --report (JSON).
+    """
+    strategies = {"crop": Path(a.crop_maps), **{kv.split("=", 1)[0]: Path(kv.split("=", 1)[1]) for kv in a.photo_maps}}
+    metas = {}
+    for name, d in strategies.items():
+        for split in ("valcrop", "testcrop"):
+            sd = d / (split if name == "crop" else PHOTO_OF[split])
+            metas[name, split] = json.loads((sd / "meta.json").read_text())
+    keys = ("prompt", "hf_revision", "sam3_commit", "confidence_threshold")
+    settings = {n: {k: metas[n, "valcrop"].get(k) for k in keys} for n in strategies}
+    print("[context] settings per strategy:", json.dumps(settings))
+    if len({json.dumps(v, sort_keys=True) for v in settings.values()}) > 1:
+        raise ValueError(f"strategies were run with different model settings: {settings}")
+    res = {"settings": settings, "splits": {}}
+    rows, sweeps = {}, {}
+    for split in ("valcrop", "testcrop"):
+        items = split_items(a.crack500, split)
+        cache = {}
+        counts = {n: {t: [] for t in THRESHOLDS} for n in strategies}
+        sw = {n: np.zeros((len(THRESHOLDS), 3), np.int64) for n in strategies}
+        for stem, _, gt_p in items:
+            gt = read_gt(gt_p)
+            photo, x, y = crop_origin(stem)
+            h, w = gt.shape
+            for name, d in strategies.items():
+                if name == "crop":
+                    m = read_map(d / split / f"{stem}.png", gt.shape)
+                else:
+                    key = (name, photo)
+                    if key not in cache:
+                        if len(cache) > 8:         # crops come sorted by photo, so a small cache is enough
+                            cache.clear()
+                        pg = read_gt(Path(a.crack500) / PHOTO_OF[split] / f"{photo}_mask.png")
+                        pm = read_map(d / PHOTO_OF[split] / f"{photo}.png", pg.shape)
+                        cache[key] = (pm, pg)
+                    pm, pg = cache[key]
+                    if not np.array_equal(pg[y:y + h, x:x + w], gt):
+                        raise ValueError(f"geometry: the GT of {stem} is not the window ({x}, {y}) of {photo}")
+                    m = pm[y:y + h, x:x + w]
+                sw[name] += sweep_counts(m, gt)
+                for i, t in enumerate(THRESHOLDS):
+                    p_ = m >= round(t * 255)
+                    counts[name][t].append(((p_ & gt).sum(), (p_ & ~gt).sum(), (~p_ & gt).sum()))
+        rows[split], sweeps[split] = counts, sw
+    thr = {n: best_threshold(sweeps["valcrop"][n])[0] for n in strategies}
+    for split in ("valcrop", "testcrop"):
+        stems = [s_ for s_, _, _ in split_items(a.crack500, split)]
+        parents = [crop_origin(s_)[0] for s_ in stems]
+        e = {}
+        for name in strategies:
+            for tag, t in (("val_tuned", thr[name]), ("fixed_0.5", 0.5)):
+                c = np.array(rows[split][name][t])
+                tp, fp, fn = c.sum(0)
+                e.setdefault(name, {})[tag] = {"threshold": t, "f1": ratio(2 * tp, 2 * tp + fp + fn),
+                                                "precision": ratio(tp, tp + fp), "recall": ratio(tp, tp + fn),
+                                                "iou": ratio(tp, tp + fp + fn)}
+            if name != "crop":
+                e[name]["vs_crop"] = paired_diff_ci(np.array(rows[split]["crop"][thr["crop"]]),
+                                                    np.array(rows[split][name][thr[name]]), parents)
+        res["splits"][split] = e
+        print(f"\n[context] {split} ({len(stems)} crops, {len(set(parents))} parent photos), threshold chosen on valcrop:")
+        for name in strategies:
+            v = e[name]["val_tuned"]
+            line = f"  {name:<14} thr {v['threshold']:.2f}  P {v['precision']:.3f}  R {v['recall']:.3f}  F1 {v['f1']:.3f}"
+            if name != "crop":
+                d_ = e[name]["vs_crop"]
+                line += f"   vs crop {d_['diff']:+.3f} [{d_['ci95'][0]:+.3f}, {d_['ci95'][1]:+.3f}]"
+            print(line)
+    res["thresholds"] = thr
+    Path(a.report).write_text(json.dumps(res, indent=1) + "\n")
+    print(f"[context] -> {a.report}")
+
+
 CSV_METRICS = ("precision", "recall", "dice", "iou", "cldice", "boundary_f", "thin_recall")
 CSV_COUNTS = ("gt_pixels", "tp", "fp", "fn", "skel_gt", "skel_gt_in_pred", "skel_pred", "skel_pred_in_gt",
               "bnd_gt", "bnd_gt_hit", "bnd_pred", "bnd_pred_hit", "thin_gt", "thin_hit")
@@ -1272,13 +1400,16 @@ def main():
     p.add_argument("--mode", default="auto", choices=("auto", "direct", "tiled"),
                    help="photos: whole image or x0.8 512-px tiles; auto = tiled for yolo, direct for SAM (as before)")
     p.add_argument("--shard", default=None, help="k/n: do every n-th image from k (one process per GPU), then `merge`")
-    mg, pr = sub.add_parser("merge"), sub.add_parser("paired")
+    mg, pr, cx = sub.add_parser("merge"), sub.add_parser("paired"), sub.add_parser("context")
+    cx.add_argument("--crop-maps", required=True, help="model folder with valcrop/ and testcrop/ maps")
+    cx.add_argument("--photo-maps", nargs="+", required=True, help="LABEL=model folder with valdata/ and testdata/ maps")
+    cx.add_argument("--report", default="context_report.json")
     mg.add_argument("--name", required=True)
     mg.add_argument("--split", required=True, choices=CROP_SPLITS + PHOTO_SPLITS)
     pr.add_argument("--direct", required=True)
     pr.add_argument("--tiled", required=True)
     pr.add_argument("--split", nargs="+", default=["testdata"], choices=PHOTO_SPLITS)
-    for q in (p, s := sub.add_parser("score"), e := sub.add_parser("examples"), mg, pr):
+    for q in (p, s := sub.add_parser("score"), e := sub.add_parser("examples"), mg, pr, cx):
         q.add_argument("--crack500", default="data/datasets/crack500")
         q.add_argument("--out", default="runs/eval")
     s.add_argument("--models", nargs="*", default=None)
@@ -1291,7 +1422,7 @@ def main():
     if getattr(a, "freeze", None) is not None:
         a.freeze = dict(a.freeze)
     {"predict": cmd_predict, "score": cmd_score, "examples": cmd_examples, "merge": cmd_merge,
-     "paired": cmd_paired}[a.cmd](a)
+     "paired": cmd_paired, "context": cmd_context}[a.cmd](a)
 
 
 if __name__ == "__main__":
