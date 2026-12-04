@@ -13,6 +13,7 @@ YOLOv11n-seg to the fully labelled model (A4: val mask mAP50 0.540)?
 | `R4_self_labels_p25_seed0` | GT on 478 + R1 student's masks on 1418 | `distill-datasetforme` + R1's `best.pt` | ~3.5 h |
 | `R5a_baseline_p10_seed0` | GT masks on 201 crops only | `distill-datasetforme` | ~1 h |
 | `R5b_sam_labels_p10_seed0` | GT on 201 + SAM masks on 1695 | `distill-datasetforme` | ~4 h |
+| `E11_sam3_text_labels_p0_seed0` | SAM 3 text "crack" masks on all 1896 (no GT masks, no boxes) | `distill-datasetforme` + secret `HF_TOKEN`, GPU T4 x2 | ~5 h |
 
 **Order:** R1, R2 and R3 first (independent, run in parallel). R4 after R1 (it needs R1's `best.pt`: attach the R1
 notebook output, or upload the file as a dataset). R5a/R5b last.

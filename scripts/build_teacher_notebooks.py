@@ -10,6 +10,13 @@ Build the teacher notebooks in teacher_notebooks/ (separate from the student tra
   E10_sam3_text_test.ipynb            Trello "Experiment 10": frozen SAM 3 text prompt "crack" on the test crops and photos
   DT1_sam2_direct_vs_tiled.ipynb      Trello "Direct vs Tiled Inference": SAM 2.1 Large (zero-shot, 25%, 100%), photos
   DT2_sam3_direct_vs_tiled.ipynb      Trello "Direct vs Tiled Inference": SAM 3 text "crack" (and optionally SAM 3 box)
+  DT3_sam3_box_direct_vs_tiled.ipynb  the same for SAM 3 box prompts (pinned as E10)
+  E11a_context_comparison.ipynb       Trello "Experiment 11", first step: SAM 3 text on the crop vs on the full photo,
+                                      scored on the same crops from the saved E10 / DT2 maps (CPU only)
+  E8_sam3_box_finetune.ipynb          Trello "Experiment 8": SAM 3 box mode fine-tuned with the SAM 2.1 recipe (frozen
+                                      backbone, cached features), smoke test first, then the shared protocol
+  RS_rescore_archives.ipynb           Trello "Segmentation Metrics": re-score the saved E6 / E6b / E7 / E10 maps with the
+                                      current checks (CPU only, no inference) and recover the E6 overlays
 
 Usage: python scripts/build_teacher_notebooks.py
 """
@@ -744,11 +751,283 @@ print(f"[Confirm] direct SAM 3 text test photos F1 {s['sam3_text_crack_direct'][
     ])
 
 
+def dt3():
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    rev = f"--sam3-revision {SAM3_HF_REVISION}"
+    return make_nb([
+        make_cell("markdown", f"""# DT3: direct vs tiled inference, SAM 3 box prompts (Trello: Direct vs Tiled Inference)
+{DT_INTRO}
+
+**Model:** SAM 3 in its interactive (box) mode, zero-shot, pinned as in E10 (`sam3@{SAM3_COMMIT[:7]}`, `facebook/sam3`
+revision `{SAM3_HF_REVISION[:7]}`). Same GT component boxes as SAM 2.1 in DT1. E6 ran this model on the val photos with the
+unpinned default checkpoint (F1 0.360); that number is printed for comparison, not enforced.
+
+**Attach:** `distill-datasetforme`. **Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 x2, Internet on.
+**Time:** ~2.5 h (only tiles that contain a box are run). **Download:** `dt3_eval.zip`."""),
+        make_cell("code", "!mkdir -p scripts checkpoints runs\n!pip install -q scikit-image"),
+        *writefiles(),
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", RUN + "\n" + env),
+        make_cell("code", GPU_RUN + f"""
+BASES = ["sam3_box"]
+ARGS = {{"sam3_box": "--model sam3_box {rev}"}}
+predict_all([(PY3, ARGS[b], f"{{b}}_{{m}}", split, m) for split in ("valdata", "testdata") for b in BASES for m in ("direct", "tiled")])"""),
+        make_cell("code", DT_RESULTS + """
+print(f"[Compare] direct SAM 3 box val photos F1 {s['sam3_box_direct']['splits']['valdata']['val_tuned']['f1']:.3f}, E6 (unpinned checkpoint) 0.360")
+!cd runs && zip -qr ../dt3_eval.zip eval && ls -lh ../dt3_eval.zip"""),
+    ])
+
+
+def rs():
+    return make_nb([
+        make_cell("markdown", """# RS: re-score the saved maps of E6, E6b, E7 and E10 (Trello: Segmentation Metrics, acceptance)
+No model is run. The probability maps saved by the earlier notebooks are scored again by the current
+`scripts/crack_eval.py`, with all its checks (split sizes, ordered image lists, missing / stale / invalid maps, the same
+settings for validation and test). The new numbers are compared with each notebook's own summary, and the E6 overlays that
+were lost when E6 stopped at a pandas / NumPy error are made from its maps.
+
+Maps made before the content hashes existed are checked as "legacy": their image lists are compared with the dataset, but the
+image and GT files cannot be compared byte for byte.
+
+**Attach:** `distill-datasetforme` and the outputs of the **E6**, **E6b**, **E7** and **E10** notebooks (E10: the version that
+completed). **Accelerator:** none (CPU). **Time:** ~1 h. **Download:** `rs_rescore.zip`."""),
+        make_cell("code", "!mkdir -p scripts runs\n!pip install -q scikit-image"),
+        *writefiles(),
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", RUN + """
+# ── Find every attached evaluation folder (<root>/<model>/<split>/meta.json) and copy it, maps included ──
+import shutil
+SPLIT_NAMES = {"traincrop", "valcrop", "testcrop", "valdata", "testdata"}
+roots = sorted({m.parent.parent.parent for m in Path("/kaggle/input").rglob("meta.json") if m.parent.name in SPLIT_NAMES})
+assert roots, "[FATAL] no evaluation output attached (E6, E6b, E7, E10)"
+NAMES = {"e6-": "E6", "e6b": "E6b", "e7-": "E7", "e10": "E10"}
+ARCH = {}
+for r in roots:
+    tag = next((v for k, v in sorted(NAMES.items(), key=lambda kv: -len(kv[0])) if k in str(r).lower()), r.parts[4] if len(r.parts) > 4 else str(r))
+    dst = Path("runs/rescore") / tag
+    if dst.exists():
+        print(f"[RS] {tag}: {r} skipped, already have {ARCH[tag]}")
+        continue
+    shutil.copytree(r, dst, ignore=shutil.ignore_patterns("per_image_thr*.csv", "examples", "*.zip"))
+    if (dst / "summary.json").exists():          # E6 stopped before writing one
+        (dst / "summary.json").rename(dst / "summary_original.json")
+    ARCH[tag] = r
+    n = len(list(dst.glob("*/*/meta.json")))
+    print(f"[RS] {tag}: {r} -> {dst} ({n} model/split folders)")"""),
+        make_cell("code", """# ── Score again with the current checks, then compare with each notebook's own summary ──
+import math
+report = {}
+for tag in ARCH:
+    d = Path("runs/rescore") / tag
+    ok = run(f"python scripts/crack_eval.py score --crack500 {CRACK500} --out {d}")
+    if not ok:
+        report[tag] = "FAILED: see the error above (a check refused the maps)"
+        continue
+    new = json.loads((d / "summary.json").read_text())
+    old = json.loads((d / "summary_original.json").read_text()) if (d / "summary_original.json").exists() else {}
+    diffs = []
+    for m, e in old.items():
+        for sp, se in e.get("splits", {}).items():
+            for tag_t in ("val_tuned", "fixed_0.5"):
+                for k in ("f1", "iou", "precision", "recall", "cldice", "boundary_f", "thin_recall"):
+                    a, b = se.get(tag_t, {}).get(k), new.get(m, {}).get("splits", {}).get(sp, {}).get(tag_t, {}).get(k)
+                    if isinstance(a, float) and isinstance(b, float) and not (math.isnan(a) and math.isnan(b)):
+                        diffs.append((abs(a - b), m, sp, tag_t, k, a, b))
+    worst = max(diffs) if diffs else None
+    checks = {f"{m}/{sp}": se.get("checks") for m, e in new.items() for sp, se in e["splits"].items()}
+    report[tag] = {"values_compared": len(diffs), "max_abs_diff": worst[0] if worst else None,
+                   "worst": worst[1:] if worst else None, "checks": checks}
+    print(f"[RS] {tag}: {len(diffs)} values compared, largest difference {worst[0] if worst else float('nan'):.2e}"
+          + (f" ({worst[1]} {worst[2]} {worst[3]} {worst[4]}: {worst[5]:.4f} -> {worst[6]:.4f})" if worst else ""))
+Path("runs/rescore/rs_report.json").write_text(json.dumps(report, indent=1, default=str))"""),
+        make_cell("code", """# ── E6 overlays (lost in the original run): image | GT | one column per model ──
+if "E6" in ARCH:
+    d = Path("runs/rescore/E6")
+    have = {p.parent.parent.name for p in d.glob("*/valcrop/meta.json")}
+    pick = [m for m in ("sam1_vit_h", "sam2.1_large", "sam3_box", "sam3_text_crack") if m in have]
+    print("[RS] E6 overlay models:", pick)
+    for split in ("valcrop", "valdata"):
+        run(f"python scripts/crack_eval.py examples --crack500 {CRACK500} --out {d} --models {' '.join(pick)} --split {split} --n 8")
+!cd runs && zip -qr ../rs_rescore.zip rescore -x "*.png" && ls -lh ../rs_rescore.zip
+print("Failed commands:", FAILED or "none")"""),
+    ])
+
+
+def e11a():
+    return make_nb([
+        make_cell("markdown", """# E11a: does SAM 3 label a crop better when it sees the whole photo? (Trello: Experiment 11, step 1)
+Two context strategies for SAM 3 text "crack" (pinned as in E10), scored on the **same crops**:
+
+* **A, crop:** SAM 3 runs on the crop itself (E10 maps of the 348 val / 1124 test crops).
+* **B, photo:** SAM 3 runs on the parent photo, directly (B1) or in x0.8 512-px tiles (B2) (DT2 maps), and the crop's
+  window is cut out of the photo map.
+
+Crop stems are `<photo>_<x>_<y>` (1-based corner, 640 x 360 crops). The notebook checks, for every crop, that the window of
+the photo's GT equals the crop's GT before using it (checked locally: 1472 of 1472; the image pixels differ only by JPEG
+re-encoding). Each strategy gets its own threshold, chosen on the val crops; the test crops are descriptive. Differences
+are paired on the same crops, with 95% intervals by resampling parent photos. A difference in crop F1 versus full-photo F1
+would not show a context benefit; only this same-crop comparison can.
+
+The notebook also checks whether the original train photos are available: the full-photo strategy can only label the
+train crops if they are.
+
+**Attach:** `distill-datasetforme`, the output of **E10** (the run that completed) and of **DT2**. **Accelerator:** none
+(CPU). **Time:** ~15 min. **Download:** `e11a_context.json`."""),
+        make_cell("code", "!mkdir -p scripts runs\n!pip install -q scikit-image"),
+        *writefiles(),
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", RUN + """
+# ── Maps: crop maps from E10, photo maps (direct, tiled) from DT2 ──
+def find(name, splits):
+    hits = sorted({m.parent.parent for m in Path("/kaggle/input").rglob("meta.json")
+                   if m.parent.parent.name == name and m.parent.name in splits})
+    hits = [h for h in hits if all((h / sp / "meta.json").exists() for sp in splits)]
+    print(f"[E11a] {name}: {hits[0] if hits else 'NOT FOUND'}")
+    return hits[0] if hits else None
+CROP = find("sam3_text_crack", ("valcrop", "testcrop"))
+DIRECT = find("sam3_text_crack_direct", ("valdata", "testdata")) or find("sam3_text_crack", ("valdata", "testdata"))
+TILED = find("sam3_text_crack_tiled", ("valdata", "testdata"))
+assert CROP and DIRECT, "[FATAL] attach the E10 output (crop maps) and the DT2 output (photo maps)"
+photo = f"photo_direct={DIRECT}" + (f" photo_tiled={TILED}" if TILED else "")
+assert run(f"python scripts/crack_eval.py context --crack500 {CRACK500} --crop-maps {CROP} --photo-maps {photo} --report e11a_context.json")"""),
+        make_cell("code", """# ── Can the full-photo strategy label the train crops? It needs the original train photos ──
+train_photos = sorted(Path(r) for r, d, f in os.walk("/kaggle/input", followlinks=True)
+                      if Path(r).name == "traindata" and any(x.lower().endswith(".jpg") for x in f))
+parents = sorted({p.stem.rsplit("_", 2)[0] for p in (CRACK500 / "traincrop").glob("*.jpg")})
+print(f"[E11a] train crops come from {len(parents)} photos; original train photos found: {train_photos or 'none'}")
+r = json.loads(Path("e11a_context.json").read_text())
+v = r["splits"]["valcrop"]
+best = max(v, key=lambda k: v[k]["val_tuned"]["f1"])
+print(f"[E11a] best strategy on the val crops: {best} (F1 {v[best]['val_tuned']['f1']:.3f}; crop {v['crop']['val_tuned']['f1']:.3f})")
+for k in v:
+    if k != "crop":
+        d = v[k]["vs_crop"]
+        print(f"[E11a] {k} - crop on the val crops: {d['diff']:+.3f} [{d['ci95'][0]:+.3f}, {d['ci95'][1]:+.3f}]")
+if best != "crop" and not train_photos:
+    print("[E11a] The full-photo strategy is better on val, but the train photos are missing: E11 must label the crops "
+          "directly (strategy A) unless the original Crack500 train photos are obtained.")
+else:
+    print(f"[E11a] Strategy for the train labels: {'crop (A)' if best == 'crop' or not train_photos else best}")"""),
+    ])
+
+
+def e8():
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    rev = SAM3_HF_REVISION
+    files = EVAL_FILES + ["sam3_box_finetune"]
+    return make_nb([
+        make_cell("markdown", f"""# E8: fine-tuning SAM 3, box (interactive) mode (Trello: Experiment 8)
+**Feasibility (read in Meta's code at the pinned commit `sam3@{SAM3_COMMIT[:7]}`):**
+* Meta ships a trainer (`sam3/train/train.py`, Hydra configs) for the **concept / text detector** only. Its example config
+  trains boxes; the mask loss is commented out. There is no freeze option, and full fine-tuning is reported to need
+  ~18-20 GB at batch 1, more than a 16 GB T4.
+* At this commit the ViT **cannot run with gradients**: `sam3/perflib/fused.py: addmm_act` raises "Expected grad to be
+  disabled" (GitHub issue #613). Any SAM 3 fine-tuning here therefore keeps the image backbone frozen.
+* The **box mode** (`predict_inst`) has no training code, but its mask decoder and prompt encoder are the SAM 2.1 design
+  (two-way transformer, high-res features via conv_s0 / conv_s1). So our SAM 2.1 recipe applies: frozen image encoder,
+  train mask decoder + prompt encoder on GT-box prompts with BCE + Dice.
+
+**This notebook (box mode):**
+1. **Smoke test:** 8 train crops, 50 steps, features in memory: the loss must fall and F1 on the same crops must rise.
+2. **Feature cache:** the frozen backbone runs once per crop (~3 s on a T4, both GPUs); features go to local disk.
+   Flip augmentation needs one cache per flip, so the number of flip variants follows the free disk (1-2).
+3. **Fine-tune:** the SAM 2.1 recipe on all 1896 train crops (AdamW 1e-4, accumulation 4, cosine, box jitter 5%,
+   10 epochs, seed 0), best epoch by val-crop F1. Config, seed, checkpoint hash and package versions are saved.
+4. **Shared protocol:** zero-shot and fine-tuned SAM 3 box on val / test crops and photos with `scripts/crack_eval.py`
+   (thresholds from val), next to fine-tuned SAM 2.1 (E7), SAM 3 text (E10) and YOLO. Both use GT boxes (oracle
+   prompts), unlike SAM 3 text and YOLO.
+
+The text (concept) mode is not trained here: it needs Meta's trainer with patches (frozen backbone, mask loss enabled,
+presence loss gamma). That is a separate notebook.
+
+**Attach:** `distill-datasetforme`. **Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 x2, Internet on.
+**Time:** ~4 h. **Download:** `e8_eval.zip`."""),
+        make_cell("code", "!mkdir -p scripts checkpoints runs\n!pip install -q scikit-image"),
+        *[make_cell("code", f"%%writefile scripts/{f}.py\n{(ROOT / 'scripts' / f'{f}.py').read_text()}") for f in files],
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", RUN + "\n" + env),
+        make_cell("code", GPU_RUN + f"""
+REV = "{rev}"
+FT = f"{{PY3}} scripts/sam3_box_finetune.py"
+# ── Step 1: smoke test (8 crops, 50 steps): gradients reach the decoder, loss falls, F1 rises ──
+assert run(f"{{FT}} smoke --crack500 {{CRACK500}} --revision {{REV}} --n 8 --steps 50 --out runs/sam3_box_ft"), "[STOP] smoke test failed"
+print(Path("runs/sam3_box_ft/smoke.json").read_text())"""),
+        make_cell("code", """# ── Step 2: cache the frozen backbone's features (both GPUs) ──
+import shutil
+CACHE = Path("/tmp/sam3_feats")
+CACHE.mkdir(parents=True, exist_ok=True)
+free = shutil.disk_usage(CACHE).free / 2**30
+PER_VARIANT, VAL = 1896 * 10.6 / 1024, 348 * 10.6 / 1024          # GB of fp16 features
+VARIANTS = 2 if free > 2 * PER_VARIANT + VAL + 8 else 1 if free > PER_VARIANT + VAL + 4 else 0
+print(f"[cache] {free:.0f} GB free -> {VARIANTS} flip variant(s): {['none', 'h'][:VARIANTS]}")
+assert VARIANTS, "[STOP] not enough local disk for the feature cache"
+
+def on_gpus(cmd):
+    def worker(g):
+        c = f"CUDA_VISIBLE_DEVICES={g} {cmd} --shard {g}/{NGPU} > runs/logs/cache_gpu{g}.log 2>&1"
+        ok = subprocess.run(c, shell=True).returncode == 0
+        print(f"[gpu{g}] {'done' if ok else 'FAILED'}: {cmd.split()[2:5]}", flush=True)
+        if not ok:
+            FAILED.append(c)
+            print(Path(f"runs/logs/cache_gpu{g}.log").read_text()[-3000:])
+    ts = [threading.Thread(target=worker, args=(g,)) for g in range(NGPU)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+for split in ("valcrop", "traincrop"):
+    on_gpus(f"{FT} cache --crack500 {CRACK500} --revision {REV} --split {split} --variants {VARIANTS} --cache-dir {CACHE}")
+assert not FAILED, FAILED
+print(f"[cache] {len(list(CACHE.glob('*.npz')))} feature files, {shutil.disk_usage(CACHE).free / 2**30:.0f} GB left")"""),
+        make_cell("code", """# ── Step 3: fine-tune (one GPU), best epoch by val-crop F1 ──
+assert run(f"CUDA_VISIBLE_DEVICES=0 {FT} train --crack500 {CRACK500} --revision {REV} --cache-dir {CACHE} "
+           f"--variants {VARIANTS} --epochs 10 --out runs/sam3_box_ft"), "[STOP] training failed"
+hist = json.loads(Path("runs/sam3_box_ft/history.json").read_text())
+for h in hist:
+    print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in h.items()})
+W = Path("runs/sam3_box_ft/sam3_box_decoder.pt")
+assert W.exists(), "[STOP] no epoch beat zero-shot on val: nothing saved"
+shutil.rmtree(CACHE, ignore_errors=True)"""),
+        make_cell("code", f"""# ── Step 4: zero-shot vs fine-tuned SAM 3 box under the shared protocol ──
+ARGS = {{"sam3_box_zs": f"--model sam3_box --sam3-revision {{REV}}",
+        "sam3_box_ft": f"--model sam3_box --sam3-revision {{REV}} --weights {{W}}"}}
+predict_all([(PY3, ARGS[n], n, sp, "direct") for sp in ("valcrop", "valdata", "testcrop", "testdata") for n in ARGS])
+assert not FAILED, FAILED
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models sam3_box_zs sam3_box_ft")
+import pandas as pd
+pd.set_option("display.width", 250)
+s = json.loads(Path("runs/eval/summary.json").read_text())
+cols = ["threshold", "precision", "recall", "f1", "iou", "cldice", "boundary_f", "thin_recall"]
+rows = [{{"model": n, "split": sp, **{{k: s[n]["splits"][sp]["val_tuned"][k] for k in cols}},
+         "F1 95% CI": "{{:.3f}}-{{:.3f}}".format(*s[n]["splits"][sp]["val_tuned"]["ci95"]["f1"]),
+         "ms/img": s[n]["splits"][sp]["meta"]["ms_per_image"]}}
+        for n in ARGS for sp in ("valcrop", "testcrop", "valdata", "testdata")]
+df = pd.DataFrame(rows)
+print(df.to_string(index=False, float_format=lambda x: f"{{x:.3f}}"))
+df.to_csv("runs/eval/e8_table.csv", index=False)
+REF = {{"SAM 2.1 L fine-tuned 100% (box, E7)": (0.777, 0.575), "SAM 3 text 'crack' (no boxes, E10)": (0.631, 0.695),
+       "YOLO R0, 100% masks": (0.731, 0.707), "YOLO R2, 25% + SAM 2 masks": (0.737, 0.711)}}
+print("\\nTest F1, threshold from val (same script and splits):")
+for n in ARGS:
+    print(f"  {{n:<36}} crops {{s[n]['splits']['testcrop']['val_tuned']['f1']:.3f}}   photos {{s[n]['splits']['testdata']['val_tuned']['f1']:.3f}}")
+for k, (c, p_) in REF.items():
+    print(f"  {{k:<36}} crops {{c:.3f}}   photos {{p_:.3f}}")
+d = s["sam3_box_ft"]["splits"]["testcrop"]["val_tuned"]
+print(f"\\nThin cracks, test crops: fine-tuned recall {{d['thin_recall']:.3f}}, precision {{d['precision']:.3f}} (all pixels); "
+      f"zero-shot recall {{s['sam3_box_zs']['splits']['testcrop']['val_tuned']['thin_recall']:.3f}}")
+run(f"python scripts/crack_eval.py examples --crack500 {{CRACK500}} --out runs/eval --models sam3_box_zs sam3_box_ft --split testcrop --n 10")
+!cp runs/sam3_box_ft/*.json runs/eval/ && cp {{W}} runs/eval/ && cd runs && zip -qr ../e8_eval.zip eval logs && ls -lh ../e8_eval.zip
+print("Failed commands:", FAILED or "none")"""),
+    ])
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     for name, nb in [("T0_sam_bakeoff.ipynb", t0()), ("T1_sam2_teacher_finetune.ipynb", t1()), ("T2_sam3_zeroshot.ipynb", t2()),
                      ("E6_zero_shot_sam1_sam2_sam3.ipynb", e6()), ("E6b_sam3_text_prompt.ipynb", e6b()), ("E7_finetuned_sam2_eval.ipynb", e7()), ("E10_sam3_text_test.ipynb", e10()),
-                     ("DT1_sam2_direct_vs_tiled.ipynb", dt1()), ("DT2_sam3_direct_vs_tiled.ipynb", dt2())]:
+                     ("DT1_sam2_direct_vs_tiled.ipynb", dt1()), ("DT2_sam3_direct_vs_tiled.ipynb", dt2()),
+                     ("DT3_sam3_box_direct_vs_tiled.ipynb", dt3()), ("RS_rescore_archives.ipynb", rs()),
+                     ("E11a_context_comparison.ipynb", e11a()), ("E8_sam3_box_finetune.ipynb", e8())]:
         (OUT / name).write_text(json.dumps(nb, indent=1) + "\n")
         print(f"wrote {OUT / name}")
 
