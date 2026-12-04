@@ -1,0 +1,184 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: Experiment 11}\\\large Training YOLOv11n-seg on SAM\,3 text pseudo-labels, with no train masks and no
+boxes (seed 0)}
+\author{Shahin Alakbarov}\date{4 December 2026}
+\begin{document}\maketitle
+
+\section*{Summary}
+\begin{itemize}
+\item \textbf{Go decision.} SAM\,3 with the prompt ``crack'' labels the validation crops with F1 0.728 without boxes. The
+zero-shot SAM\,2 masks that R3 trained on scored only about 0.50, and those still needed GT boxes. That gap justified training.
+\item \textbf{Context.} On the \emph{same} crop pixels, predicting on the full photo and cutting the crop out is better than predicting
+on the crop: $+0.058$ F1 on the val crops (95\% CI $[+0.030, +0.090]$) and $+0.064$ $[+0.037, +0.089]$ on the test crops. But
+the original train photos are not in our dataset, so E11 had to label the crops directly.
+\item \textbf{Labels.} All 1896 train crops were labelled from image and text only. Against the hidden GT these labels score F1 0.678. 192
+crops (10\%) got an empty label and were kept as background images.
+\item \textbf{Student.} Test F1 \textbf{0.690 on crops and 0.691 on full photos}, val mask mAP50 0.436. The student beats its own
+teacher on test crops (0.690 against 0.631) and matches it on photos (0.691 against 0.695), at 14\,ms instead of 3.6\,s per crop.
+It is 0.04 / 0.02 below the student trained on all GT masks (R0: 0.731 / 0.707) and well above R3 in mAP50 (0.335).
+\item One seed so far; no external dataset yet.
+\end{itemize}
+
+\section{Is SAM\,3 text good enough to teach? (go / no-go)}
+Frozen zero-shot SAM\,3 (code commit \texttt{31cb7e6}, checkpoint revision \texttt{3c879f3}, prompt ``crack'', confidence 0.05, threshold
+0.20 chosen on the val crops in E6b) against the other possible label sources, on the 348 val crops:
+\begin{center}\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Label source & Needs at labelling time & Val crops F1 & Student trained on it\\
+\midrule
+SAM\,2.1 zero-shot & GT boxes & 0.538 (train crops: 0.50) & R3\\
+SAM\,3 text ``crack'' & nothing & \textbf{0.728} & E11\\
+SAM\,2.1 fine-tuned on 25\% / 10\% & GT boxes + GT masks & 0.83 / 0.82 & R2 / R5b\\
+\bottomrule
+\end{tabular}\end{center}
+SAM\,3 text is clearly better than the only other no-mask source (zero-shot SAM\,2 with boxes) and needs no boxes. The direct-vs-tiled
+study also showed that SAM\,3 text is stable across scale (0.695 direct, 0.689 tiled on the test photos), and that it is the only teacher that does not drop
+on the other cameras. Decision: \textbf{go}.
+
+\section{Context comparison on the same crops (E11a)}
+The card asked whether context helps, measured on identical pixels. Every val and test crop maps exactly to a window of its parent photo:
+the crop name gives the 1-based corner, and for all 1472 val/test crops the GT window of the photo equals the crop GT pixel for pixel
+(image pixels differ only by JPEG noise). The script stops if a mapping does not match. Three strategies, scored on the same crop
+pixels against the same crop GT, with each threshold chosen on the val crops:
+\begin{itemize}
+\item \textbf{crop} (A): SAM\,3 predicts on the 640$\times$360 crop (E10 maps);
+\item \textbf{photo\_direct} (B): SAM\,3 predicts on the whole photo, and the crop window is cut from its map (DT2 maps);
+\item \textbf{photo\_tiled} (B'): the same, with the photo predicted in 512\,px tiles at scale 0.8 (DT2 maps).
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{llccccc}
+\toprule
+Split & Strategy & Thr. & P & R & F1 & vs crop (95\% CI over photos)\\
+\midrule
+Val crops (348) & crop & 0.20 & 0.718 & 0.739 & 0.728 & --\\
+ & photo\_direct & 0.40 & 0.742 & 0.836 & \textbf{0.786} & $+0.058$ $[+0.030, +0.090]$\\
+ & photo\_tiled & 0.30 & 0.775 & 0.792 & 0.783 & $+0.055$ $[+0.040, +0.072]$\\
+\midrule
+Test crops (1124) & crop & 0.20 & 0.648 & 0.615 & 0.631 & --\\
+ & photo\_direct & 0.40 & 0.707 & 0.684 & 0.695 & $+0.064$ $[+0.037, +0.089]$\\
+ & photo\_tiled & 0.30 & 0.705 & 0.689 & \textbf{0.697} & $+0.066$ $[+0.055, +0.078]$\\
+\bottomrule
+\end{tabular}\end{center}
+All three runs used identical settings (prompt, commit, revision, confidence), which the script checks.
+
+\paragraph{What it means.} Seeing the area around the crop helps SAM\,3 by about 0.06 F1, with both precision and recall
+improving. It is a context effect, not only a scale effect: the tiled photo is seen at almost the crop's scale (0.8) and gains as much as the
+whole photo shrunk to 1008\,px. A likely reason is that a crack cut by the crop border is easier to recognise when the model sees it
+continue; I have not tested this directly.
+
+\paragraph{Consequence for E11.} Strategy B needs the parent photos of the training crops. The 1896 train crops come from 250 photos, and
+none of them is in our dataset (it holds only the val and test photos). E11 therefore labels the crops directly (strategy A). The
+original Crack500 release includes the 250 train photos; with them, strategy B could give better labels (about $+0.06$ on val).
+
+\section{Pseudo-labels}
+\paragraph{What was used.} For the train crops: the images and the text ``crack'' only. No train masks, no boxes, no filtering or gating
+with the GT. What still depends on annotation, so the pipeline is \emph{not} annotation-free:
+\begin{itemize}
+\item the train crops themselves: Crack500's authors cut them around cracks using the GT, so every train crop contains a crack;
+\item the validation annotations: the prompt (best of three), the SAM\,3 threshold (0.20), the student's best epoch and its
+thresholds were all chosen on the val GT.
+\end{itemize}
+
+\paragraph{How the masks became YOLO labels.} SAM\,3 score maps (mask probability $\times$ instance score, instances above 0.05, merged by
+pixel-wise maximum) were thresholded at 0.20. The binary mask was split into 8-connected components. Components under 50\,px were dropped
+and each remaining contour was simplified (approxPolyDP, 0.2\% of its length) into one polygon. Overlapping SAM\,3 instances are
+merged by the maximum before this step, so labels do not overlap. A crop with an empty mask, or with only small components,
+got an empty label file and stayed in training as a background image. No crop was left out.
+
+\paragraph{Before generating, the notebook checked} that the pinned SAM\,3 still gives F1 0.728 on the val crops (it did, exactly as in
+E10). The train maps passed the same dataset checks as every evaluation (1896 crops, ordered list and file hashes).
+
+\begin{center}\small
+\begin{tabular}{p{7.2cm}p{8.6cm}}
+\toprule
+Train crops labelled & 1896 of 1896\\
+Crops with an empty label (background) & 192 (10.1\%), of which 4 had only components $<$50\,px\\
+Instances (polygons) & 10\,446 (5.5 per crop)\\
+Connected components / dropped as $<$50\,px & 19\,024 / 8\,578\\
+SHA-256 of all label files & \texttt{8598eb0e\ldots}\\
+\midrule
+Label quality against the hidden train GT (reported only) & P 0.718, R 0.642, F1 0.678, mean IoU 0.474, thin recall 0.648\\
+For comparison: R3 labels (zero-shot SAM\,2 + GT boxes) & F1 0.501\\
+For comparison: R2 / R5b labels (fine-tuned SAM\,2 + GT boxes) & F1 0.803 / 0.793\\
+\bottomrule
+\end{tabular}\end{center}
+The per-crop manifest (\texttt{label\_manifest.csv}: label lines, mask pixels, components, dropped components, label hash) and the generator's
+\texttt{meta.json} (map source, commit, revision, checkpoint hash, threshold, statistics) are saved with the run. Every train crop contains a crack, so
+the 188 empty masks are misses of SAM\,3; the 4 other empty labels come from the 50\,px rule.
+
+\section{Student}
+\paragraph{Training} is identical to the R runs: YOLOv11n-seg from \texttt{yolo11n-seg.pt}, 150 epochs, 512\,px, batch 16, YOLO's
+default augmentation (mosaic, flips, HSV, scale 0.5, translate 0.1), optimizer ``auto'', seed 0, deterministic, Kaggle T4. Only the
+train labels differ. The best epoch was chosen on the val GT (Ultralytics fitness). Training took 1.7\,h. No KD loss was used.
+
+\paragraph{Results.} The F1 columns come from the shared protocol (\texttt{crack\_eval.py}), with thresholds chosen on validation and photos
+in tiles at the crop scale. mAP50 is Ultralytics on the 348 val crops.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Run & Train labels (annotation used) & Val mAP50 & Test crops F1 & Test photos F1\\
+\midrule
+R0 & GT masks, all 1896 crops & 0.540 & 0.731 & 0.707\\
+R1 & GT masks, 25\% (478 crops) only & 0.450 & 0.724 & 0.712\\
+R2 & 25\% GT + SAM\,2.1 ft25 masks (GT boxes) & 0.538 & 0.737 & 0.711\\
+R5b & 10\% GT + SAM\,2.1 ft10 masks (GT boxes) & 0.531 & 0.733 & 0.709\\
+R3 & SAM\,2.1 zero-shot masks (GT boxes) & 0.335 & -- & --\\
+\textbf{E11} & \textbf{SAM\,3 text masks (nothing)} & \textbf{0.436} & \textbf{0.690} & \textbf{0.691}\\
+\midrule
+SAM\,3 text itself (E10) & -- & -- & 0.631 & 0.695\\
+\bottomrule
+\end{tabular}\end{center}
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccccccc}
+\toprule
+E11 split & Thr. & P & R & F1 & IoU & clDice & Bound.\,F & Thin R. & F1 95\% CI\\
+\midrule
+Val crops (348) & 0.30 & 0.741 & 0.814 & 0.776 & 0.634 & 0.843 & 0.362 & 0.589 & --\\
+Test crops (1124) & 0.30 & 0.664 & 0.718 & 0.690 & 0.527 & 0.767 & 0.315 & 0.604 & 0.672--0.707\\
+Test crops & 0.50 & 0.682 & 0.631 & 0.655 & 0.487 & 0.727 & 0.301 & 0.515 & --\\
+\midrule
+Val photos (50) & 0.55 & 0.720 & 0.826 & 0.770 & 0.625 & 0.844 & 0.349 & 0.607 & --\\
+Test photos (200) & 0.55 & 0.672 & 0.712 & 0.691 & 0.528 & 0.785 & 0.315 & 0.586 & 0.675--0.708\\
+Test photos & 0.50 & 0.663 & 0.723 & 0.692 & 0.529 & 0.786 & 0.314 & 0.604 & --\\
+\bottomrule
+\end{tabular}\end{center}
+Val mask mAP50--95 0.156. The R3 run predates the shared protocol, so it has no F1 on test.
+
+\paragraph{Efficiency.} 2.83M parameters, 10.2 GFLOPs. 2.7\,ms per 512\,px image (Ultralytics, T4, model only). End to end with
+reading and saving: 14\,ms per crop, 308\,ms per full photo in tiles. SAM\,3 text takes 3.6\,s per crop and 3.4\,s per photo.
+
+\paragraph{External performance.} Ultralytics on the 50 val photos squeezed into 512\,px gives mask mAP50 0.079 (R1: 0.076). This setting is known
+to be wrong for every student (see the direct-vs-tiled report), so the tiled photo F1 above is the meaningful number. No other dataset
+(DeepCrack, CFD) has been run yet.
+
+\section{What I take from this}
+\begin{enumerate}
+\item \textbf{The student beats its teacher on crops.} Labels with F1 0.678 on the train crops gave a student with test-crop F1 0.690.
+SAM\,3 itself gets 0.631 on the same crops, and the intervals do not overlap (0.672--0.707 against 0.607--0.653). Training on many noisy
+labels averages out part of their errors. On photos the student matches the teacher (0.691 against 0.695), about 11 times faster.
+\item \textbf{Labels without boxes beat labels with boxes.} With no train annotation at all, E11 reaches val mAP50 0.436, against 0.335 for R3, which
+used zero-shot SAM\,2 with a GT box for every crack.
+\item \textbf{The price of zero annotation is about 0.04 F1 on crops and 0.02 on photos} compared with all GT masks (R0), and about 0.1 mAP50. 25\% of
+the GT masks alone (R1) still beat E11 on every measure. So text labels do not replace a small labelled set. They are a starting point
+when no masks exist.
+\item \textbf{The weak point is recall on thin cracks in crops} (thin recall 0.604 against 0.63--0.65 for the labels), plus the 10\% of crops
+where SAM\,3 found nothing. Both come from the teacher's misses. Precision is not the problem.
+\end{enumerate}
+
+\paragraph{Limits.} One seed. The paired difference to R0 has not been computed; the
+comparison above uses separate intervals. External datasets are not run. The val annotations were used for every selection, as listed in \S3.
+
+\section{Next steps}
+\begin{enumerate}
+\item Seeds 1 and 2 for E11, then paired intervals against R0, R1 and R3.
+\item Score R3 with the shared protocol, so the zero-mask SAM\,2 oracle-box reference has test F1 too.
+\item Obtain the 250 original Crack500 train photos and relabel with strategy B (full-photo context, $+0.06$ on val).
+\item Evaluate E11 and the references on an external dataset (DeepCrack or CFD).
+\end{enumerate}
+\end{document}

@@ -1,0 +1,148 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: direct versus tiled inference}\\\large SAM\,2.1, SAM\,3 (text and box) and YOLO on the same
+200 test photos, plus a re-scoring check of the older runs}
+\author{Shahin Alakbarov}\date{4 December 2026}
+\begin{document}\maketitle
+
+\section*{Summary}
+Each model was run on every full photo in two ways: \emph{direct}, the whole photo in one pass at the model's own input size,
+and \emph{tiled}, at the crop scale. Both modes used the same 200 test photos, the same GT and a threshold chosen on the
+50 validation photos for each model and mode.
+\begin{itemize}
+\item \textbf{YOLO needs tiles.} Test F1 rises from 0.652 to 0.711 for R2 ($+0.059$, 95\% CI $[+0.047, +0.072]$) and from
+0.642 to 0.708 for R0 ($+0.066$ $[+0.040, +0.100]$). Tiling also removes false positives ($-45\%$ of the false-positive pixels
+for R2, $-17\%$ for R0).
+\item \textbf{SAM\,3 with the text prompt does not depend on scale.} Direct and tiled F1 are the same (0.695 against 0.689, $-0.006$
+$[-0.020, +0.010]$). Tiling raises thin-crack recall from 0.378 to 0.634 and boundary F from 0.264 to 0.344, but costs 37 times
+more time (128\,s per photo).
+\item \textbf{Box-prompted SAM gets worse with tiles.} SAM\,2.1 zero-shot drops from 0.147 to 0.102, fine-tuned 25\% from
+0.536 to 0.429, fine-tuned 100\% from 0.575 to 0.552 (interval crosses 0). SAM\,3 with boxes drops from 0.179 to 0.139.
+For ft100 the loss sits on the tile seams, where the GT boxes are cut.
+\item \textbf{The weak photo scores of the box-prompted teachers are not a scale problem.} Their scores fall on photos from other
+cameras, and their precision is low because whole-photo GT boxes are very large. SAM\,3 text, which uses no box, is
+the best teacher on full photos.
+\item \textbf{The older runs re-score identically.} E6b, E7 and E10, scored again with the corrected evaluator, give the same values
+in every one of 378 compared metrics (largest difference 0).
+\end{itemize}
+
+\section{Setup}
+\begin{itemize}
+\item \textbf{Direct:} the whole photo goes into the model. SAM\,2.1 and SAM\,3 resize it to their input size (1024 / 1008\,px); YOLO
+gets 512\,px. Box models get every GT box of the photo.
+\item \textbf{Tiled:} the photo is scaled by 0.8 (the scale of the training crops), cut into 512\,px tiles with stride 256, padded with
+grey (114), predicted tile by tile and merged by pixel-wise maximum, then resized back. For box models each GT box is clipped
+to the tile. Pieces shorter than 8\,px are dropped, and tiles without a box are skipped.
+\item \textbf{Thresholds:} chosen on the 50 validation photos for each model and each mode; 0.5 is reported too. All test intervals
+resample whole photos (1000 bootstraps).
+\item \textbf{Regions:} \emph{seam} pixels lie within 16\,px of a tile border inside the photo, \emph{edge} pixels within 32\,px of the photo
+border, and \emph{interior} is everything else. These bands show where tiling helps or hurts.
+\item \textbf{Checks:} every direct run first reproduced its earlier number (SAM\,2.1 zero-shot 0.147, ft25 0.536 and ft100 0.575 from E7;
+SAM\,3 text 0.695 from E10; YOLO R2 tiled 0.711 and R0 0.708 from the shared-protocol scores; SAM\,3 box on the val photos 0.360
+from E6). All matched.
+\end{itemize}
+Models: SAM\,2.1 Large zero-shot and fine-tuned on 25\% / 100\% of the train photos (E7), SAM\,3 at the pinned commit and checkpoint
+(text ``crack'' as in E10, and the same model with GT boxes), and the YOLO students R0 (100\% masks) and R2 (25\% masks + SAM\,2 masks).
+
+\section{Results on the 200 test photos}
+\begin{center}\footnotesize\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{llcccccccccr}
+\toprule
+Model & Mode & Thr. & P & R & F1 & IoU & clDice & Bound.\,F & Thin R. & F1 95\% CI & ms/photo\\
+\midrule
+SAM\,2.1 zero-shot (boxes) & direct & 0.30 & 0.082 & 0.730 & 0.147 & 0.079 & 0.190 & 0.118 & 0.584 & 0.132--0.172 & 397\\
+ & tiled & 0.45 & 0.054 & 0.886 & 0.102 & 0.054 & 0.090 & 0.054 & 0.714 & 0.094--0.111 & 7321\\
+SAM\,2.1 ft25 (boxes) & direct & 0.95 & 0.464 & 0.635 & 0.536 & 0.366 & 0.544 & 0.204 & 0.458 & 0.488--0.585 & 383\\
+ & tiled & 0.95 & 0.314 & 0.678 & 0.429 & 0.273 & 0.247 & 0.118 & 0.545 & 0.378--0.491 & 7301\\
+SAM\,2.1 ft100 (boxes) & direct & 0.90 & 0.499 & 0.677 & 0.575 & 0.403 & 0.602 & 0.227 & 0.552 & 0.515--0.633 & 381\\
+ & tiled & 0.95 & 0.458 & 0.696 & 0.552 & 0.382 & 0.421 & 0.189 & 0.568 & 0.515--0.589 & 7268\\
+SAM\,3 (boxes) & direct & 0.95 & 0.141 & 0.248 & 0.179 & 0.099 & 0.220 & 0.126 & 0.264 & 0.139--0.239 & 3531\\
+ & tiled & 0.45 & 0.075 & 0.915 & 0.139 & 0.074 & 0.197 & 0.121 & 0.761 & 0.126--0.155 & 91290\\
+\midrule
+SAM\,3 text ``crack'' & direct & 0.40 & 0.712 & 0.678 & \textbf{0.695} & 0.532 & 0.785 & 0.264 & 0.378 & 0.675--0.712 & 3428\\
+ & tiled & 0.30 & 0.724 & 0.656 & 0.689 & 0.525 & 0.783 & 0.344 & 0.634 & 0.670--0.707 & 127780\\
+\midrule
+YOLO R0 (100\% masks) & direct & 0.15 & 0.619 & 0.668 & 0.642 & 0.473 & 0.724 & 0.191 & 0.279 & 0.606--0.671 & 57\\
+ & tiled & 0.25 & 0.684 & 0.735 & \textbf{0.708} & 0.548 & 0.805 & 0.332 & 0.502 & 0.693--0.723 & 285\\
+YOLO R2 (25\%+SAM\,2) & direct & 0.10 & 0.575 & 0.753 & 0.652 & 0.484 & 0.760 & 0.148 & 0.368 & 0.633--0.670 & 59\\
+ & tiled & 0.40 & 0.700 & 0.723 & \textbf{0.711} & 0.552 & 0.799 & 0.316 & 0.448 & 0.697--0.725 & 288\\
+\bottomrule
+\end{tabular}\end{center}
+Times are wall-clock per photo on one T4 and include reading the image.
+
+\paragraph{Paired differences, tiled minus direct} (same photos, F1 on the pixels of each region, 95\% CI over photos):
+\begin{center}\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Model & All & Seam & Interior & Photo edge\\
+\midrule
+SAM\,2.1 zero-shot & $-0.045$ $[-0.062, -0.034]$ & $-0.046$ & $-0.045$ & $-0.023$\\
+SAM\,2.1 ft25 & $-0.107$ $[-0.160, -0.051]$ & $-0.122$ & $-0.104$ & $+0.011$\\
+SAM\,2.1 ft100 & $-0.022$ $[-0.089, +0.045]$ & $-0.080$ $[-0.145, -0.016]$ & $-0.007$ & $+0.072$ $[+0.007, +0.135]$\\
+SAM\,3 boxes & $-0.041$ $[-0.094, -0.007]$ & $-0.047$ & $-0.039$ & $-0.065$\\
+SAM\,3 text & $-0.006$ $[-0.020, +0.010]$ & $-0.005$ & $-0.006$ & $-0.009$\\
+YOLO R0 & $+0.066$ $[+0.040, +0.100]$ & $+0.063$ & $+0.066$ & $+0.075$\\
+YOLO R2 & $+0.059$ $[+0.047, +0.072]$ & $+0.058$ & $+0.059$ & $+0.066$\\
+\bottomrule
+\end{tabular}\end{center}
+
+\paragraph{By camera} (test F1 direct $\rightarrow$ tiled; 148 photos from the cameras the crops come from, 52 from other cameras):
+\begin{center}\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Model & Crop-source cameras & Other cameras\\
+\midrule
+SAM\,2.1 ft100 & 0.667 $\rightarrow$ 0.631 & 0.419 $\rightarrow$ 0.432\\
+SAM\,2.1 ft25 & 0.609 $\rightarrow$ 0.584 & 0.414 $\rightarrow$ 0.268\\
+SAM\,3 boxes & 0.266 $\rightarrow$ 0.181 & 0.096 $\rightarrow$ 0.096\\
+SAM\,3 text & 0.690 $\rightarrow$ 0.691 & 0.704 $\rightarrow$ 0.684\\
+YOLO R0 & 0.659 $\rightarrow$ 0.713 & 0.606 $\rightarrow$ 0.696\\
+YOLO R2 & 0.645 $\rightarrow$ 0.714 & 0.669 $\rightarrow$ 0.704\\
+\bottomrule
+\end{tabular}\end{center}
+
+\section{What I take from this}
+\begin{enumerate}
+\item \textbf{YOLO:} photos must be tiled at the training scale. Squeezing a 2000\,px photo into 512\,px loses the thin cracks (thin
+recall 0.28--0.37 direct, 0.45--0.50 tiled). It also pushes the val threshold down to 0.10--0.15, so the model is out of its
+operating range. The gain is the same in the interior, on the seams and at the photo edge, so merging the tiles with the maximum
+adds no seam artefacts. Tiling costs about 5 times more time (285\,ms per photo).
+\item \textbf{SAM\,3 text:} the scale does not matter for F1. With tiles it finds many more thin cracks (thin recall $+0.26$) and draws
+better boundaries ($+0.08$), but loses about as much elsewhere, so F1 is unchanged. If thin cracks matter more than the total,
+tiling is worth trying; at 128\,s per photo it is only usable offline.
+\item \textbf{Box-prompted SAM (SAM\,2.1 and SAM\,3):} tiling hurts. When a box is clipped at a tile border, the model tends to fill the
+clipped box, and the false-positive pixels grow ($\times1.2$ for ft100, $\times2$ for ft25 and zero-shot, $\times7$ for SAM\,3). This shows in the seam band (ft100: $-0.08$ there, $-0.007$ in the interior).
+At the photo edge, where boxes are not clipped, tiling even helps ft100 ($+0.072$).
+\item \textbf{Why the box-prompted teachers are weak on photos.} It is not scale: tiles do not help them. A crack on a full photo is long, so
+its GT box covers much of the photo and the box gives little information about where the crack is. Precision is therefore low
+(0.08--0.50), and the val thresholds sit at the top of the grid (0.90--0.95). The fine-tuned SAM\,2.1 teachers also drop on the
+other cameras (ft100 0.42 against 0.67), which is a generalisation gap; SAM\,3 text does not drop there (0.70).
+\item \textbf{SAM\,3 with boxes} is no better than zero-shot SAM\,2.1 with boxes on photos (0.179 against 0.147). The same SAM\,3 model with
+the text prompt reaches 0.695. Its strength comes from the text mode, not from a better box decoder. This matters for
+Experiment 8, which fine-tunes the box mode.
+\end{enumerate}
+
+\paragraph{Limits.} One threshold grid (0.05--0.95). Several box-model thresholds sit at its top, so slightly better operating points may
+exist above 0.95. Tile size, stride and scale were fixed in advance and not tuned. SAM\,3 box mode was run only on photos.
+
+\section{Re-scoring the older runs with the corrected evaluator}
+The segmentation-metrics card changed the evaluation script (checks on images, maps and settings, new per-image metrics). To make sure the
+earlier numbers are still valid, I re-scored the saved maps of E6b, E7 and E10 with the new script and compared every value with each
+notebook's own summary:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+Run & Model/split folders & Values compared & Largest difference\\
+\midrule
+E6b (SAM\,3 text, three prompts) & 4 & 56 & 0\\
+E7 (SAM\,2.1 zero-shot, ft10, ft25, ft100) & 19 & 266 & 0\\
+E10 (SAM\,3 text, test) & 4 & 56 & 0\\
+\bottomrule
+\end{tabular}\end{center}
+All checks passed. These runs predate the content hashes, so they were checked as ``legacy'' (image lists, sizes and stale maps checked;
+file hashes not available). The thresholds chosen on validation are the same as before. E6 could not be re-scored: its output folders are empty
+because the original run ended with an error before they were saved. Its numbers stay as reported in E6.
+\end{document}
