@@ -461,3 +461,21 @@ def test_sam3_box_flip_variants_and_loss():
     good = torch.where(torch.as_tensor(m, dtype=torch.bool), 20.0, -20.0)
     bad = -good
     assert bce_dice(good, list(m)).item() < 0.01 < bce_dice(bad, list(m)).item()
+
+
+def test_sam3_box_fresh_casts_see_weight_updates():
+    """E8 bug: inside a never-closed bfloat16 autocast (as SAM 3's tracker leaves it), the weight-cast cache keeps the
+    weights of the first forward; fresh_casts() must make a later forward use the updated weights."""
+    import torch
+    from scripts.sam3_box_finetune import fresh_casts
+    torch.manual_seed(0)
+    lin, x = torch.nn.Linear(4, 3), torch.randn(2, 4)
+    with torch.autocast("cpu", dtype=torch.bfloat16):          # stands for SAM 3's process-wide context
+        with torch.no_grad():
+            before = lin(x).float()                             # first forward fills the cast cache
+            lin.weight.zero_(); lin.bias.fill_(1.0)             # what load_state_dict / optimizer.step do
+            stale = lin(x).float()
+            with fresh_casts("cpu"):
+                fresh = lin(x).float()
+    assert torch.allclose(stale, before)                        # the bug: the update is invisible
+    assert torch.allclose(fresh, torch.ones(2, 3))              # the fix: the current weights are used

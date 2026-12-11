@@ -594,6 +594,7 @@ def load_sam3(interactive, checkpoint=None):
 
 class SAM3Box(Model):
     """SAM 3 in its interactive (SAM-1 task) mode: one mask per box through model.predict_inst."""
+    precision = "bfloat16 autocast, opened process-wide by SAM 3's tracker at build time"
 
     def __init__(self, device, revision=None, weights=None):
         """Build SAM 3 with instance interactivity (gated Hugging Face checkpoint, needs HF_TOKEN).
@@ -613,6 +614,9 @@ class SAM3Box(Model):
             tracker = self.model.inst_interactive_predictor.model
             tracker.sam_mask_decoder.load_state_dict(state["sam_mask_decoder"])
             tracker.sam_prompt_encoder.load_state_dict(state["sam_prompt_encoder"])
+        # SAM 3 keeps a process-wide bfloat16 autocast open, whose weight-cast cache is never cleared: drop any casts
+        # made before these weights were loaded (see sam3_box_finetune.fresh_casts).
+        self.torch.clear_autocast_cache()
         self.proc = Sam3Processor(self.model, device=device)
 
     def predict(self, img, boxes):

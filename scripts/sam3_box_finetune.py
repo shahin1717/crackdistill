@@ -102,6 +102,27 @@ class BoxModel:
                 "sam_prompt_encoder": self.model.sam_prompt_encoder.state_dict()}
 
 
+def fresh_casts(device="cuda"):
+    """Autocast without the weight-cast cache, for every forward of the trained modules.
+
+    Building SAM 3's tracker enters a bfloat16 autocast for the whole process and never leaves it
+    (sam3/model/sam3_tracking_predictor.py: `self.bf16_context.__enter__()  # keep using for the entire model
+    process`). Autocast caches the bfloat16 copy of each fp32 weight at its first use and clears the cache only when
+    the outermost autocast exits, which here never happens. So every forward after the first reused the weights as
+    they were at the first forward: in E8 run 1 the epoch-0 validation cached the zero-shot decoder, training then ran
+    its forwards with those stale Linear / conv copies (gradients still reached the fp32 weights through the cached
+    cast), and the saved weights scored F1 0.14 when actually used (teacher_notebooks/runned/e8b-*). With the cache
+    disabled each forward casts the current weights. The nested context leaves the global one in place.
+    """
+    return torch.autocast(device, dtype=torch.bfloat16, cache_enabled=False)
+
+
+def predict_masks(bm, boxes):
+    """decode() with fresh casts: full-resolution logits, N x H x W."""
+    with fresh_casts():
+        return decode(bm, boxes)[1][:, 0]
+
+
 def bce_dice(logits, masks):
     """The SAM 2.1 recipe's loss: BCE + Dice (per instance, averaged)."""
     target = torch.as_tensor(np.stack(masks), dtype=torch.float32, device=logits.device)
@@ -131,7 +152,7 @@ def evaluate(bm, cache_dir, split_dir, max_images=None):
             pred = np.zeros(gt.shape, bool)
             if len(boxes):
                 bm.use(np.load(Path(cache_dir) / f"{img_path.stem}_none.npz"), gt.shape)
-                pred = (decode(bm, boxes)[1][:, 0] > 0).any(0).cpu().numpy()
+                pred = (predict_masks(bm, boxes) > 0).any(0).cpu().numpy()
             accumulate(acc, pred, gt)
     return summarize(acc)
 
@@ -154,7 +175,7 @@ def cmd_smoke(a):
         with torch.no_grad():
             for f, gt, _, boxes in data:
                 bm.use(f, gt.shape)
-                accumulate(acc, (decode(bm, boxes)[1][:, 0] > 0).any(0).cpu().numpy(), gt)
+                accumulate(acc, (predict_masks(bm, boxes) > 0).any(0).cpu().numpy(), gt)
         return summarize(acc)
 
     params = trainable(bm)
@@ -166,7 +187,7 @@ def cmd_smoke(a):
     for step in range(a.steps):
         f, gt, masks, boxes = data[step % len(data)]
         bm.use(f, gt.shape)
-        loss = bce_dice(decode(bm, boxes)[1][:, 0], masks)
+        loss = bce_dice(predict_masks(bm, boxes), masks)
         opt.zero_grad(); loss.backward()
         grad = sum(p.grad.abs().sum().item() for p in params if p.grad is not None)
         torch.nn.utils.clip_grad_norm_(params, 1.0)
@@ -230,7 +251,7 @@ def cmd_train(a):
               "epochs": a.epochs, "lr": a.lr, "weight_decay": 1e-4, "accum": a.accum, "clip": 1.0, "seed": a.seed,
               "train_crops": len(train), "trainable_params": sum(p.numel() for p in params),
               "checkpoint": str(bm.ckpt), "checkpoint_sha256": sha256(bm.ckpt), "hf_revision": a.revision,
-              **sam3_package_info()}
+              "autocast": "bfloat16, weight-cast cache off per forward (fresh_casts)", **sam3_package_info()}
     (out / "config.json").write_text(json.dumps(config, indent=1) + "\n")
     print("[train] " + json.dumps(config), flush=True)
     history = [{"epoch": 0, **evaluate(bm, cache, root / "valcrop")}]
@@ -249,7 +270,7 @@ def cmd_train(a):
             if not masks:
                 continue
             bm.use(np.load(cache / f"{img_p.stem}_{v}.npz"), gt.shape)
-            loss = bce_dice(decode(bm, jitter(boxes, *gt.shape))[1][:, 0], masks)
+            loss = bce_dice(predict_masks(bm, jitter(boxes, *gt.shape)), masks)
             (loss / a.accum).backward()
             losses.append(loss.item())
             if i % a.accum == 0 or i == len(train):
