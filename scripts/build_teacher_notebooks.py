@@ -942,8 +942,21 @@ def e8():
 The text (concept) mode is not trained here: it needs Meta's trainer with patches (frozen backbone, mask loss enabled,
 presence loss gamma). That is a separate notebook.
 
-**Attach:** `distill-datasetforme`. **Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 x2, Internet on.
-**Time:** ~4 h. **Download:** `e8_eval.zip`."""),
+**Run 2 (bug fix).** Building SAM 3's tracker opens a bfloat16 autocast for the whole process and never closes it, so
+autocast's weight-cast cache is never cleared. In run 1 the epoch-0 validation cached the zero-shot decoder, every later
+forward reused those stale bfloat16 weights, and the saved weights (which never reached a forward) scored val F1 0.36 in
+`crack_eval` against 0.80 inside training (diagnosed in E8b). Every decoder forward now runs in a nested autocast with the
+cache disabled (`sam3_box_finetune.fresh_casts`), `crack_eval` clears the cache after loading weights, and step 4 stops
+if the shared protocol does not reproduce training's val F1.
+
+Run 2 trained correctly (val F1 0.547 -> 0.837, every epoch above run 1) but stopped at a syntax error in step 4
+before scoring; Kaggle kept no output of the failed run. Run 3 therefore found only run 1's weights, reused them, and the
+step-4 check stopped it (shared protocol 0.354 vs training 0.804). **Run 4** retrains: weights are reused only when their
+`config.json` shows they were trained with the fix.
+
+**Attach:** `distill-datasetforme`, and the output of the previous E8 run (its zero-shot maps are reused, -1 h).
+**Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 x2, Internet on. **Time:** ~3.5 h (~4.5 h without the previous output).
+**Download:** `e8_eval.zip`."""),
         make_cell("code", "!mkdir -p scripts checkpoints runs\n!pip install -q scikit-image"),
         *[make_cell("code", f"%%writefile scripts/{f}.py\n{(ROOT / 'scripts' / f'{f}.py').read_text()}") for f in files],
         make_cell("code", LINK + PHOTO_CHECK),
@@ -951,47 +964,84 @@ presence loss gamma). That is a separate notebook.
         make_cell("code", GPU_RUN + f"""
 REV = "{rev}"
 FT = f"{{PY3}} scripts/sam3_box_finetune.py"
-# ── Step 1: smoke test (8 crops, 50 steps): gradients reach the decoder, loss falls, F1 rises ──
-assert run(f"{{FT}} smoke --crack500 {{CRACK500}} --revision {{REV}} --n 8 --steps 50 --out runs/sam3_box_ft"), "[STOP] smoke test failed"
-print(Path("runs/sam3_box_ft/smoke.json").read_text())"""),
-        make_cell("code", """# ── Step 2: cache the frozen backbone's features (both GPUs) ──
 import shutil
-CACHE = Path("/tmp/sam3_feats")
-CACHE.mkdir(parents=True, exist_ok=True)
-free = shutil.disk_usage(CACHE).free / 2**30
-PER_VARIANT, VAL = 1896 * 10.6 / 1024, 348 * 10.6 / 1024          # GB of fp16 features
-VARIANTS = 2 if free > 2 * PER_VARIANT + VAL + 8 else 1 if free > PER_VARIANT + VAL + 4 else 0
-print(f"[cache] {free:.0f} GB free -> {VARIANTS} flip variant(s): {['none', 'h'][:VARIANTS]}")
-assert VARIANTS, "[STOP] not enough local disk for the feature cache"
+# Reuse trained weights from an attached earlier E8 run only if they were trained with the fix: its config.json records
+# "autocast" (run 1's buggy weights do not, and Kaggle keeps no output of a failed run).
+def fixed(d):
+    c = d / "config.json"
+    return c.exists() and "fresh_casts" in json.loads(c.read_text()).get("autocast", "")
+prev = sorted((max(h["f1"] for h in json.loads((d / "history.json").read_text())[1:]), str(d))
+              for d in {{p.parent for p in Path("/kaggle/input").rglob("sam3_box_decoder.pt")}}
+              if (d / "history.json").exists() and fixed(d))
+SKIP = bool(prev)
+if SKIP:
+    print("[E8] trained runs found (training val F1, path):", prev)
+    shutil.copytree(prev[-1][1], "runs/sam3_box_ft", dirs_exist_ok=True)
+    print("[E8] reusing", prev[-1][1], "-> steps 1-3 skipped")
+else:
+    # ── Step 1: smoke test (8 crops, 50 steps): gradients reach the decoder, loss falls, F1 rises ──
+    assert run(f"{{FT}} smoke --crack500 {{CRACK500}} --revision {{REV}} --n 8 --steps 50 --out runs/sam3_box_ft"), "[STOP] smoke test failed"
+    print(Path("runs/sam3_box_ft/smoke.json").read_text())"""),
+        make_cell("code", """if not SKIP:
+    # ── Step 2: cache the frozen backbone's features (both GPUs) ──
+    import shutil
+    CACHE = Path("/tmp/sam3_feats")
+    CACHE.mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(CACHE).free / 2**30
+    PER_VARIANT, VAL = 1896 * 10.6 / 1024, 348 * 10.6 / 1024          # GB of fp16 features
+    VARIANTS = 2 if free > 2 * PER_VARIANT + VAL + 8 else 1 if free > PER_VARIANT + VAL + 4 else 0
+    print(f"[cache] {free:.0f} GB free -> {VARIANTS} flip variant(s): {['none', 'h'][:VARIANTS]}")
+    assert VARIANTS, "[STOP] not enough local disk for the feature cache"
 
-def on_gpus(cmd):
-    def worker(g):
-        c = f"CUDA_VISIBLE_DEVICES={g} {cmd} --shard {g}/{NGPU} > runs/logs/cache_gpu{g}.log 2>&1"
-        ok = subprocess.run(c, shell=True).returncode == 0
-        print(f"[gpu{g}] {'done' if ok else 'FAILED'}: {cmd.split()[2:5]}", flush=True)
-        if not ok:
-            FAILED.append(c)
-            print(Path(f"runs/logs/cache_gpu{g}.log").read_text()[-3000:])
-    ts = [threading.Thread(target=worker, args=(g,)) for g in range(NGPU)]
-    [t.start() for t in ts]
-    [t.join() for t in ts]
-for split in ("valcrop", "traincrop"):
-    on_gpus(f"{FT} cache --crack500 {CRACK500} --revision {REV} --split {split} --variants {VARIANTS} --cache-dir {CACHE}")
-assert not FAILED, FAILED
-print(f"[cache] {len(list(CACHE.glob('*.npz')))} feature files, {shutil.disk_usage(CACHE).free / 2**30:.0f} GB left")"""),
-        make_cell("code", """# ── Step 3: fine-tune (one GPU), best epoch by val-crop F1 ──
-assert run(f"CUDA_VISIBLE_DEVICES=0 {FT} train --crack500 {CRACK500} --revision {REV} --cache-dir {CACHE} "
-           f"--variants {VARIANTS} --epochs 10 --out runs/sam3_box_ft"), "[STOP] training failed"
-hist = json.loads(Path("runs/sam3_box_ft/history.json").read_text())
-for h in hist:
-    print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in h.items()})
+    def on_gpus(cmd):
+        def worker(g):
+            c = f"CUDA_VISIBLE_DEVICES={g} {cmd} --shard {g}/{NGPU} > runs/logs/cache_gpu{g}.log 2>&1"
+            ok = subprocess.run(c, shell=True).returncode == 0
+            print(f"[gpu{g}] {'done' if ok else 'FAILED'}: {cmd.split()[2:5]}", flush=True)
+            if not ok:
+                FAILED.append(c)
+                print(Path(f"runs/logs/cache_gpu{g}.log").read_text()[-3000:])
+        ts = [threading.Thread(target=worker, args=(g,)) for g in range(NGPU)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+    for split in ("valcrop", "traincrop"):
+        on_gpus(f"{FT} cache --crack500 {CRACK500} --revision {REV} --split {split} --variants {VARIANTS} --cache-dir {CACHE}")
+    assert not FAILED, FAILED
+    print(f"[cache] {len(list(CACHE.glob('*.npz')))} feature files, {shutil.disk_usage(CACHE).free / 2**30:.0f} GB left")"""),
+        make_cell("code", """if not SKIP:
+    # ── Step 3: fine-tune (one GPU), best epoch by val-crop F1 ──
+    assert run(f"CUDA_VISIBLE_DEVICES=0 {FT} train --crack500 {CRACK500} --revision {REV} --cache-dir {CACHE} "
+               f"--variants {VARIANTS} --epochs 10 --out runs/sam3_box_ft"), "[STOP] training failed"
+    hist = json.loads(Path("runs/sam3_box_ft/history.json").read_text())
+    for h in hist:
+        print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in h.items()})
+    W = Path("runs/sam3_box_ft/sam3_box_decoder.pt")
+    assert W.exists(), "[STOP] no epoch beat zero-shot on val: nothing saved"
+    shutil.rmtree(CACHE, ignore_errors=True)
 W = Path("runs/sam3_box_ft/sam3_box_decoder.pt")
-assert W.exists(), "[STOP] no epoch beat zero-shot on val: nothing saved"
-shutil.rmtree(CACHE, ignore_errors=True)"""),
+assert W.exists()"""),
         make_cell("code", f"""# ── Step 4: zero-shot vs fine-tuned SAM 3 box under the shared protocol ──
 ARGS = {{"sam3_box_zs": f"--model sam3_box --sam3-revision {{REV}}",
         "sam3_box_ft": f"--model sam3_box --sam3-revision {{REV}} --weights {{W}}"}}
-predict_all([(PY3, ARGS[n], n, sp, "direct") for sp in ("valcrop", "valdata", "testcrop", "testdata") for n in ARGS])
+SPLITS = ("valcrop", "valdata", "testcrop", "testdata")
+# Zero-shot maps do not depend on the bug (no weights change): reuse run 1's if its output is attached.
+old = [p.parent for p in Path("/kaggle/input").rglob("sam3_box_zs/testdata/meta.json")]
+if old and all((old[0].parent / sp / "meta.json").exists() for sp in SPLITS):
+    shutil.copytree(old[0].parent, "runs/eval/sam3_box_zs", dirs_exist_ok=True)
+    print("[E8] zero-shot maps reused from", old[0].parent)
+    jobs = [(PY3, ARGS["sam3_box_ft"], "sam3_box_ft", sp, "direct") for sp in SPLITS]
+else:
+    jobs = [(PY3, ARGS[n], n, sp, "direct") for sp in SPLITS for n in ARGS]
+# Check first, on the val crops only (~10 min): the shared protocol must reproduce training's val F1 (run 1 did not).
+first = [j for j in jobs if j[2] == "sam3_box_ft" and j[3] == "valcrop"]
+predict_all(first)
+assert not FAILED, FAILED
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models sam3_box_ft")
+best = max(h["f1"] for h in json.loads(Path("runs/sam3_box_ft/history.json").read_text())[1:])
+shared = json.loads(Path("runs/eval/summary.json").read_text())["sam3_box_ft"]["splits"]["valcrop"]["fixed_0.5"]["f1"]
+print(f"\\n[Check] val-crop F1 at logit 0: training {{best:.3f}}, shared protocol {{shared:.3f}}")
+assert abs(best - shared) <= 0.02, f"[STOP] shared protocol does not reproduce training's val F1 ({{shared:.3f}} vs {{best:.3f}})"
+predict_all([j for j in jobs if j not in first])
 assert not FAILED, FAILED
 assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models sam3_box_zs sam3_box_ft")
 import pandas as pd
@@ -1021,13 +1071,181 @@ print("Failed commands:", FAILED or "none")"""),
     ])
 
 
+def e8b():
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    files = EVAL_FILES + ["sam3_box_finetune", "sam3_box_debug"]
+    return make_nb([
+        make_cell("markdown", """# E8b: why does fine-tuned SAM 3 box score 0.80 in training but 0.36 in the shared protocol?
+In E8 the fine-tuned decoder reached val-crop F1 0.804 inside the training script (cached fp16 features + our decode),
+but 0.357 when `crack_eval.py` ran it through SAM 3's `predict_inst`. Zero-shot gave 0.547 in both, so the features,
+boxes and decoding path agree for the original weights. This notebook runs the same 40 val crops through every step
+between the two paths (fp16 vs float32 features, features recomputed after loading, `predict_inst`, a fresh
+`crack_eval` model) and lists which tensors fine-tuning changed. The step where F1 drops is the bug.
+
+**Run 1 result:** training path and SAM 3's own `predict_inst` on the training-side model both give F1 0.799; a fresh
+`crack_eval.SAM3Box` with the same, verified decoder weights gives 0.232. **This run (`--compare`)** builds both models
+and prints every weight, buffer, train/eval flag and intermediate tensor (prompt embeddings, features, decoder output)
+that differs on one crop.
+
+**Run 2 result:** the two models are identical, and SAM 3's `predict_inst` gives near-zero F1 on BOTH when the
+fine-tuned weights are loaded before any forward pass, while in run 1 (where zero-shot forward passes came first) the
+same call gave 0.799. **This run (`--warmup`)** tests the order of operations on the same crops in one process.
+
+**Attach:** `distill-datasetforme` and the output of the **E8 notebook** (`e8-sam3-box-finetune`, for
+`sam3_box_decoder.pt`). **Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 (one is enough), Internet on. **Time:** ~15 min."""),
+        make_cell("code", "!mkdir -p scripts checkpoints runs\n!pip install -q scikit-image"),
+        *[make_cell("code", f"%%writefile scripts/{f}.py\n{(ROOT / 'scripts' / f'{f}.py').read_text()}") for f in files],
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", RUN + "\n" + env),
+        make_cell("code", f"""W = sorted(Path("/kaggle/input").rglob("sam3_box_decoder.pt"))
+assert W, "[STOP] attach the output of the E8 notebook (it holds runs/sam3_box_ft/sam3_box_decoder.pt)"
+print("[E8b] weights:", W[0])
+assert run(f"{{PY3}} scripts/sam3_box_debug.py --crack500 {{CRACK500}} --weights {{W[0]}} --revision {SAM3_HF_REVISION} --warmup")"""),
+    ])
+
+
+STUDENTS = {"R0": "100% GT masks (1896 crops)", "R1": "25% GT masks only (478 crops)",
+            "R2": "25% GT + SAM 2.1 ft25 masks on the rest (GT boxes)", "R4": "25% GT + R1 student masks on the rest",
+            "R5a": "10% GT masks only (201 crops)", "R5b": "10% GT + SAM 2.1 ft10 masks on the rest (GT boxes)",
+            "R3": "0% GT: SAM 2.1 zero-shot masks (GT boxes)", "E11": "0% GT: SAM 3 text masks (no boxes)"}
+STUDENT_SHA = {'R0_s0': 'a5f2d124788d', 'R1_s0': 'd5997d5c3395', 'R1_s1': '73378f0555c7', 'R1_s2': '5cae8952ec21', 'R2_s0': '71d9cf26086c', 'R2_s1': '275832c68797', 'R2_s2': 'd1854ffc8028', 'R3_s0': 'bf1fd6b9b56e', 'R4_s0': 'bb23d5a0ee2e', 'R4_s1': '8e0189fd0c31', 'R4_s2': 'e015324759a2', 'R5a_s0': 'd884f2be29b1', 'R5b_s0': 'bfc8cc1ec51e'}
+# shared-protocol scores from before (same weights, by SHA-256): test crops, test photos
+STUDENT_REF = {"R0_s0": (0.731, 0.707), "R1_s0": (0.724, 0.712), "R2_s0": (0.737, 0.711), "R5b_s0": (0.733, 0.709),
+               "E11_s0": (0.690, 0.691)}
+PAIRS = [("R1", "R2", "SAM labels at 25%"), ("R1", "R4", "self labels at 25%"), ("R4", "R2", "SAM vs self labels at 25%"),
+         ("R5a", "R5b", "SAM labels at 10%"), ("R0", "R1", "25% vs 100% GT"), ("R0", "R2", "25% + SAM vs 100% GT"),
+         ("R0", "R5b", "10% + SAM vs 100% GT"), ("R3", "E11", "0% GT: SAM 3 text vs SAM 2.1 zero-shot labels")]
+
+
+def e9():
+    return make_nb([
+        make_cell("markdown", f"""# E9: every YOLO student under the shared protocol (Trello: Experiment 9)
+**Goal:** score all students with `scripts/crack_eval.py`, the same script, splits and threshold rule as the SAM teachers
+(E6-E11), so teachers and students sit in one table.
+
+**Students** (YOLO11n-seg, `best.pt` of each run; seeds 1-2 exist for R1, R2, R4):
+""" + "\n".join(f"* **{k}**: {v}" for k, v in STUDENTS.items()) + f"""
+
+R0, R1, R2 and R5b (seed 0) were scored once before (E10 period); the same files (checked by SHA-256) are re-scored here
+as a reproducibility check, and because the paired tests need their per-image counts.
+
+**Protocol:** crops whole at 512 px, photos x0.8 in 512 px tiles (stride 256, max-merged), Ultralytics conf 0.05; the
+threshold on the map is chosen on val crops (for crops) and val photos (for photos) per student, then frozen for test.
+**Reported:** F1, IoU, clDice, boundary F, thin recall, FP per megapixel, 95% interval over parent photos; mean and
+spread over seeds; **paired differences** between regimes on the same test images (same seed), with a 95% interval
+from resampling parent photos.
+
+**Attach:** `distill-datasetforme` and the dataset **`crackdistill-students`** (13 files `R0_s0.pt` ... `R5b_s0.pt` +
+`SHA256SUMS`). Optional: the E11 notebook output (adds the E11 student). **Accelerator:** GPU T4 x2.
+**Time:** ~1.5 h. **Download:** `e9_eval.zip`."""),
+        make_cell("code", "!mkdir -p scripts checkpoints runs\n!pip install -q ultralytics scikit-image\n"
+                          "!nvidia-smi --query-gpu=name,memory.total --format=csv"),
+        *writefiles(),
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", f"""# ── Student weights, checked against the hashes of the files that were uploaded ──
+from scripts.crack_eval import sha256
+STUDENTS = {STUDENTS!r}
+SHA = {STUDENT_SHA!r}
+found = {{q.stem: q for q in Path("/kaggle/input").rglob("*.pt") if q.stem in SHA}}
+e11 = sorted(q for q in Path("/kaggle/input").rglob("best.pt") if "sam3_text_p0_seed0" in str(q))
+if e11:
+    found["E11_s0"] = e11[0]
+W = {{}}
+for k in sorted(set(SHA) | set(found)):
+    if k not in found:
+        print(f"[Student] {{k:<7}} NOT FOUND")
+        continue
+    h = sha256(found[k])
+    ok = k not in SHA or h.startswith(SHA[k])
+    print(f"[Student] {{k:<7}} {{h[:12]}} {{'ok' if ok else 'HASH MISMATCH'}}  {{found[k]}}")
+    if ok:
+        W[k] = found[k]
+assert len(W) >= 13, f"[STOP] attach the crackdistill-students dataset ({{len(W)}} of 13 found)\""""),
+        make_cell("code", RUN + "\n" + GPU_RUN + """
+# ── Maps: every student on val / test crops (whole) and val / test photos (tiled) ──
+ARGS = {f"yolo_{k}": f"--model yolo --weights {w}" for k, w in W.items()}
+jobs = [("python", a, n, split, "tiled" if split.endswith("data") else "direct")
+        for n, a in ARGS.items() for split in ("valcrop", "testcrop", "valdata", "testdata")]
+predict_all(jobs)
+assert not FAILED, FAILED"""),
+        make_cell("code", f"""# ── Score, tables, seeds, paired differences ──
+import csv, numpy as np, pandas as pd
+from scripts.crack_eval import paired_diff_ci
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models {{' '.join(ARGS)}}")
+s = json.loads(Path("runs/eval/summary.json").read_text())
+pd.set_option("display.width", 250)
+cols = ["threshold", "precision", "recall", "f1", "iou", "cldice", "boundary_f", "thin_recall", "fp_per_mpx"]
+rows = []
+for n in ARGS:
+    k = n[5:]
+    for sp in ("valcrop", "testcrop", "valdata", "testdata"):
+        e = s[n]["splits"][sp]["val_tuned"]
+        rows.append({{"student": k, "regime": k.split("_")[0], "seed": int(k[-1]), "split": sp, **{{c: e[c] for c in cols}},
+                     "F1 95% CI": "{{:.3f}}-{{:.3f}}".format(*e["ci95"]["f1"]),
+                     "ms/img": s[n]["splits"][sp]["meta"]["ms_per_image"]}})
+df = pd.DataFrame(rows)
+df.to_csv("runs/eval/e9_students.csv", index=False)
+print(df[df.split.str.startswith("test")].to_string(index=False, float_format=lambda x: f"{{x:.3f}}"))
+
+REF = {STUDENT_REF!r}
+print("\\n[Check] re-scored students vs the earlier shared-protocol scores (test crops / photos):")
+for k, (c, p_) in REF.items():
+    if f"yolo_{{k}}" in ARGS:
+        t = {{sp: s[f"yolo_{{k}}"]["splits"][sp]["val_tuned"]["f1"] for sp in ("testcrop", "testdata")}}
+        bad = abs(t["testcrop"] - c) > 0.005 or abs(t["testdata"] - p_) > 0.005
+        print(f"  {{k:<7}} {{t['testcrop']:.3f}} / {{t['testdata']:.3f}}   before {{c:.3f}} / {{p_:.3f}}  {{'DIFFERENT' if bad else 'ok'}}")
+        if bad:
+            FAILED.append(f"{{k}} does not reproduce the earlier score")
+
+print("\\nTest F1 by regime (mean +- sd over seeds; n = seeds):")
+g = df[df.split.isin(["testcrop", "testdata"])].groupby(["regime", "split"])
+agg = g.f1.agg(["mean", "std", "count"]).unstack("split")
+agg["what"] = [STUDENTS.get(r, "") for r in agg.index]
+print(agg.to_string(float_format=lambda x: f"{{x:.3f}}"))
+agg.to_csv("runs/eval/e9_regimes.csv")
+
+def counts(n, sp):
+    t = s[n]["splits"][sp]["val_tuned"]["threshold"]
+    with open(f"runs/eval/{{n}}/{{sp}}/per_image_thr{{t:.2f}}.csv") as f:
+        return {{r["stem"]: (r["parent"], [int(r["tp"]), int(r["fp"]), int(r["fn"])]) for r in csv.DictReader(f)}}
+
+PAIRS = {PAIRS!r}
+out = []
+print("\\nPaired test F1 differences, b - a (same seed, same images; 95% CI over parent photos):")
+for a_, b_, what in PAIRS:
+    for seed in (0, 1, 2):
+        na, nb = f"yolo_{{a_}}_s{{seed}}", f"yolo_{{b_}}_s{{seed}}"
+        if na not in ARGS or nb not in ARGS:
+            continue
+        for sp in ("testcrop", "testdata"):
+            ca, cb = counts(na, sp), counts(nb, sp)
+            stems = sorted(ca)
+            assert stems == sorted(cb)
+            d = paired_diff_ci([ca[x][1] for x in stems], [cb[x][1] for x in stems], [ca[x][0] for x in stems])
+            out.append({{"a": a_, "b": b_, "what": what, "seed": seed, "split": sp, **{{k: d[k] for k in ("f1_a", "f1_b", "diff", "groups")}},
+                        "ci_low": d["ci95"][0], "ci_high": d["ci95"][1]}})
+            print(f"  {{b_:>4}} - {{a_:<4}} s{{seed}} {{sp:<9}} {{d['f1_b']:.3f}} - {{d['f1_a']:.3f}} = {{d['diff']:+.3f}} "
+                  f"[{{d['ci95'][0]:+.3f}}, {{d['ci95'][1]:+.3f}}]  ({{what}})")
+pd.DataFrame(out).to_csv("runs/eval/e9_paired.csv", index=False)
+
+TEACHERS = {{**{E7_TEST!r}, "SAM 3 text 'crack' (no boxes, E10)": (0.631, 0.695)}}
+print("\\nTeachers on the same protocol (test crops / photos):")
+for k, (c, p_) in TEACHERS.items():
+    print(f"  {{k:<36}} {{c:.3f}} / {{p_:.3f}}")
+!cd runs && zip -qr ../e9_eval.zip eval -x '*.png' && ls -lh ../e9_eval.zip
+print("Failed commands:", FAILED or "none")"""),
+    ])
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     for name, nb in [("T0_sam_bakeoff.ipynb", t0()), ("T1_sam2_teacher_finetune.ipynb", t1()), ("T2_sam3_zeroshot.ipynb", t2()),
                      ("E6_zero_shot_sam1_sam2_sam3.ipynb", e6()), ("E6b_sam3_text_prompt.ipynb", e6b()), ("E7_finetuned_sam2_eval.ipynb", e7()), ("E10_sam3_text_test.ipynb", e10()),
                      ("DT1_sam2_direct_vs_tiled.ipynb", dt1()), ("DT2_sam3_direct_vs_tiled.ipynb", dt2()),
                      ("DT3_sam3_box_direct_vs_tiled.ipynb", dt3()), ("RS_rescore_archives.ipynb", rs()),
-                     ("E11a_context_comparison.ipynb", e11a()), ("E8_sam3_box_finetune.ipynb", e8())]:
+                     ("E11a_context_comparison.ipynb", e11a()), ("E8_sam3_box_finetune.ipynb", e8()),
+                     ("E8b_sam3_box_debug.ipynb", e8b()), ("E9_students_shared_protocol.ipynb", e9())]:
         (OUT / name).write_text(json.dumps(nb, indent=1) + "\n")
         print(f"wrote {OUT / name}")
 
