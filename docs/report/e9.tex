@@ -1,0 +1,137 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: Experiment 9}\\\large Every YOLO student under the shared evaluation protocol}
+\author{Shahin Alakbarov}\date{9 December 2026}
+\begin{document}\maketitle
+
+\section*{Summary}
+\begin{itemize}
+\item \textbf{All 14 YOLOv11n-seg students} (8 label regimes, 3 seeds for R1, R2 and R4) were scored with \texttt{scripts/crack\_eval.py},
+the same script, splits and threshold rule as the SAM teachers in E6--E11. The 5 students scored before reproduce their earlier test F1
+within 0.002.
+\item \textbf{SAM labels matter most when GT is scarce.} With 10\% of the masks, adding fine-tuned SAM\,2.1 labels on the rest raises test F1 by
+$+0.041$ on crops (95\% CI $[+0.033, +0.052]$) and $+0.053$ on photos $[+0.039, +0.067]$. That student (R5b) is then \textbf{level with
+the student trained on all GT masks} (R0): $+0.001$ $[-0.006, +0.007]$ on both.
+\item \textbf{At 25\% the gain is small}, because 25\% of GT alone (R1) is already within 0.01 of R0. SAM labels add $+0.010$ to $+0.027$ on crops
+(significant for all 3 seeds) and $+0.002$ to $+0.011$ on photos (significant for 1 seed of 3).
+\item \textbf{Self-labels (R4) give about half of that gain} on crops and nothing reliable on photos.
+\item \textbf{With no GT at all}, labels from SAM\,3 text (E11) beat labels from zero-shot SAM\,2.1 with GT boxes (R3) by $+0.24$ on crops and
+$+0.26$ on photos.
+\item Seed spread is small (s.d. $\le 0.007$), but it is about the size of the 25\% effects, so those need all three seeds.
+\end{itemize}
+
+\section{Protocol}
+\begin{itemize}
+\item \textbf{Models:} the \texttt{best.pt} of each training run, checked by SHA-256 against the uploaded files (dataset
+\texttt{crackdistill-students}; E11 from its notebook output).
+\item \textbf{Inference:} crops whole at 512\,px; full photos scaled by 0.8 and cut into 512\,px tiles (stride 256, pixel-wise maximum), as in the
+direct-vs-tiled study. Ultralytics confidence 0.05; the map is mask probability $\times$ instance confidence.
+\item \textbf{Threshold:} chosen per student on the 348 val crops (for crops) and the 50 val photos (for photos), then frozen for the 1124 test
+crops and 200 test photos.
+\item \textbf{Intervals:} 95\% bootstrap over parent photos (crops of one photo are correlated). Paired differences use the same seed and the same
+images for both students.
+\item \textbf{Reproducibility check:} R0, R1, R2, R5b and E11 (seed 0) had been scored before with the same files. Test F1 now / before:
+R0 0.732 / 0.731 and 0.708 / 0.707; R1 0.723 / 0.724 and 0.710 / 0.712; R2 0.736 / 0.737 and 0.711 / 0.711; R5b 0.733 / 0.733 and 0.709 / 0.709;
+E11 0.689 / 0.690 and 0.691 / 0.691. All within the 0.005 tolerance; the small changes come from GPU non-determinism near the threshold.
+\end{itemize}
+
+\section{Results by regime}
+Test F1 at the val-chosen threshold; mean $\pm$ s.d. over seeds where 3 seeds exist.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccc}
+\toprule
+ & Train labels & Seeds & Test crops F1 & Test photos F1 & Thin recall (crops)\\
+\midrule
+R0 & 100\% GT masks (1896 crops) & 1 & 0.732 & 0.708 & 0.525\\
+R1 & 25\% GT masks only (478 crops) & 3 & 0.719 $\pm$ 0.007 & 0.706 $\pm$ 0.003 & 0.546--0.567\\
+R2 & 25\% GT + SAM\,2.1 ft25 masks (GT boxes) & 3 & \textbf{0.736 $\pm$ 0.002} & \textbf{0.712 $\pm$ 0.004} & 0.535--0.563\\
+R4 & 25\% GT + R1 student masks & 3 & 0.728 $\pm$ 0.006 & 0.708 $\pm$ 0.005 & 0.573--0.627\\
+R5a & 10\% GT masks only (201 crops) & 1 & 0.692 & 0.657 & 0.475\\
+R5b & 10\% GT + SAM\,2.1 ft10 masks (GT boxes) & 1 & 0.733 & 0.709 & 0.548\\
+E11 & 0\% GT: SAM\,3 text masks (no boxes) & 1 & 0.689 & 0.691 & 0.599\\
+R3 & 0\% GT: SAM\,2.1 zero-shot masks (GT boxes) & 1 & 0.448 & 0.427 & 0.265\\
+\bottomrule
+\end{tabular}\end{center}
+Per-seed detail (seed 0): precision / recall on test crops are 0.69 / 0.78 for R0, 0.70 / 0.75 for R1, 0.69 / 0.80 for R2 and 0.72 / 0.67 for R5a.
+So the SAM-labelled students gain mostly in \emph{recall}, while R5a is cautious. R3 has 2.7 times the false-positive pixels of R0
+(53k against 20k per megapixel on test crops). All students run at about 19\,ms per crop and 270\,ms per tiled photo on a T4.
+
+\section{Paired differences}
+Same seed and same test images; F1(b) $-$ F1(a) with a 95\% interval over parent photos. Bold: the interval excludes 0.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Question & b $-$ a & Seed & Test crops & Test photos\\
+\midrule
+SAM labels at 10\% & R5b $-$ R5a & 0 & \textbf{+0.041} [+0.033, +0.052] & \textbf{+0.053} [+0.039, +0.067]\\
+\addlinespace
+SAM labels at 25\% & R2 $-$ R1 & 0 & \textbf{+0.013} [+0.008, +0.019] & +0.002 [$-$0.005, +0.008]\\
+ & & 1 & \textbf{+0.010} [+0.004, +0.017] & +0.005 [$-$0.003, +0.013]\\
+ & & 2 & \textbf{+0.027} [+0.017, +0.038] & \textbf{+0.011} [+0.002, +0.020]\\
+\addlinespace
+Self labels at 25\% & R4 $-$ R1 & 0 & \textbf{+0.010} [+0.005, +0.015] & $-$0.004 [$-$0.012, +0.003]\\
+ & & 1 & +0.005 [+0.000, +0.010] & \textbf{+0.010} [+0.005, +0.015]\\
+ & & 2 & \textbf{+0.011} [+0.002, +0.021] & $-$0.000 [$-$0.008, +0.008]\\
+\addlinespace
+SAM vs self labels & R2 $-$ R4 & 0 & +0.003 [$-$0.002, +0.009] & +0.006 [$-$0.001, +0.013]\\
+ & & 1 & +0.005 [$-$0.000, +0.010] & \textbf{$-$0.005} [$-$0.011, $-$0.000]\\
+ & & 2 & \textbf{+0.016} [+0.011, +0.022] & \textbf{+0.012} [+0.006, +0.018]\\
+\addlinespace
+Less GT vs all GT & R1 $-$ R0 & 0 & \textbf{$-$0.009} [$-$0.016, $-$0.003] & +0.001 [$-$0.004, +0.007]\\
+ & R2 $-$ R0 & 0 & +0.004 [$-$0.001, +0.009] & +0.003 [$-$0.004, +0.010]\\
+ & R5b $-$ R0 & 0 & +0.001 [$-$0.006, +0.007] & +0.001 [$-$0.006, +0.007]\\
+\addlinespace
+No GT: label source & E11 $-$ R3 & 0 & \textbf{+0.242} [+0.216, +0.267] & \textbf{+0.264} [+0.240, +0.287]\\
+\bottomrule
+\end{tabular}\end{center}
+
+\section{Teachers and students in one table}
+Test F1 under the same protocol. Box-prompted teachers receive the GT boxes (oracle prompts); the students and SAM\,3 text receive
+nothing. Teachers on photos are scored on the whole photo (direct), their better mode.
+\begin{center}\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Model & Prompt at test time & Test crops & Test photos\\
+\midrule
+SAM\,2.1 L zero-shot & GT boxes & 0.467 & 0.147\\
+SAM\,2.1 L fine-tuned 10\% / 25\% / 100\% & GT boxes & 0.748 / 0.762 / 0.777 & 0.436 / 0.536 / 0.575\\
+SAM\,3 box zero-shot (E8) & GT boxes & 0.498 & 0.179\\
+SAM\,3 box fine-tuned 100\% (E8) & GT boxes & 0.774 & 0.741\\
+SAM\,3 text ``crack'' (E10) & none & 0.631 & 0.695\\
+\midrule
+YOLO R0 / R2 / R5b (students) & none & 0.732 / 0.736 / 0.733 & 0.708 / 0.712 / 0.709\\
+YOLO E11 (student of SAM\,3 text) & none & 0.689 & 0.691\\
+\bottomrule
+\end{tabular}\end{center}
+On crops, the fine-tuned SAM\,2.1 teachers stay 0.02--0.04 above the students, but only because they are given the GT boxes. On full photos
+every student beats every teacher except fine-tuned SAM\,3 box (E8, 0.741), which is given the GT boxes. A student needs 19\,ms per crop, against about 3\,s for SAM\,3 on the same T4.
+
+\section{What I take from this}
+\begin{enumerate}
+\item \textbf{The distillation pays off at 10\% GT, not at 25\%.} With 201 labelled crops, SAM labels close the whole gap to the full-GT student.
+With 478 labelled crops there is almost no gap left to close (R1 is 0.009 below R0 on crops and level on photos).
+\item \textbf{R2 is the most stable regime} (s.d. 0.002 on crops over seeds) and the only 25\% regime whose seed mean is above R0 on both crops and photos.
+\item \textbf{Self-training helps a little on crops,} probably through recall on thin cracks (R4 has the highest thin recall, 0.57--0.63), but it is
+not reliable on photos and it is below SAM labels for 2 of 3 seeds.
+\item \textbf{The teacher's mask quality transfers to the student}: R3 (labels at F1 0.50) gives 0.45; E11 (labels at 0.68) gives 0.69; R2 / R5b
+(labels at 0.80 / 0.79) give 0.73--0.74.
+\end{enumerate}
+
+\paragraph{Limits.} R0, R3, R5a, R5b and E11 have one seed; the 10\% result rests on one seed pair. Crack500 only; no external dataset.
+Teacher and student thresholds are each chosen on val, so the comparison is fair, but GT-box teachers remain oracles.
+
+\section{Next steps}
+\begin{enumerate}
+\item Seeds 1--2 for R5a and R5b, so the 10\% result (the main one) has three seed pairs.
+\item Fine-tune SAM\,3 box (E8: 0.774 / 0.741 at 100\%) on the 10\% subset and train its student next to R5b.
+\item Same table on an external dataset (cross-dataset card).
+\end{enumerate}
+
+\paragraph{Files.}\begin{itemize}
+\item Notebook: \texttt{E9\_students\_shared\_protocol.ipynb} in \texttt{teacher\_notebooks/} (executed copy in \texttt{runned/}).
+\item Tables in \texttt{e9\_eval.zip}: \texttt{e9\_students.csv}, \texttt{e9\_regimes.csv}, \texttt{e9\_paired.csv}.
+\end{itemize}
+\end{document}

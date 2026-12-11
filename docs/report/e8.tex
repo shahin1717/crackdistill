@@ -1,0 +1,143 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: Experiment 8}\\\large Fine-tuning SAM\,3 in box mode, and a bug that hid the result}
+\author{Shahin Alakbarov}\date{10 December 2026}
+\begin{document}\maketitle
+
+\section*{Summary}
+\begin{itemize}
+\item \textbf{Feasible on a T4} with the image backbone frozen: 4.2\,M of 860\,M parameters trained (mask decoder + prompt encoder), 7.3\,GB
+GPU memory, 44 minutes for 10 epochs from cached features.
+\item \textbf{Result (box prompts, seed 0, all 1896 train crops).} Test F1 \textbf{0.774 on crops} (95\% CI $[0.761, 0.786]$) and
+\textbf{0.741 on full photos} $[0.726, 0.755]$. Zero-shot SAM\,3 box gave 0.498 and 0.179.
+\item \textbf{Against SAM\,2.1 fine-tuned on the same 100\%:} level on crops (0.774 vs 0.777), but \textbf{+0.17 on full photos} (0.741 vs 0.575).
+It is the first teacher that beats the YOLO students on full photos (0.708--0.712), though it is given the GT boxes.
+\item \textbf{A bug in SAM\,3's code path} made the first run invalid: training reported val F1 0.80 while the saved weights scored 0.36. It was
+found (E8b), fixed, covered by a test and by a check inside the notebook. The final run passes the check exactly (0.837 / 0.837).
+\item \textbf{Text (concept) mode was not fine-tuned.} Meta's trainer targets it, but at this commit the backbone cannot run with gradients and full
+training needs more memory than a T4 has. Details in \S2.
+\end{itemize}
+
+\section{Setup}
+\begin{itemize}
+\item \textbf{Model:} SAM\,3, code commit \texttt{31cb7e6}, checkpoint \texttt{facebook/sam3} revision \texttt{3c879f3} (SHA-256 \texttt{9999e234\ldots}),
+box (interactive) mode, \texttt{predict\_inst}. Its mask decoder and prompt encoder follow the SAM\,2.1 design.
+\item \textbf{Recipe (the SAM\,2.1 teacher recipe of E7):} image backbone frozen, its features cached once per crop in fp16 (original and horizontal
+flip, 4140 files); mask decoder and prompt encoder trained with BCE + Dice on GT-box prompts (box jitter 5\%), AdamW lr $10^{-4}$, weight decay
+$10^{-4}$, accumulation 4, gradient clip 1.0, cosine schedule, 10 epochs, seed 0. bfloat16 autocast as SAM\,3 uses it.
+\item \textbf{Selection on validation only:} the epoch with the best val-crop F1 (epoch 8, F1 0.837); the map threshold on val crops (0.45) for crops
+and on val photos (0.35) for photos. The test set was read once, at the end.
+\item \textbf{Evaluation:} \texttt{scripts/crack\_eval.py}, the protocol of E6--E11: one box per GT component $\ge 50$\,px, whole photo in one pass
+(direct). Intervals: 95\% bootstrap over parent photos.
+\item \textbf{Smoke test} (8 crops, 50 steps): loss 0.253 $\rightarrow$ 0.134, F1 on the same crops 0.862 $\rightarrow$ 0.925.
+\end{itemize}
+
+\section{Feasibility of the two SAM\,3 modes}
+\begin{itemize}
+\item \textbf{Box mode (done here).} No training code is provided, but the decoder is the SAM\,2.1 design, so the existing recipe applies with a
+frozen backbone.
+\item \textbf{Text mode (not done).} Meta ships a Hydra trainer (\texttt{sam3/train/train.py}) for the concept detector only. At the pinned commit
+\begin{itemize}
+\item the ViT cannot run with gradients: \texttt{perflib/fused.py: addmm\_act} raises ``Expected grad to be disabled'' (GitHub issue \#613), so the
+backbone must stay frozen;
+\item there is no freeze option, and the example config trains boxes with the mask loss commented out;
+\item full fine-tuning is reported to need 18--20\,GB at batch 1, more than a 16\,GB T4.
+\end{itemize}
+It needs a patched trainer (frozen backbone, mask loss on). Since zero-shot text already gives 0.631 / 0.695 and its student 0.689 / 0.691 (E11),
+I left it for later.
+\end{itemize}
+
+\section{Results}
+Test F1 at the val-chosen threshold. Box models receive the GT boxes (oracle prompts); SAM\,3 text and the students receive nothing.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}\begin{tabular}{llcccccc}
+\toprule
+ & & \multicolumn{3}{c}{Test crops (1124)} & \multicolumn{3}{c}{Test photos (200)}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Model & Prompt & F1 [95\% CI] & clDice & Thin R. & F1 [95\% CI] & clDice & Thin R.\\
+\midrule
+SAM\,3 box zero-shot & GT boxes & 0.498 [0.472, 0.526] & 0.550 & 0.633 & 0.179 [0.139, 0.239] & 0.220 & 0.264\\
+\textbf{SAM\,3 box ft 100\%} & GT boxes & \textbf{0.774} [0.761, 0.786] & 0.818 & 0.607 & \textbf{0.741} [0.726, 0.755] & 0.826 & 0.625\\
+SAM\,2.1 L ft 100\% (E7) & GT boxes & 0.777 & 0.818 & 0.625 & 0.575 [0.515, 0.633] & 0.602 & 0.552\\
+SAM\,3 text ``crack'' (E10) & none & 0.631 & -- & -- & 0.695 & -- & --\\
+\midrule
+YOLO R0 (100\% GT) & none & 0.732 & 0.801 & 0.525 & 0.708 & 0.805 & 0.502\\
+YOLO R2 (25\%+SAM\,2.1) & none & 0.736 & 0.810 & 0.561 & 0.711 & 0.799 & 0.448\\
+\bottomrule
+\end{tabular}\end{center}
+\begin{itemize}
+\item \textbf{Fine-tuning fixes SAM\,3's photo problem.} Zero-shot SAM\,3 box over-segments full photos (precision 0.11 at 0.5, so val picks the
+extreme threshold 0.95). After fine-tuning, precision and recall are balanced on photos (0.714 / 0.771) and the val threshold is ordinary (0.35).
+\item \textbf{On crops SAM\,3 and SAM\,2.1 are equal once fine-tuned}; SAM\,2.1 keeps slightly higher thin recall (0.625 vs 0.607).
+\item \textbf{On photos SAM\,3 generalizes much better} from crop training: 0.741 vs 0.575. SAM\,2.1 lost 0.20 F1 from crops to photos, SAM\,3 only 0.03.
+\item Cost: about 3.0\,s per crop and 3.3\,s per photo on a T4, against 19\,ms / 270\,ms for a YOLO student.
+\end{itemize}
+
+\section{The bug: why the first run was invalid and E8 was re-run}
+\paragraph{Symptom.} Run 1 reported val-crop F1 0.804 inside training, but the saved weights scored 0.357 when \texttt{crack\_eval.py} loaded them.
+Zero-shot weights scored 0.547 in both, so features, boxes and decoding agreed.
+\paragraph{Diagnosis (E8b, 4 debug runs).} Same weights, same crops, only the order of operations changed: the saved weights gave F1 0.14 when
+used first and 0.74 when a zero-shot pass ran before them. Cause:
+\begin{itemize}
+\item building SAM\,3's tracker opens a bfloat16 autocast for the whole process and never closes it
+(\texttt{sam3\_tracking\_predictor.py}, lines 50--51: ``keep using for the entire model process'');
+\item autocast caches the bfloat16 copy of each weight and clears that cache only when the outermost autocast exits, which here never happens;
+\item in run 1 the epoch-0 validation filled the cache with the zero-shot decoder. Every later forward reused those stale copies, while the optimizer
+updated the float32 weights that the forward never saw. Only parameters outside the cache (LayerNorms, prompt embeddings) really trained.
+\end{itemize}
+So the 0.80 of run 1 belonged to a hybrid model, and its saved weights are not a trained model. SAM\,2.1 (E7) has no global autocast and is not
+affected; nor are zero-shot SAM\,3 results (E10, E11, DT2, DT3), where weights never change.
+\paragraph{Fix and safeguards.}
+\begin{itemize}
+\item training runs every decoder forward in a nested autocast with the cache disabled, so each step casts the current weights;
+\item the evaluator clears the cache after loading weights;
+\item a unit test reproduces the stale-cache effect on CPU and checks the fix;
+\item the notebook scores the val crops first and stops unless the evaluator reproduces training's val F1 within 0.02.
+\end{itemize}
+\paragraph{Run history.}
+\begin{center}\footnotesize
+\begin{tabular}{lll}
+\toprule
+Run & Outcome & Use\\
+\midrule
+1 & stale casts; val 0.804 in training, 0.357 in the evaluator & zero-shot maps\\
+E8b $\times$4 & located the cause (order effect, autocast cache) & diagnosis\\
+2 & fixed (val 0.837); syntax error before scoring, no output kept & none\\
+3 & reused run 1's weights; the new check stopped it (0.354 vs 0.804) & none\\
+4 & retrained with the fix; check passed (0.837 / 0.837) & \textbf{this report}\\
+\bottomrule
+\end{tabular}\end{center}
+Runs 2 and 4 trained independently with the same seed and reached the same val F1 (0.837), and the smoke test now gains 0.06 F1 on 8 crops
+instead of 0.01 in run 1.
+
+\paragraph{A side result.} Run 1 effectively trained only LayerNorms and prompt embeddings, and still reached val F1 0.80 against 0.55 zero-shot.
+Most of the adaptation to cracks can be done with a very small number of parameters.
+
+\section{What I take from this}
+\begin{enumerate}
+\item \textbf{Fine-tuned SAM\,3 box is the strongest teacher on full photos} (0.741), with the same crop quality as fine-tuned SAM\,2.1. If a teacher is
+used to label full photos, it should be this one.
+\item \textbf{The comparison with the students is still not like for like:} the teacher is given a GT box per crack, the students nothing.
+\item \textbf{Silent numerical bugs are possible in SAM\,3's code}. Checking that training and evaluation give the same validation score is now part of
+every fine-tuning notebook.
+\end{enumerate}
+
+\paragraph{Limits.} One seed; trained on 100\% of the train crops only (the distillation teachers R2 / R5b used 25\% / 10\%); oracle boxes;
+Crack500 only.
+
+\section{Next steps}
+\begin{enumerate}
+\item Fine-tune SAM\,3 box on the 10\% and 25\% subsets, the settings that matter for distillation (E9: SAM labels matter most at 10\%).
+\item Use it to label the unlabelled crops and train the corresponding students, next to R2 / R5b.
+\item Text mode: patch Meta's trainer (frozen backbone, mask loss on) if a larger GPU becomes available.
+\end{enumerate}
+
+\paragraph{Files.}\begin{itemize}
+\item Notebooks in \texttt{teacher\_notebooks/}: \texttt{E8\_sam3\_box\_finetune} and \texttt{E8b\_sam3\_box\_debug} (executed: \texttt{runned/}).
+\item In \texttt{e8\_eval.zip}: decoder weights, config (hashes, versions), training history, result table,
+per-image CSVs and failure examples.
+\end{itemize}
+\end{document}
