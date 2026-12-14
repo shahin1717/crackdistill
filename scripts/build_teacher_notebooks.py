@@ -212,6 +212,17 @@ try:
     print("[SAM3] HF_TOKEN loaded from Kaggle secrets")
 except Exception as e:
     print(f"[SAM3] no HF_TOKEN secret ({type(e).__name__}): SAM 3 checkpoints are gated and will not download")
+# Check access now (one small file) instead of failing an hour later inside a script.
+try:
+    from huggingface_hub import hf_hub_download
+    hf_hub_download("facebook/sam3", "config.json", revision="3c879f39826c281e95690f02c7821c4de09afae7",
+                    token=os.environ.get("HF_TOKEN"))
+    HF_OK = True
+    print("[SAM3] access to facebook/sam3 confirmed")
+except Exception as e:
+    HF_OK = False
+    print(f"[SAM3] NO ACCESS to facebook/sam3 ({type(e).__name__}). Fix: Add-ons -> Secrets -> tick HF_TOKEN for THIS "
+          "notebook (secrets are per notebook), and the token's account must have access granted on the model page.")
 PY3 = "/tmp/sam3env/bin/python"
 run("pip install -q uv && uv venv /tmp/sam3env --python 3.12 -q")
 run(f"uv pip install -q --python {PY3} torch torchvision")
@@ -912,7 +923,8 @@ else:
     ])
 
 
-def e8():
+def e8(seed=0):
+    zipname = "e8_eval.zip" if seed == 0 else f"e8_eval_seed{seed}.zip"
     env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
                            f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
     rev = SAM3_HF_REVISION
@@ -934,7 +946,7 @@ def e8():
 2. **Feature cache:** the frozen backbone runs once per crop (~3 s on a T4, both GPUs); features go to local disk.
    Flip augmentation needs one cache per flip, so the number of flip variants follows the free disk (1-2).
 3. **Fine-tune:** the SAM 2.1 recipe on all 1896 train crops (AdamW 1e-4, accumulation 4, cosine, box jitter 5%,
-   10 epochs, seed 0), best epoch by val-crop F1. Config, seed, checkpoint hash and package versions are saved.
+   10 epochs, seed {seed}), best epoch by val-crop F1. Config, seed, checkpoint hash and package versions are saved.
 4. **Shared protocol:** zero-shot and fine-tuned SAM 3 box on val / test crops and photos with `scripts/crack_eval.py`
    (thresholds from val), next to fine-tuned SAM 2.1 (E7), SAM 3 text (E10) and YOLO. Both use GT boxes (oracle
    prompts), unlike SAM 3 text and YOLO.
@@ -956,20 +968,23 @@ step-4 check stopped it (shared protocol 0.354 vs training 0.804). **Run 4** ret
 
 **Attach:** `distill-datasetforme`, and the output of the previous E8 run (its zero-shot maps are reused, -1 h).
 **Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 x2, Internet on. **Time:** ~3.5 h (~4.5 h without the previous output).
-**Download:** `e8_eval.zip`."""),
+**Download:** `{zipname}`."""),
         make_cell("code", "!mkdir -p scripts checkpoints runs\n!pip install -q scikit-image"),
         *[make_cell("code", f"%%writefile scripts/{f}.py\n{(ROOT / 'scripts' / f'{f}.py').read_text()}") for f in files],
         make_cell("code", LINK + PHOTO_CHECK),
         make_cell("code", RUN + "\n" + env),
         make_cell("code", GPU_RUN + f"""
 REV = "{rev}"
+assert HF_OK, "[STOP] no access to facebook/sam3: attach the HF_TOKEN secret to this notebook and re-run"
+SEED = {seed}
 FT = f"{{PY3}} scripts/sam3_box_finetune.py"
 import shutil
 # Reuse trained weights from an attached earlier E8 run only if they were trained with the fix: its config.json records
 # "autocast" (run 1's buggy weights do not, and Kaggle keeps no output of a failed run).
 def fixed(d):
     c = d / "config.json"
-    return c.exists() and "fresh_casts" in json.loads(c.read_text()).get("autocast", "")
+    cfg = json.loads(c.read_text()) if c.exists() else {{}}
+    return "fresh_casts" in cfg.get("autocast", "") and cfg.get("seed") == SEED
 prev = sorted((max(h["f1"] for h in json.loads((d / "history.json").read_text())[1:]), str(d))
               for d in {{p.parent for p in Path("/kaggle/input").rglob("sam3_box_decoder.pt")}}
               if (d / "history.json").exists() and fixed(d))
@@ -1007,11 +1022,14 @@ else:
     for split in ("valcrop", "traincrop"):
         on_gpus(f"{FT} cache --crack500 {CRACK500} --revision {REV} --split {split} --variants {VARIANTS} --cache-dir {CACHE}")
     assert not FAILED, FAILED
-    print(f"[cache] {len(list(CACHE.glob('*.npz')))} feature files, {shutil.disk_usage(CACHE).free / 2**30:.0f} GB left")"""),
+    print(f"[cache] {len(list(CACHE.glob('*.npz')))} feature files, {shutil.disk_usage(CACHE).free / 2**30:.0f} GB left")
+    # integrity: every file complete and finite, 16 random crops recomputed must match the cache; SHA-256 manifest saved
+    assert run(f"CUDA_VISIBLE_DEVICES=0 {FT} verify --crack500 {CRACK500} --revision {REV} --cache-dir {CACHE} "
+               f"--variants {VARIANTS} --n 16 --out runs/sam3_box_ft"), '[STOP] feature cache failed verification'"""),
         make_cell("code", """if not SKIP:
     # ── Step 3: fine-tune (one GPU), best epoch by val-crop F1 ──
     assert run(f"CUDA_VISIBLE_DEVICES=0 {FT} train --crack500 {CRACK500} --revision {REV} --cache-dir {CACHE} "
-               f"--variants {VARIANTS} --epochs 10 --out runs/sam3_box_ft"), "[STOP] training failed"
+               f"--variants {VARIANTS} --epochs 10 --seed {SEED} --out runs/sam3_box_ft"), "[STOP] training failed"
     hist = json.loads(Path("runs/sam3_box_ft/history.json").read_text())
     for h in hist:
         print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in h.items()})
@@ -1019,7 +1037,9 @@ else:
     assert W.exists(), "[STOP] no epoch beat zero-shot on val: nothing saved"
     shutil.rmtree(CACHE, ignore_errors=True)
 W = Path("runs/sam3_box_ft/sam3_box_decoder.pt")
-assert W.exists()"""),
+assert W.exists()
+from scripts.crack_eval import sha256
+print(f"[E8] seed {SEED} decoder {W} sha256 {sha256(W)}")"""),
         make_cell("code", f"""# ── Step 4: zero-shot vs fine-tuned SAM 3 box under the shared protocol ──
 ARGS = {{"sam3_box_zs": f"--model sam3_box --sam3-revision {{REV}}",
         "sam3_box_ft": f"--model sam3_box --sam3-revision {{REV}} --weights {{W}}"}}
@@ -1066,7 +1086,7 @@ d = s["sam3_box_ft"]["splits"]["testcrop"]["val_tuned"]
 print(f"\\nThin cracks, test crops: fine-tuned recall {{d['thin_recall']:.3f}}, precision {{d['precision']:.3f}} (all pixels); "
       f"zero-shot recall {{s['sam3_box_zs']['splits']['testcrop']['val_tuned']['thin_recall']:.3f}}")
 run(f"python scripts/crack_eval.py examples --crack500 {{CRACK500}} --out runs/eval --models sam3_box_zs sam3_box_ft --split testcrop --n 10")
-!cp runs/sam3_box_ft/*.json runs/eval/ && cp {{W}} runs/eval/ && cd runs && zip -qr ../e8_eval.zip eval logs && ls -lh ../e8_eval.zip
+!cp runs/sam3_box_ft/*.json runs/eval/ && cp {{W}} runs/eval/ && cd runs && zip -qr ../{zipname} eval logs && ls -lh ../{zipname}
 print("Failed commands:", FAILED or "none")"""),
     ])
 
@@ -1238,6 +1258,176 @@ print("Failed commands:", FAILED or "none")"""),
     ])
 
 
+def e8c():
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    rev = f"--sam3-revision {SAM3_HF_REVISION}"
+    return make_nb([
+        make_cell("markdown", f"""# E8c: direct vs tiled inference, fine-tuned SAM 3 box (Trello: Experiment 8)
+{DT_INTRO}
+
+**Model:** SAM 3 box mode fine-tuned on all 1896 train crops in E8 (seed 0, val-crop F1 0.837), GT component boxes as
+prompts, pinned as in E8 (`sam3@{SAM3_COMMIT[:7]}`, `facebook/sam3` revision `{SAM3_HF_REVISION[:7]}`). The zero-shot model
+was compared in DT3 (direct 0.179 > tiled 0.139 on the test photos). The direct run must reproduce E8 (test photos
+F1 0.741) before the tiled result is read. The maps are kept in the zip so that thin-crack precision can be added
+later from them without rerunning SAM.
+
+**Attach:** `distill-datasetforme` and the output of the **E8** notebook (its decoder `runs/sam3_box_ft/sam3_box_decoder.pt`
+with `config.json`). **Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 x2, Internet on.
+**Time:** ~3 h. **Download:** `e8c_eval.zip`."""),
+        make_cell("code", "!mkdir -p scripts checkpoints runs\n!pip install -q scikit-image"),
+        *writefiles(),
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", RUN + "\n" + env),
+        make_cell("code", """# ── The fine-tuned decoder: only weights trained with the autocast fix (config.json "autocast"), seed 0 ──
+from scripts.crack_eval import sha256
+cands = []
+for w in Path("/kaggle/input").rglob("sam3_box_decoder.pt"):
+    c = w.parent / "config.json"
+    cfg = json.loads(c.read_text()) if c.exists() else {}
+    if "fresh_casts" in cfg.get("autocast", "") and cfg.get("seed") == 0:
+        cands.append(w)
+assert cands, "[STOP] attach the output of the fixed E8 run (runs/sam3_box_ft with config.json)"
+W = cands[0]
+print(f"[E8c] decoder {W}  sha256 {sha256(W)}")"""),
+        make_cell("code", GPU_RUN + f"""
+BASES = ["sam3_box_ft"]
+ARGS = {{"sam3_box_ft": f"--model sam3_box {rev} --weights {{W}}"}}
+predict_all([(PY3, ARGS[b], f"{{b}}_{{m}}", split, m) for split in ("valdata", "testdata") for b in BASES for m in ("direct", "tiled")])"""),
+        make_cell("code", DT_RESULTS + """
+f1d = s['sam3_box_ft_direct']['splits']['testdata']['val_tuned']['f1']
+print(f"[Confirm] direct fine-tuned SAM 3 box test photos F1 {f1d:.3f}, E8 0.741")
+if abs(f1d - 0.741) > 0.005:
+    FAILED.append(f"direct run does not reproduce E8 ({f1d:.3f} vs 0.741)")
+!cd runs && zip -qr ../e8c_eval.zip eval logs && ls -lh ../e8c_eval.zip
+print("Failed commands:", FAILED or "none")"""),
+    ])
+
+
+def x1():
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    rev = f"--sam3-revision {SAM3_HF_REVISION}"
+    return make_nb([
+        make_cell("markdown", f"""# X1: cross-dataset generalization (Trello: Cross-Dataset Generalization)
+**Question:** which models trained or selected on Crack500 still work on independent crack datasets?
+
+**Test sets** (dataset `crack-ood-eval`, made by `scripts/prepare_ood_datasets.py`; images as stored, EXIF ignored):
+* **CFD**: 118 city-asphalt images, 480 x 320, thin cracks (118 parent images).
+* **DeepCrack**: 237 test images, 544 x 384, concrete / asphalt / stone (60 parent photos).
+* **GAPs384**: 509 crops, 540 x 640 / 540 x 440, German asphalt (286 parent images).
+
+Independence (checked locally, `results/integrity/ood_independence.json`): no external image is a copy or near-copy of a
+Crack500 image or of another external set, in any rotation. Prior exposure of SAM's pre-training data to these sets
+cannot be checked (SA-1B / SA-Co are not listed image by image) and is stated as unknown.
+
+**Protocol:** every model and checkpoint fixed from Crack500. The images are crop-sized, so every model runs on the
+whole image (direct). The map threshold is chosen on the **Crack500 val crops** in this notebook (SAM 3 text: frozen
+at 0.20 from E6b, as in E10 / E11) and **never tuned on the external sets**. Box models (SAM 2.1, SAM 3 box) get one
+GT box per crack component (oracle prompts); SAM 3 text and the YOLO students get nothing. F1, IoU, clDice, boundary F,
+thin recall, thin precision, false positives, 95% intervals over parent images, paired differences, failure examples.
+
+**Models** (each is used if its input is attached; missing ones are listed and skipped):
+* YOLO students R0-R5b (dataset `crackdistill-students`) and E11 (output of the E11 notebook);
+* SAM 2.1 Large zero-shot; fine-tuned 100% (output of **E7**), 25% (output of **R2 seed 0**), 10% (output of **R5b**);
+* SAM 3 text "crack" zero-shot; SAM 3 box zero-shot and fine-tuned (output of the fixed **E8** run).
+
+**Attach:** `distill-datasetforme`, `crack-ood-eval`, `crackdistill-students`, and the outputs of E7, E8, E11, R2 seed 0
+and R5b (any subset works). **Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 x2, Internet on.
+**Time:** ~2.5 h. **Download:** `x1_eval.zip`."""),
+        make_cell("code", EVAL_INSTALL + "\n!pip install -q ultralytics"),
+        *writefiles(),
+        make_cell("code", LINK + PHOTO_CHECK + """
+# ── The external test sets ──
+OOD_SETS = ("cfd", "deepcrack", "gaps384")
+EXPECTED = {"cfd": 118, "deepcrack": 237, "gaps384": 509}
+metas = sorted(Path("/kaggle/input").rglob("cfd/meta.json"))
+assert metas, "[STOP] attach the crack-ood-eval dataset (folders cfd/, deepcrack/, gaps384/)"
+OOD = metas[0].parent.parent
+for d in OOD_SETS:
+    n = len(list((OOD / d / "images").glob("*.png")))
+    print(f"[OOD] {d}: {n} images")
+    assert n == EXPECTED[d], f"[STOP] {d}: {n} images, expected {EXPECTED[d]}"
+"""),
+        make_cell("code", RUN + "\n" + env),
+        make_cell("code", "from pathlib import Path\n" + DOWNLOAD),
+        make_cell("code", """# ── Models from the attached inputs ──
+from scripts.crack_eval import sha256
+inp = Path("/kaggle/input")
+M = {}                       # name -> (python, model arguments, prompt)
+STU = {q.stem: q for q in inp.rglob("*.pt") if q.parent.name == "crackdistill-students" or q.stem[:2] in ("R0", "R1", "R2", "R3", "R4", "R5")}
+for k in sorted(STU):
+    if k.endswith(("_s0", "_s1", "_s2")):
+        M[f"yolo_{k}"] = ("python", f"--model yolo --weights {STU[k]}", "none")
+e11 = sorted(q for q in inp.rglob("best.pt") if "sam3_text_p0_seed0" in str(q))
+if e11:
+    M["yolo_E11_s0"] = ("python", f"--model yolo --weights {e11[0]}", "none")
+decs = sorted(inp.rglob("sam2_crack_decoder.pt"))
+pick = lambda tag: [d for d in decs if tag in str(d)]
+M["sam2_zeroshot"] = ("python", "--model sam2.1_large --ckpt-dir checkpoints", "GT boxes")
+for name, tag in (("sam2_ft100", "teacher_ft100"), ("sam2_ft25", "p25"), ("sam2_ft10", "p10")):
+    if pick(tag):
+        M[name] = ("python", f"--model sam2.1_large --ckpt-dir checkpoints --weights {pick(tag)[0]}", "GT boxes")
+M["sam3_text"] = (PY3, "--model sam3_text --prompt crack """ + rev + """", "text 'crack'")
+M["sam3_box_zs"] = (PY3, "--model sam3_box """ + rev + """", "GT boxes")
+for w in inp.rglob("sam3_box_decoder.pt"):
+    c = w.parent / "config.json"
+    cfg = json.loads(c.read_text()) if c.exists() else {}
+    if "fresh_casts" in cfg.get("autocast", "") and cfg.get("seed") == 0:
+        M["sam3_box_ft"] = (PY3, f"--model sam3_box """ + rev + """ --weights {w}", "GT boxes")
+        break
+WANTED = ["yolo_R0_s0", "yolo_R1_s0", "yolo_R2_s0", "yolo_R3_s0", "yolo_R4_s0", "yolo_R5a_s0", "yolo_R5b_s0", "yolo_E11_s0",
+          "sam2_ft100", "sam2_ft25", "sam2_ft10", "sam3_box_ft"]
+print("[Models]", len(M), "found:", ", ".join(M))
+print("[Models] missing (input not attached):", [w for w in WANTED if w not in M] or "none")"""),
+        make_cell("code", GPU_RUN + """
+# ── Maps: every model on the Crack500 val crops (threshold) and the three external sets, whole images ──
+splits = ("valcrop",) + OOD_SETS
+jobs = [(py, f"{args} --ood-root {OOD}", n, sp, "direct") for n, (py, args, _) in M.items() for sp in splits]
+predict_all(jobs)
+assert not FAILED, FAILED"""),
+        make_cell("code", """# ── Score: thresholds from Crack500 val crops only (SAM 3 text frozen at 0.20 as in E10 / E11) ──
+import pandas as pd
+pd.set_option("display.width", 250)
+others = [n for n in M if n != "sam3_text"]
+assert run(f"python scripts/crack_eval.py score --crack500 {CRACK500} --ood-root {OOD} --out runs/eval --models {' '.join(others)}")
+assert run(f"python scripts/crack_eval.py score --crack500 {CRACK500} --ood-root {OOD} --out runs/eval --models sam3_text --freeze valcrop=0.20")
+s = json.loads(Path("runs/eval/summary.json").read_text())
+cols = ["f1", "iou", "precision", "recall", "cldice", "boundary_f", "thin_recall", "thin_precision", "fp_per_mpx"]
+rows = []
+for n, (_, _, prompt) in M.items():
+    for sp in splits:
+        e = s[n]["splits"][sp]["val_tuned"]
+        rows.append({"model": n, "prompt": prompt, "split": sp, "threshold": e["threshold"], **{k: e[k] for k in cols},
+                     "F1 95% CI": "{:.3f}-{:.3f}".format(*e["ci95"]["f1"]), "ms/img": s[n]["splits"][sp]["meta"]["ms_per_image"]})
+df = pd.DataFrame(rows)
+df.to_csv("runs/eval/x1_table.csv", index=False)
+wide = df.pivot(index="model", columns="split", values="f1")[list(splits)]
+wide["prompt"] = [M[n][2] for n in wide.index]
+wide["mean external"] = wide[list(OOD_SETS)].mean(1)
+print("F1 at the threshold chosen on Crack500 val crops (val crops shown for reference):")
+print(wide.sort_values("mean external", ascending=False).to_string(float_format=lambda x: f"{x:.3f}"))
+for sp in OOD_SETS:
+    print(f"\\n{sp}:")
+    print(df[df.split == sp].drop(columns="split").sort_values("f1", ascending=False).to_string(index=False, float_format=lambda x: f"{x:.3f}"))"""),
+        make_cell("code", """# ── Paired differences on the same external images (95% interval over parent images) ──
+PAIRS = [("yolo_R1_s0", "yolo_R2_s0"), ("yolo_R5a_s0", "yolo_R5b_s0"), ("yolo_R3_s0", "yolo_E11_s0"), ("yolo_R0_s0", "yolo_R2_s0"),
+         ("sam3_text", "yolo_E11_s0"), ("sam2_ft100", "sam3_box_ft"), ("sam3_box_zs", "sam3_box_ft"), ("yolo_R0_s0", "sam3_text")]
+for a_, b_ in PAIRS:
+    if a_ in M and b_ in M:
+        run(f"python scripts/crack_eval.py compare --out runs/eval --a {a_} --b {b_} --split {' '.join(OOD_SETS)}")
+# failure examples: per external set, the images where each of a student, SAM 3 text and the best box teacher does worst
+show = [n for n in ("yolo_R2_s0", "sam3_text", "sam3_box_ft") if n in M]
+for sp in OOD_SETS:
+    for first in show:
+        order = [first] + [n for n in show if n != first]
+        run(f"python scripts/crack_eval.py examples --crack500 {CRACK500} --ood-root {OOD} --out runs/eval "
+            f"--models {' '.join(order)} --split {sp} --n 4 --rank worst")
+!cd runs && zip -qr ../x1_eval.zip eval logs && ls -lh ../x1_eval.zip
+print("Failed commands:", FAILED or "none")"""),
+    ])
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     for name, nb in [("T0_sam_bakeoff.ipynb", t0()), ("T1_sam2_teacher_finetune.ipynb", t1()), ("T2_sam3_zeroshot.ipynb", t2()),
@@ -1245,7 +1435,7 @@ def main():
                      ("DT1_sam2_direct_vs_tiled.ipynb", dt1()), ("DT2_sam3_direct_vs_tiled.ipynb", dt2()),
                      ("DT3_sam3_box_direct_vs_tiled.ipynb", dt3()), ("RS_rescore_archives.ipynb", rs()),
                      ("E11a_context_comparison.ipynb", e11a()), ("E8_sam3_box_finetune.ipynb", e8()),
-                     ("E8b_sam3_box_debug.ipynb", e8b()), ("E9_students_shared_protocol.ipynb", e9())]:
+                     ("E8b_sam3_box_debug.ipynb", e8b()), ("E8_sam3_box_finetune_seed1.ipynb", e8(seed=1)), ("E8c_sam3_box_ft_direct_vs_tiled.ipynb", e8c()), ("X1_cross_dataset.ipynb", x1()), ("E9_students_shared_protocol.ipynb", e9())]:
         (OUT / name).write_text(json.dumps(nb, indent=1) + "\n")
         print(f"wrote {OUT / name}")
 
