@@ -14,6 +14,11 @@ Two stages, so that every model is scored by the same code on the same images:
             the tile-seam bands, the interior and the image-edge band, and per camera subgroup
   context   the same crops scored with maps made on the crop and with windows of maps made on the parent photo
             (crop_origin), each with its own valcrop threshold; paired differences over parent photos
+  compare   two scored models on the same images, each at its own val threshold: the difference in every pooled
+            metric (F1, IoU, precision, recall, clDice, boundary F, thin recall, thin precision) with a paired 95%
+            interval over parent photos
+  dataset   integrity of the Crack500 copy: sizes, image / mask pairs, binary masks, duplicate files, parent photos
+            across splits, nested labelled subsets; SHA-256 of every file to dataset_manifest.json
 
 Full photos: direct or tiled (--mode)
   direct    the whole photo in one pass (each model applies its own resize, e.g. SAM to 1024 px)
@@ -27,6 +32,9 @@ Splits
   traincrop                         the 1896 train crops; --exclude-list removes the labelled ones (e.g. the 1418
                                     crops outside train_photos25.txt, held out from both the 10% and 25% teachers)
   valdata, testdata                 the 50 / 200 full-resolution photos (reported separately from crops)
+  cfd, deepcrack, gaps384           external test sets (Cross-Dataset card), read from --ood-root as made by
+                                    scripts/prepare_ood_datasets.py; crop-sized, so run whole, with the threshold
+                                    chosen on the Crack500 val crops (never tuned on the external data)
 
 Models (--model)
   sam1_vit_b | sam1_vit_l | sam1_vit_h        box prompts
@@ -41,7 +49,8 @@ pixel-wise maximum of its per-box probabilities; a YOLO / SAM 3 text map is the 
 Metrics (micro = pooled over all pixels of the split; mean / macro = averaged over images)
   precision, recall, F1 (= Dice, micro), IoU (micro), mIoU and mean Dice (per image), macro precision / recall,
   clDice (skeleton based), boundary F-score (boundary pixels matched within 2 px), thin-crack recall (local width
-  <= 4 px), false-positive pixels per megapixel over all images, and the same on crack-free images only
+  <= 4 px), thin-crack precision (predicted pixels in the zone within 4 px of a thin crack and not nearer a thick one
+  that are crack), false-positive pixels per megapixel over all images, and the same on crack-free images only
   (Crack500 has none, so that one is unavailable).
   Mask mAP50 / mAP50-95 are not computed here: SAM score maps have no instances that match YOLO's. The YOLO runs
   keep their Ultralytics mAP, and this script adds the pixel metrics that every model shares.
@@ -72,6 +81,8 @@ Checks (score stops with an error rather than report a number that may be wrong)
   - every split of a model was predicted with the same checkpoint hashes and inference settings as the validation
     split its threshold comes from;
   - all models scored together on a split used the same ordered image list.
+  Checkpoints are checked when loaded: fine-tuned SAM 3 box weights must record training with fresh autocast casts
+  (check_sam3_box_weights; E8 run 1 is refused) and a YOLO student must be a one-class segmentation model.
 
 Where it sits
   The teacher notebooks (teacher_notebooks/E6*, E7*, built by scripts/build_teacher_notebooks.py) call this script
@@ -125,7 +136,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 CROP_SPLITS = ("traincrop", "valcrop", "testcrop")          # folders of <stem>.jpg + <stem>.png crops
 PHOTO_SPLITS = ("valdata", "testdata")                      # folders of full photos + <stem>_mask.png
 # the validation split whose threshold is applied to each split
-VAL_OF = {"traincrop": "valcrop", "valcrop": "valcrop", "testcrop": "valcrop", "valdata": "valdata", "testdata": "valdata"}
+OOD_SPLITS = ("cfd", "deepcrack", "gaps384")              # external test sets: <ood root>/<name>/images, masks (*.png)
+OOD_ROOT = "data/ood"                                       # set by --ood-root; made by scripts/prepare_ood_datasets.py
+VAL_OF = {"traincrop": "valcrop", "valcrop": "valcrop", "testcrop": "valcrop", "valdata": "valdata", "testdata": "valdata",
+          **{s: "valcrop" for s in OOD_SPLITS}}            # external sets: crop-sized, thresholds from Crack500 val crops
 THRESHOLDS = [round(0.05 * i, 2) for i in range(1, 20)]   # 0.05 ... 0.95, the grid searched on val
 BOUNDARY_TOL = 2          # px
 MIN_AREA = 50             # same as sam2_teacher_finetune.instances
@@ -136,7 +150,8 @@ TILE_PAD = 114            # grey padding of the last row / column of tiles (Ultr
 TILE_MIN_BOX = 8          # a GT box clipped to a tile is kept if its longer side is >= 8 px (at tile scale)
 SEAM_BAND, EDGE_BAND = 16, 32   # px at full resolution, for the seam and image-edge analysis of tiled maps
 SEED = 0                  # set before predict; inference is deterministic, the seed only guards library sampling
-EXPECTED_N = {"traincrop": 1896, "valcrop": 348, "testcrop": 1124, "valdata": 50, "testdata": 200}
+EXPECTED_N = {"traincrop": 1896, "valcrop": 348, "testcrop": 1124, "valdata": 50, "testdata": 200,
+              "cfd": 118, "deepcrack": 237, "gaps384": 509}
 # meta.json keys that may differ between the splits of one model; every other key must match its validation split
 PER_SPLIT_KEYS = {"name", "split", "manifest", "ms_per_image", "exclude_list", "max", "environment", "evaluator",
                   "weights", "checkpoints"}
@@ -171,9 +186,14 @@ def read_stems(list_file):
 
 
 def split_items(crack500, split, exclude=None, max_images=None):
-    """[(stem, image path, mask path)] in a fixed order."""
+    """[(stem, image path, mask path)] in a fixed order (external sets are read from OOD_ROOT, not crack500)."""
     d = Path(crack500) / split
-    if split in PHOTO_SPLITS:
+    if split in OOD_SPLITS:
+        d = Path(OOD_ROOT) / split
+        items = [(p.stem, p, d / "masks" / p.name) for p in sorted((d / "images").glob("*.png"))]
+        missing = [m for _, _, m in items if not m.exists()]
+        assert not missing, f"{split}: {len(missing)} images without a mask, e.g. {missing[:2]}"
+    elif split in PHOTO_SPLITS:
         items = []
         for m in sorted(d.glob("*_mask.png")):
             stem = m.name[:-len("_mask.png")]
@@ -200,6 +220,8 @@ def manifest(items, files=False):
     """
     stems = [s for s, _, _ in items]
     split = Path(items[0][1]).parent.name if items and items[0][1] else None
+    if split == "images":                       # an external set: <root>/<name>/images/<stem>.png
+        split = Path(items[0][1]).parent.parent.name
     parents = [parent_of(s, split) for s in stems]
     m = {"n": len(stems), "sha256": hashlib.sha256("\n".join(stems).encode()).hexdigest(),
          "parents_sha256": hashlib.sha256("\n".join(parents).encode()).hexdigest(), "stems": stems}
@@ -229,7 +251,10 @@ def read_image(path):
 
 def read_gt(path):
     """GT mask as bool (H, W): pixel value > 127 is crack; EXIF rotation is ignored as for the image."""
-    return cv2.imread(str(path), cv2.IMREAD_GRAYSCALE | cv2.IMREAD_IGNORE_ORIENTATION) > 127
+    m = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE | cv2.IMREAD_IGNORE_ORIENTATION)
+    if m is None:
+        raise FileNotFoundError(f"cannot read GT mask {path}")
+    return m > 127
 
 
 def gt_boxes(gt):
@@ -292,6 +317,7 @@ def image_counts(pred, gt, gt_aux=None):
         "bnd_pred": int(pb.sum()), "bnd_pred_hit": within(pb, gt_aux["bnd_mask"]),
         "bnd_gt": gt_aux["bnd"], "bnd_gt_hit": within(gt_aux["bnd_mask"], pb),
         "thin_gt": gt_aux["thin"], "thin_hit": int((gt_aux["thin_mask"] & pred).sum()),
+        "thin_zone_pred": int((gt_aux["thin_zone"] & pred).sum()), "thin_zone_tp": int((gt_aux["thin_zone"] & pred & gt).sum()),
     }
 
 
@@ -302,7 +328,30 @@ def gt_aux_of(gt):
         dict: skeleton, boundary and thin-crack masks ("skel_mask", "bnd_mask", "thin_mask") and their pixel counts.
     """
     s, b, t = skeleton(gt), boundary(gt), thin_mask(gt)
-    return {"skel_mask": s, "skel": int(s.sum()), "bnd_mask": b, "bnd": int(b.sum()), "thin_mask": t, "thin": int(t.sum())}
+    return {"skel_mask": s, "skel": int(s.sum()), "bnd_mask": b, "bnd": int(b.sum()), "thin_mask": t, "thin": int(t.sum()),
+            "thin_zone": thin_zone(gt, t)}
+
+
+def thin_zone(gt, thin):
+    """Pixels attributed to thin cracks, for thin-crack precision.
+
+    A pixel belongs to the zone if it lies within THIN_PX px of a thin GT pixel and is not closer to a thick GT pixel
+    (ties go to thin). Predicted pixels far from every crack are outside all zones; they lower the overall
+    precision, not the thin-crack precision.
+
+    Args:
+        gt: bool (H, W) mask.
+        thin: thin_mask(gt).
+
+    Returns:
+        bool (H, W): the zone (empty when the image has no thin GT pixel).
+    """
+    if not thin.any():
+        return np.zeros_like(gt)
+    d_thin = cv2.distanceTransform((~thin).astype(np.uint8), cv2.DIST_L2, 3)
+    thick = gt & ~thin
+    d_thick = cv2.distanceTransform((~thick).astype(np.uint8), cv2.DIST_L2, 3) if thick.any() else np.full(gt.shape, np.inf, np.float32)
+    return (d_thin <= THIN_PX) & (d_thin <= d_thick)
 
 
 def ratio(a, b):
@@ -327,7 +376,8 @@ def per_image_metrics(c):
             "iou": ratio(c["tp"], union) if union else 1.0,
             "cldice": ratio(2 * tprec * tsens, tprec + tsens) if tprec == tprec and tsens == tsens else float("nan"),
             "boundary_f": ratio(2 * bp * br, bp + br) if bp == bp and br == br else float("nan"),
-            "thin_recall": ratio(c["thin_hit"], c["thin_gt"])}
+            "thin_recall": ratio(c["thin_hit"], c["thin_gt"]),
+            "thin_precision": ratio(c.get("thin_zone_tp", 0), c["thin_zone_pred"]) if "thin_zone_pred" in c else float("nan")}
 
 
 def summarize(rows):
@@ -349,6 +399,7 @@ def summarize(rows):
         "cldice": ratio(2 * tprec * tsens, tprec + tsens) if tprec == tprec and tsens == tsens else float("nan"),
         "boundary_f": ratio(2 * bp * br, bp + br) if bp == bp and br == br else float("nan"),
         "thin_recall": ratio(s["thin_hit"], s["thin_gt"]),
+        "thin_precision": ratio(s["thin_zone_tp"], s["thin_zone_pred"]) if "thin_zone_pred" in s else float("nan"),
         "fp_per_mpx": ratio(s["fp"] * 1e6, s["pixels"]),
         "crack_free_images": len(empty),
         "fp_per_mpx_crack_free": ratio(sum(r["fp"] for r in empty) * 1e6, sum(r["pixels"] for r in empty)),
@@ -356,8 +407,16 @@ def summarize(rows):
 
 
 def parent_of(stem, split):
-    """Parent photo of an image: crop stems end in _<x>_<y>; a full photo is its own parent."""
-    return stem if split in PHOTO_SPLITS else stem.rsplit("_", 2)[0]
+    """Parent photo of an image, the unit the bootstrap resamples.
+
+    Crack500 and GAPs384 crop stems end in _<x>_<y>; DeepCrack crops of one photo are <photo>-<k>; full photos and
+    CFD images are their own parent.
+    """
+    if split in PHOTO_SPLITS or split == "cfd":
+        return stem
+    if split == "deepcrack":
+        return stem.rsplit("-", 1)[0]
+    return stem.rsplit("_", 2)[0]
 
 
 def subgroup_of(stem):
@@ -417,6 +476,84 @@ def paired_diff_ci(ca, cb, groups, n_boot=1000, seed=0):
     return {"f1_a": fa, "f1_b": fb, "diff": fb - fa, "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))],
             "groups": len(ids)}
 
+
+
+def _r(a, b):
+    """Elementwise a / b with NaN where b == 0 (numpy arrays or scalars)."""
+    a, b = np.asarray(a, np.float64), np.asarray(b, np.float64)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(b > 0, a / np.where(b > 0, b, 1), np.nan)
+
+
+def _hm(x, y):
+    """Harmonic mean 2xy / (x + y), NaN if either is NaN or both are 0."""
+    return _r(2 * x * y, x + y)
+
+
+# Pooled metrics from summed per-image counts (dict of arrays); the same definitions as summarize().
+POOLED = {
+    "f1": lambda c: _r(2 * c["tp"], 2 * c["tp"] + c["fp"] + c["fn"]),
+    "iou": lambda c: _r(c["tp"], c["tp"] + c["fp"] + c["fn"]),
+    "precision": lambda c: _r(c["tp"], c["tp"] + c["fp"]),
+    "recall": lambda c: _r(c["tp"], c["tp"] + c["fn"]),
+    "cldice": lambda c: _hm(_r(c["skel_pred_in_gt"], c["skel_pred"]), _r(c["skel_gt_in_pred"], c["skel_gt"])),
+    "boundary_f": lambda c: _hm(_r(c["bnd_pred_hit"], c["bnd_pred"]), _r(c["bnd_gt_hit"], c["bnd_gt"])),
+    "thin_recall": lambda c: _r(c["thin_hit"], c["thin_gt"]),
+    "thin_precision": lambda c: _r(c["thin_zone_tp"], c["thin_zone_pred"]),
+}
+POOLED_KEYS = {"f1": ("tp", "fp", "fn"), "iou": ("tp", "fp", "fn"), "precision": ("tp", "fp"), "recall": ("tp", "fn"),
+               "cldice": ("skel_pred", "skel_pred_in_gt", "skel_gt", "skel_gt_in_pred"),
+               "boundary_f": ("bnd_pred", "bnd_pred_hit", "bnd_gt", "bnd_gt_hit"),
+               "thin_recall": ("thin_hit", "thin_gt"), "thin_precision": ("thin_zone_tp", "thin_zone_pred")}
+
+
+def paired_metrics_ci(rows_a, rows_b, groups, metrics=None, n_boot=1000, seed=0):
+    """metric(b) - metric(a) for two methods scored on the same images, every pooled metric, 95% intervals by groups.
+
+    Generalises paired_diff_ci (F1 only) to the structural metrics. Images are summed within their group (parent
+    photo), groups are resampled with replacement, and each metric is recomputed from the summed counts.
+
+    Args:
+        rows_a, rows_b: per-image count dicts (image_counts or the per-image CSV), the same images in the same order.
+        groups: group id (parent photo) of each image.
+        metrics: names from POOLED; default every metric whose counts are present in both row lists.
+        n_boot: bootstrap resamples. seed: random seed.
+
+    Returns:
+        dict: {metric: {"a", "b", "diff", "ci95": [low, high], "nan_resamples"}, "groups": n, "images": n}. A metric
+        that is undefined on the full set (zero denominator) has NaN values; resamples where it is undefined are
+        left out of the interval and counted in nan_resamples.
+
+    Raises:
+        ValueError: different numbers of images, or no common metric.
+    """
+    if not (len(rows_a) == len(rows_b) == len(groups)):
+        raise ValueError(f"paired rows differ in length: {len(rows_a)}, {len(rows_b)}, {len(groups)}")
+    have = lambda rows, m: rows and all(k in rows[0] for k in POOLED_KEYS[m])
+    metrics = [m for m in (metrics or POOLED) if have(rows_a, m) and have(rows_b, m)]
+    if not metrics:
+        raise ValueError("no metric with counts in both row lists")
+    ids = sorted(set(groups))
+    pos = {g: i for i, g in enumerate(ids)}
+    idx = np.array([pos[g] for g in groups])
+    keys = sorted({k for m in metrics for k in POOLED_KEYS[m]})
+
+    def grouped(rows):
+        out = {}
+        for k in keys:
+            out[k] = np.bincount(idx, weights=[float(r[k]) for r in rows], minlength=len(ids))
+        return out
+
+    ga, gb = grouped(rows_a), grouped(rows_b)
+    pick = np.random.default_rng(seed).integers(0, len(ids), (n_boot, len(ids)))
+    res = {"groups": len(ids), "images": len(groups)}
+    for m in metrics:
+        fa, fb = float(POOLED[m]({k: v.sum() for k, v in ga.items()})), float(POOLED[m]({k: v.sum() for k, v in gb.items()}))
+        d = POOLED[m]({k: v[pick].sum(1) for k, v in gb.items()}) - POOLED[m]({k: v[pick].sum(1) for k, v in ga.items()})
+        ok = ~np.isnan(d)
+        ci = [float(np.percentile(d[ok], 2.5)), float(np.percentile(d[ok], 97.5))] if ok.any() else [float("nan")] * 2
+        res[m] = {"a": fa, "b": fb, "diff": fb - fa, "ci95": ci, "nan_resamples": int((~ok).sum())}
+    return res
 
 def sweep_counts(prob_u8, gt):
     """tp, fp, fn at every threshold of THRESHOLDS for one image (fast: two 256-bin histograms)."""
@@ -592,6 +729,36 @@ def load_sam3(interactive, checkpoint=None):
     return torch, model
 
 
+def check_sam3_box_weights(state, path=""):
+    """Refuse fine-tuned SAM 3 box weights that cannot be trusted.
+
+    Weights from scripts/sam3_box_finetune.py carry their training config. Runs before the autocast fix (E8 run 1)
+    trained against stale bfloat16 casts of the zero-shot decoder, so their saved weights are not the model that was
+    validated; their config has no "autocast" entry.
+
+    Raises:
+        ValueError: a module is missing, or the config shows training without fresh casts.
+    """
+    missing = [k for k in ("sam_mask_decoder", "sam_prompt_encoder") if k not in state]
+    if missing:
+        raise ValueError(f"{path}: not a SAM 3 box decoder file (missing {missing})")
+    if "fresh_casts" not in state.get("config", {}).get("autocast", ""):
+        raise ValueError(f"{path}: trained without the autocast fix (no 'autocast' in its config, e.g. E8 run 1): "
+                         "its saved weights were never used in a training forward and are not the validated model")
+
+
+def check_yolo_weights(task, names, path=""):
+    """A student checkpoint must be a one-class (crack) segmentation model.
+
+    Raises:
+        ValueError: another task (detect, classify) or another class list.
+    """
+    if task != "segment":
+        raise ValueError(f"{path}: task {task!r}, expected a segmentation model")
+    if len(names) != 1:
+        raise ValueError(f"{path}: {len(names)} classes {dict(names)}, expected one (crack)")
+
+
 class SAM3Box(Model):
     """SAM 3 in its interactive (SAM-1 task) mode: one mask per box through model.predict_inst."""
     precision = "bfloat16 autocast, opened process-wide by SAM 3's tracker at build time"
@@ -611,6 +778,7 @@ class SAM3Box(Model):
         self.torch, self.model = load_sam3(True, ckpt)
         if weights:
             state = self.torch.load(weights, map_location="cpu")
+            check_sam3_box_weights(state, weights)
             tracker = self.model.inst_interactive_predictor.model
             tracker.sam_mask_decoder.load_state_dict(state["sam_mask_decoder"])
             tracker.sam_prompt_encoder.load_state_dict(state["sam_prompt_encoder"])
@@ -746,6 +914,7 @@ class YOLOSeg(Model):
         from ultralytics import YOLO
         self.m = YOLO(str(weights))
         self.ckpts = (Path(weights),)
+        check_yolo_weights(self.m.task, self.m.names, weights)
 
     def _maps(self, imgs):
         """Score maps (max over instances of mask x confidence) for a batch of RGB images, resized to each image."""
@@ -1034,11 +1203,11 @@ def score_split(crack500, pred_dir, thresholds):
     """Per-image counts at each threshold in `thresholds` and the threshold sweep for one model/split."""
     meta = json.loads((pred_dir / "meta.json").read_text())
     split = meta["split"]
-    gt_dir = Path(crack500) / split
+    gt_of = {st: g for st, _, g in split_items(crack500, split)}    # external sets live under OOD_ROOT
     rows = {t: [] for t in thresholds}
     sweep, stems = np.zeros((len(THRESHOLDS), 3), np.int64), meta["manifest"]["stems"]
     for stem in stems:
-        gt = read_gt(gt_dir / (f"{stem}_mask.png" if split in PHOTO_SPLITS else f"{stem}.png"))
+        gt = read_gt(gt_of[stem])
         prob = read_map(pred_dir / f"{stem}.png", gt.shape)
         sweep += sweep_counts(prob, gt)
         aux = gt_aux_of(gt)
@@ -1237,6 +1406,128 @@ def cmd_paired(a):
         print(f"  ms/image direct {res['ms_per_image'][a.direct]:.0f}, tiled {res['ms_per_image'][a.tiled]:.0f}")
 
 
+
+def read_per_image_csv(path):
+    """Rows of a per_image_thr*.csv: stem, parent and the integer counts (CSV_COUNTS present in the file)."""
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    return [{"stem": r["stem"], "parent": r["parent"], **{k: int(r[k]) for k in CSV_COUNTS if k in r}} for r in rows]
+
+
+def cmd_compare(a):
+    """`compare`: two scored models on the same images, every pooled metric, paired 95% intervals over parent photos.
+
+    Each model is read at its own threshold (--tag val_tuned: the one chosen on validation; fixed_0.5: 0.5) from
+    summary.json and its per-image CSV. Stops if the two were not scored on the same ordered image list.
+    """
+    out = Path(a.out)
+    summary = json.loads((out / "summary.json").read_text())
+    res = {"a": a.a, "b": a.b, "tag": a.tag, "splits": {}}
+    for split in a.split:
+        rows, ent = {}, {}
+        for n in (a.a, a.b):
+            if n not in summary or split not in summary[n]["splits"]:
+                raise ValueError(f"{n}/{split} is not in {out / 'summary.json'}: run score first")
+            ent[n] = summary[n]["splits"][split]
+            t = ent[n][a.tag]["threshold"]
+            path = out / n / split / f"per_image_thr{t:.2f}.csv"
+            if not path.exists():
+                raise FileNotFoundError(f"{path} (score writes it)")
+            rows[n] = read_per_image_csv(path)
+        if ent[a.a]["manifest"]["sha256"] != ent[a.b]["manifest"]["sha256"]:
+            raise ValueError(f"{split}: {a.a} and {a.b} were scored on different image lists")
+        if [r["stem"] for r in rows[a.a]] != [r["stem"] for r in rows[a.b]]:
+            raise ValueError(f"{split}: the per-image CSVs list different images")
+        d = paired_metrics_ci(rows[a.a], rows[a.b], [r["parent"] for r in rows[a.a]], n_boot=a.n_boot)
+        d["thresholds"] = {n: ent[n][a.tag]["threshold"] for n in (a.a, a.b)}
+        res["splits"][split] = d
+        print(f"[compare] {split}: {a.b} - {a.a} ({a.tag}; thresholds {d['thresholds'][a.b]:.2f} / {d['thresholds'][a.a]:.2f}; "
+              f"{d['images']} images, {d['groups']} parent photos)")
+        for m in POOLED:
+            if m in d:
+                e = d[m]
+                print(f"  {m:<15} {e['b']:.3f} - {e['a']:.3f} = {e['diff']:+.3f} [{e['ci95'][0]:+.3f}, {e['ci95'][1]:+.3f}]"
+                      + (f"  ({e['nan_resamples']} undefined resamples)" if e["nan_resamples"] else ""))
+    path = out / f"compare_{a.a}_vs_{a.b}_{a.tag}.json"
+    path.write_text(json.dumps(res, indent=1) + "\n")
+    print(f"[compare] wrote {path}")
+
+
+def cmd_dataset(a):
+    """`dataset`: integrity of the Crack500 copy every run reads, written to dataset_manifest.json.
+
+    Checks (any failure exits with status 1):
+      - every split has its expected size (EXPECTED_N), every image has its mask, image and mask have the same size,
+        masks are binary (only 0 and 255);
+      - no image file appears twice (same SHA-256), within or across splits;
+      - every val / test crop's parent is a val / test photo;
+      - the labelled subsets (--subsets, e.g. train_photos10.txt train_photos25.txt) are train crops, are nested in the
+        order given, and the held-out remainder of the largest one is reported.
+    Warnings (reported and saved, not failures): parent photos shared between train, val and test crops. The official
+    Crack500 split has 6 (5 train-test, 1 val-test); for 5 of them the train / val crops were cut from the photo rotated
+    by 90 degrees (EXIF), so the same pixels appear rotated in two splits (results/integrity/crack500_split_overlap.json).
+    The manifest has the SHA-256 of every image and mask, so a later copy can be compared file by file.
+    """
+    root, out = Path(a.crack500), Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    problems, warnings, man, by_hash = [], [], {"crack500": str(root), "splits": {}, "subsets": {}}, {}
+    for split in CROP_SPLITS + PHOTO_SPLITS:
+        items = split_items(root, split)
+        if len(items) != EXPECTED_N[split]:
+            problems.append(f"{split}: {len(items)} images, expected {EXPECTED_N[split]}")
+        files = []
+        for stem, img_p, gt_p in items:
+            img = cv2.imread(str(img_p), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
+            gt = cv2.imread(str(gt_p), cv2.IMREAD_GRAYSCALE | cv2.IMREAD_IGNORE_ORIENTATION)
+            if img is None or gt is None:
+                problems.append(f"{split}/{stem}: unreadable image or mask")
+                continue
+            if img.shape[:2] != gt.shape:
+                problems.append(f"{split}/{stem}: image {img.shape[:2]} vs mask {gt.shape}")
+            other = np.setdiff1d(np.unique(gt), [0, 255])
+            if other.size:
+                problems.append(f"{split}/{stem}: mask has values other than 0 / 255 ({other[:5].tolist()})")
+            hi, hg = sha256(img_p), sha256(gt_p)
+            by_hash.setdefault(hi, []).append(f"{split}/{stem}")
+            files.append({"stem": stem, "image_sha256": hi, "mask_sha256": hg, "hw": list(gt.shape)})
+        m = manifest(items)
+        man["splits"][split] = {"n": len(items), "stems_sha256": m["sha256"],
+                                "files_sha256": hashlib.sha256("\n".join(f"{f['stem']} {f['image_sha256']} {f['mask_sha256']}"
+                                                                         for f in files).encode()).hexdigest(),
+                                "parents": len({parent_of(f["stem"], split) for f in files}), "files": files}
+    dups = {h: v for h, v in by_hash.items() if len(v) > 1}
+    problems += [f"identical image files: {', '.join(v)}" for v in dups.values()]
+    parents = {sp: {parent_of(f["stem"], sp) for f in man["splits"][sp]["files"]} for sp in CROP_SPLITS + PHOTO_SPLITS}
+    for x, y in (("traincrop", "valcrop"), ("traincrop", "testcrop"), ("valcrop", "testcrop")):
+        if shared := parents[x] & parents[y]:
+            warnings.append(f"{x} and {y} share {len(shared)} parent photos: {sorted(shared)}")
+    for crops, photos in PHOTO_OF.items():
+        if missing := parents[crops] - parents[photos]:
+            problems.append(f"{len(missing)} {crops} parents are not {photos} photos, e.g. {sorted(missing)[:3]}")
+    train = {f["stem"] for f in man["splits"]["traincrop"]["files"]}
+    prev = None
+    for sub in a.subsets or []:
+        st = read_stems(sub)
+        if extra := st - train:
+            problems.append(f"{sub}: {len(extra)} stems are not train crops, e.g. {sorted(extra)[:3]}")
+        if prev is not None and not prev[1] <= st:
+            problems.append(f"{sub} does not contain {prev[0]} ({len(prev[1] - st)} missing)")
+        man["subsets"][Path(sub).name] = {"n": len(st), "parents": len({parent_of(x, "traincrop") for x in st}),
+                                          "sha256": hashlib.sha256("\n".join(sorted(st)).encode()).hexdigest(),
+                                          "held_out": len(train - st)}
+        prev = (Path(sub).name, st)
+    man["duplicates"], man["problems"], man["warnings"], man["ok"] = list(dups.values()), problems, warnings, not problems
+    (out / "dataset_manifest.json").write_text(json.dumps(man, indent=1) + "\n")
+    for sp, e in man["splits"].items():
+        print(f"[dataset] {sp:<10} {e['n']:>5} images, {e['parents']:>4} parent photos, files {e['files_sha256'][:12]}")
+    for n, e in man["subsets"].items():
+        print(f"[dataset] subset {n}: {e['n']} crops from {e['parents']} photos, {e['held_out']} train crops held out")
+    print(f"[dataset] {len(warnings)} warning(s)" + "".join(f"\n  - {x}" for x in warnings))
+    print(f"[dataset] {len(problems)} problem(s)" + "".join(f"\n  - {x}" for x in problems[:30]))
+    print(f"[dataset] wrote {out / 'dataset_manifest.json'}")
+    if problems:
+        sys.exit(1)
+
 def cmd_context(a):
     """`context`: score the SAME crops with maps made on the crop and with maps made on the parent photo.
 
@@ -1317,9 +1608,9 @@ def cmd_context(a):
     print(f"[context] -> {a.report}")
 
 
-CSV_METRICS = ("precision", "recall", "dice", "iou", "cldice", "boundary_f", "thin_recall")
+CSV_METRICS = ("precision", "recall", "dice", "iou", "cldice", "boundary_f", "thin_recall", "thin_precision")
 CSV_COUNTS = ("gt_pixels", "tp", "fp", "fn", "skel_gt", "skel_gt_in_pred", "skel_pred", "skel_pred_in_gt",
-              "bnd_gt", "bnd_gt_hit", "bnd_pred", "bnd_pred_hit", "thin_gt", "thin_hit")
+              "bnd_gt", "bnd_gt_hit", "bnd_pred", "bnd_pred_hit", "thin_gt", "thin_hit", "thin_zone_pred", "thin_zone_tp")
 
 
 def write_per_image_csv(path, rows, split):
@@ -1347,7 +1638,11 @@ def print_table(summary, names):
 
 
 def cmd_examples(a):
-    """Panels for the images of --split with the most thin GT pixels and branch points: image | GT | each model."""
+    """Panels image | GT | each model for --n images of --split.
+
+    --rank thin (default): the images with the most thin GT pixels and branch points. --rank worst: the images where
+    the first model of --models has the lowest Dice at its threshold (failure examples; images without GT are skipped).
+    """
     out = Path(a.out)
     summary = json.loads((out / "summary.json").read_text())
     split = a.split
@@ -1359,7 +1654,17 @@ def cmd_examples(a):
         sk = skeleton(gt).astype(np.uint8)
         nb = cv2.filter2D(sk, -1, np.ones((3, 3), np.float32)) - 1
         return int(((nb >= 3) & (sk > 0)).sum()) * 50 + int(thin_mask(gt).sum())
-    ranked = sorted(items, key=lambda x: -branchiness(read_gt(x[2])))[:a.n]
+    if getattr(a, "rank", "thin") == "worst":
+        first = a.models[0]
+        t0 = round(summary[first]["thresholds"].get(VAL_OF[split], 0.5) * 255)
+
+        def dice(x):
+            gt = read_gt(x[2])
+            pred = cv2.imread(str(out / first / split / f"{x[0]}.png"), cv2.IMREAD_GRAYSCALE) >= t0
+            return 2 * (pred & gt).sum() / max(pred.sum() + gt.sum(), 1)
+        ranked = sorted((x for x in items if read_gt(x[2]).any()), key=dice)[:a.n]
+    else:
+        ranked = sorted(items, key=lambda x: -branchiness(read_gt(x[2])))[:a.n]
     fig_dir = out / "examples"
     fig_dir.mkdir(exist_ok=True)
     for stem, img_p, gt_p in ranked:
@@ -1383,18 +1688,20 @@ def cmd_examples(a):
             tiles = [cv2.resize(t_, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) for t_ in tiles]
         for t_, l in zip(tiles, labels):
             cv2.putText(t_, l, (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
-        cv2.imwrite(str(fig_dir / f"{split}_{stem}.jpg"), cv2.cvtColor(np.hstack(tiles), cv2.COLOR_RGB2BGR))
+        tag = "" if getattr(a, "rank", "thin") == "thin" else f"worst_{a.models[0]}_"
+        cv2.imwrite(str(fig_dir / f"{tag}{split}_{stem}.jpg"), cv2.cvtColor(np.hstack(tiles), cv2.COLOR_RGB2BGR))
     print(f"[examples] {len(ranked)} panels in {fig_dir} (white: hit, red: false positive, blue: missed)")
 
 
 def main():
     """Parse the command line and run predict, score or examples."""
+    global OOD_ROOT
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("predict")
     p.add_argument("--model", required=True)
     p.add_argument("--name", required=True, help="output folder name, e.g. sam2_ft25")
-    p.add_argument("--split", required=True, choices=CROP_SPLITS + PHOTO_SPLITS)
+    p.add_argument("--split", required=True, choices=CROP_SPLITS + PHOTO_SPLITS + OOD_SPLITS)
     p.add_argument("--weights", default=None)
     p.add_argument("--prompt", default="crack")
     p.add_argument("--exclude-list", default=None)
@@ -1409,24 +1716,34 @@ def main():
     cx.add_argument("--photo-maps", nargs="+", required=True, help="LABEL=model folder with valdata/ and testdata/ maps")
     cx.add_argument("--report", default="context_report.json")
     mg.add_argument("--name", required=True)
-    mg.add_argument("--split", required=True, choices=CROP_SPLITS + PHOTO_SPLITS)
+    mg.add_argument("--split", required=True, choices=CROP_SPLITS + PHOTO_SPLITS + OOD_SPLITS)
     pr.add_argument("--direct", required=True)
     pr.add_argument("--tiled", required=True)
     pr.add_argument("--split", nargs="+", default=["testdata"], choices=PHOTO_SPLITS)
-    for q in (p, s := sub.add_parser("score"), e := sub.add_parser("examples"), mg, pr, cx):
+    co, ds = sub.add_parser("compare"), sub.add_parser("dataset")
+    co.add_argument("--a", required=True, help="reference model (summary.json name)")
+    co.add_argument("--b", required=True, help="model compared with it: differences are b - a")
+    co.add_argument("--split", nargs="+", default=["testcrop", "testdata"], choices=CROP_SPLITS + PHOTO_SPLITS + OOD_SPLITS)
+    co.add_argument("--tag", default="val_tuned", choices=("val_tuned", "fixed_0.5"))
+    co.add_argument("--n-boot", type=int, default=1000)
+    ds.add_argument("--subsets", nargs="*", default=None, help="nested labelled-subset lists, smallest first")
+    for q in (p, s := sub.add_parser("score"), e := sub.add_parser("examples"), mg, pr, cx, co, ds):
         q.add_argument("--crack500", default="data/datasets/crack500")
         q.add_argument("--out", default="runs/eval")
+        q.add_argument("--ood-root", default=OOD_ROOT, help="folder of the external sets (cfd/, deepcrack/, gaps384/)")
     s.add_argument("--models", nargs="*", default=None)
     s.add_argument("--freeze", nargs="*", default=None, type=lambda kv: (kv.split("=")[0], float(kv.split("=")[1])),
                    help="fixed thresholds instead of choosing them on val, e.g. valcrop=0.20 valdata=0.40")
     e.add_argument("--models", nargs="+", required=True)
     e.add_argument("--n", type=int, default=8)
-    e.add_argument("--split", default="valcrop", choices=CROP_SPLITS + PHOTO_SPLITS)
+    e.add_argument("--rank", default="thin", choices=("thin", "worst"), help="worst: lowest Dice of the first model")
+    e.add_argument("--split", default="valcrop", choices=CROP_SPLITS + PHOTO_SPLITS + OOD_SPLITS)
     a = ap.parse_args()
+    OOD_ROOT = a.ood_root
     if getattr(a, "freeze", None) is not None:
         a.freeze = dict(a.freeze)
     {"predict": cmd_predict, "score": cmd_score, "examples": cmd_examples, "merge": cmd_merge,
-     "paired": cmd_paired, "context": cmd_context}[a.cmd](a)
+     "paired": cmd_paired, "context": cmd_context, "compare": cmd_compare, "dataset": cmd_dataset}[a.cmd](a)
 
 
 if __name__ == "__main__":

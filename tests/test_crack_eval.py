@@ -479,3 +479,211 @@ def test_sam3_box_fresh_casts_see_weight_updates():
                 fresh = lin(x).float()
     assert torch.allclose(stale, before)                        # the bug: the update is invisible
     assert torch.allclose(fresh, torch.ones(2, 3))              # the fix: the current weights are used
+
+
+# ── Segmentation Metrics card: thin-crack precision, paired structural metrics, dataset and checkpoint checks ──
+
+def _thin_and_thick(h=64, w=64):
+    """A 2 px thin crack (rows 10-11) and a 10 px thick crack (rows 40-49), both across the image."""
+    gt = np.zeros((h, w), bool)
+    gt[10:12, 4:60] = True
+    gt[40:50, 4:60] = True
+    return gt
+
+
+def test_thin_precision_counts_only_pixels_near_thin_cracks():
+    from scripts.crack_eval import thin_mask, thin_zone
+    gt = _thin_and_thick()
+    zone = thin_zone(gt, thin_mask(gt))
+    assert zone[10:12, 4:60].all() and not zone[44, 30] and not zone[25, 30]       # thin crack in, thick and far out
+    pred = gt.copy()
+    pred[12:14, 4:60] = True              # a 2 px false band right next to the thin crack: inside the zone
+    pred[25:28, 4:60] = True              # false positives far from any crack: outside every zone
+    s = summarize([image_counts(pred, gt)])
+    assert abs(s["thin_precision"] - 0.5) < 1e-9          # 112 thin hits / (112 + 112 next to them)
+    near_only = pred.copy()
+    near_only[25:28] = False                                    # drop the far false positives
+    s2 = summarize([image_counts(near_only, gt)])
+    assert s["thin_recall"] == 1.0 and s2["thin_precision"] == s["thin_precision"] and s2["precision"] > s["precision"]
+    s0 = summarize([image_counts(np.zeros_like(gt), gt)])
+    assert s0["thin_precision"] != s0["thin_precision"]          # no predicted pixel in the zone: undefined (NaN)
+    blob = np.zeros((64, 64), bool)
+    blob[20:40, 20:40] = True                                     # no thin GT pixel at all: empty zone, NaN
+    sb = summarize([image_counts(blob.copy(), blob)])
+    assert sb["thin_precision"] != sb["thin_precision"]
+
+
+def test_paired_metrics_match_summarize_and_vanish_for_identical_methods():
+    from scripts.crack_eval import paired_diff_ci, paired_metrics_ci
+    rng = np.random.default_rng(0)
+    gts = [_thin_and_thick() for _ in range(6)]
+    pa = [g & (rng.random(g.shape) > 0.3) for g in gts]
+    pb = [g | (rng.random(g.shape) > 0.97) for g in gts]
+    ra, rb = [image_counts(p, g) for p, g in zip(pa, gts)], [image_counts(p, g) for p, g in zip(pb, gts)]
+    groups = ["p0", "p0", "p1", "p1", "p2", "p3"]
+    d = paired_metrics_ci(ra, rb, groups, n_boot=300)
+    sa, sb = summarize(ra), summarize(rb)
+    for m in ("f1", "iou", "precision", "recall", "cldice", "boundary_f", "thin_recall", "thin_precision"):
+        assert abs(d[m]["a"] - sa[m]) < 1e-9 and abs(d[m]["b"] - sb[m]) < 1e-9, m       # same definitions
+        assert d[m]["ci95"][0] <= d[m]["diff"] + 1e-9 or d[m]["nan_resamples"], m
+    f1 = paired_diff_ci([[r["tp"], r["fp"], r["fn"]] for r in ra], [[r["tp"], r["fp"], r["fn"]] for r in rb], groups, n_boot=300)
+    assert abs(f1["diff"] - d["f1"]["diff"]) < 1e-12 and np.allclose(f1["ci95"], d["f1"]["ci95"])    # F1 path unchanged
+    same = paired_metrics_ci(ra, ra, groups, n_boot=100)
+    assert all(same[m]["diff"] == 0 and same[m]["ci95"] == [0.0, 0.0] for m in ("f1", "cldice", "thin_recall"))
+    assert d["groups"] == 4 and d["images"] == 6
+
+
+def test_paired_metrics_skip_missing_counts_and_reject_mismatched_rows():
+    import pytest
+    from scripts.crack_eval import paired_metrics_ci
+    gt = _thin_and_thick()
+    old = {k: v for k, v in image_counts(gt.copy(), gt).items() if not k.startswith("thin_zone")}   # pre-thin-precision CSV
+    d = paired_metrics_ci([old, old], [old, old], ["a", "b"], n_boot=50)
+    assert "thin_precision" not in d and "thin_recall" in d
+    with pytest.raises(ValueError, match="length"):
+        paired_metrics_ci([old], [old, old], ["a", "b"])
+
+
+def test_compare_reads_both_models_at_their_val_thresholds(tmp_path):
+    import json
+    import types
+    import pytest
+    from scripts.crack_eval import cmd_compare, write_per_image_csv
+    gt = _thin_and_thick()
+    rows = {"m1": [{"stem": f"P{i}_1_1", **image_counts(gt & (np.arange(64)[:, None] % (i + 2) > 0), gt)} for i in range(4)],
+            "m2": [{"stem": f"P{i}_1_1", **image_counts(gt.copy(), gt)} for i in range(4)]}
+    summary = {}
+    for n, t in (("m1", 0.3), ("m2", 0.45)):
+        (tmp_path / n / "testcrop").mkdir(parents=True)
+        write_per_image_csv(tmp_path / n / "testcrop" / f"per_image_thr{t:.2f}.csv", rows[n], "testcrop")
+        summary[n] = {"splits": {"testcrop": {"manifest": {"sha256": "same"}, "val_tuned": {"threshold": t}}}}
+    (tmp_path / "summary.json").write_text(json.dumps(summary))
+    a = types.SimpleNamespace(out=tmp_path, a="m1", b="m2", split=["testcrop"], tag="val_tuned", n_boot=100)
+    cmd_compare(a)
+    res = json.loads((tmp_path / "compare_m1_vs_m2_val_tuned.json").read_text())["splits"]["testcrop"]
+    assert res["thresholds"] == {"m1": 0.3, "m2": 0.45} and res["recall"]["b"] == 1.0 and res["recall"]["diff"] > 0
+    summary["m2"]["splits"]["testcrop"]["manifest"]["sha256"] = "other"
+    (tmp_path / "summary.json").write_text(json.dumps(summary))
+    with pytest.raises(ValueError, match="different image lists"):
+        cmd_compare(a)
+
+
+def _fake_crack500(root, dup=False, leak=False):
+    """Two train, one val and one test photo, each with crops; optional duplicate image or shared parent photo."""
+    import cv2
+    rng = np.random.default_rng(1)
+    def put(split, stem, crop=True):
+        d = root / split
+        d.mkdir(parents=True, exist_ok=True)
+        img = rng.integers(0, 255, (16, 16, 3), dtype=np.uint8)
+        m = np.zeros((16, 16), np.uint8)
+        m[4:6] = 255
+        cv2.imwrite(str(d / f"{stem}.jpg"), img)
+        cv2.imwrite(str(d / (f"{stem}.png" if crop else f"{stem}_mask.png")), m)
+    for s in ("A_1_1", "A_1_361", "B_1_1"):
+        put("traincrop", s)
+    put("valcrop", "V_1_1")
+    put("testcrop", "A_1_721" if leak else "T_1_1")
+    put("valdata", "V", crop=False)
+    put("testdata", "T", crop=False)
+    if leak:
+        put("testdata", "A", crop=False)
+    if dup:
+        import shutil
+        shutil.copy(root / "traincrop" / "B_1_1.jpg", root / "valcrop" / "V_1_1.jpg")
+    (root / "p10.txt").write_text("A_1_1\n")
+    (root / "p25.txt").write_text("A_1_1\nA_1_361\n")
+
+
+def test_dataset_check_passes_a_clean_copy_and_finds_duplicates_and_leaks(tmp_path, monkeypatch):
+    import json
+    import types
+    import pytest
+    import scripts.crack_eval as ce
+    for k, n in {"traincrop": 3, "valcrop": 1, "testcrop": 1, "valdata": 1, "testdata": 1}.items():
+        monkeypatch.setitem(ce.EXPECTED_N, k, n)
+    root = tmp_path / "ok"
+    _fake_crack500(root)
+    a = types.SimpleNamespace(crack500=root, out=tmp_path / "out", subsets=[root / "p10.txt", root / "p25.txt"])
+    ce.cmd_dataset(a)
+    man = json.loads((tmp_path / "out" / "dataset_manifest.json").read_text())
+    assert man["ok"] and man["subsets"]["p25.txt"]["held_out"] == 1 and man["splits"]["traincrop"]["parents"] == 2
+    a.subsets = [root / "p25.txt", root / "p10.txt"]                    # wrong order: 25% is not inside 10%
+    with pytest.raises(SystemExit):
+        ce.cmd_dataset(a)
+    bad = tmp_path / "dup"
+    _fake_crack500(bad, dup=True)
+    with pytest.raises(SystemExit):
+        ce.cmd_dataset(types.SimpleNamespace(crack500=bad, out=tmp_path / "o2", subsets=None))
+    assert "identical image files" in " ".join(json.loads((tmp_path / "o2" / "dataset_manifest.json").read_text())["problems"])
+    leak = tmp_path / "leak"
+    _fake_crack500(leak, leak=True)
+    monkeypatch.setitem(ce.EXPECTED_N, "testdata", 2)
+    ce.cmd_dataset(types.SimpleNamespace(crack500=leak, out=tmp_path / "o3", subsets=None))     # a warning, not a failure
+    m3 = json.loads((tmp_path / "o3" / "dataset_manifest.json").read_text())
+    assert m3["ok"] and "share 1 parent photos" in " ".join(m3["warnings"])
+
+
+def test_checkpoint_checks_refuse_untrusted_sam3_weights_and_wrong_yolo_models():
+    import pytest
+    from scripts.crack_eval import check_sam3_box_weights, check_yolo_weights
+    mods = {"sam_mask_decoder": {}, "sam_prompt_encoder": {}}
+    check_sam3_box_weights({**mods, "config": {"autocast": "bfloat16, weight-cast cache off per forward (fresh_casts)"}})
+    with pytest.raises(ValueError, match="autocast fix"):
+        check_sam3_box_weights({**mods, "config": {"seed": 0}})          # E8 run 1: config without "autocast"
+    with pytest.raises(ValueError, match="autocast fix"):
+        check_sam3_box_weights(dict(mods))                                # no config at all
+    with pytest.raises(ValueError, match="missing"):
+        check_sam3_box_weights({"sam_mask_decoder": {}})
+    check_yolo_weights("segment", {0: "crack"})
+    with pytest.raises(ValueError, match="segmentation"):
+        check_yolo_weights("detect", {0: "crack"})
+    with pytest.raises(ValueError, match="expected one"):
+        check_yolo_weights("segment", {0: "crack", 1: "pothole"})
+
+
+def test_external_sets_are_read_from_the_ood_root_with_their_own_parents(tmp_path, monkeypatch):
+    import cv2
+    import pytest
+    import scripts.crack_eval as ce
+    d = tmp_path / "gaps384"
+    (d / "images").mkdir(parents=True)
+    (d / "masks").mkdir()
+    for st in ("test_0005_1_1", "test_0005_541_1", "train_0010_1_1"):
+        cv2.imwrite(str(d / "images" / f"{st}.png"), np.zeros((8, 8, 3), np.uint8))
+        cv2.imwrite(str(d / "masks" / f"{st}.png"), np.zeros((8, 8), np.uint8))
+    monkeypatch.setattr(ce, "OOD_ROOT", str(tmp_path))
+    items = ce.split_items("ignored/crack500", "gaps384")
+    assert [s for s, _, _ in items] == ["test_0005_1_1", "test_0005_541_1", "train_0010_1_1"]
+    m = ce.manifest(items)
+    assert m["parents_sha256"] == ce.manifest(items)["parents_sha256"] and ce.VAL_OF["gaps384"] == "valcrop"
+    assert ce.parent_of("test_0005_541_1", "gaps384") == "test_0005"
+    assert ce.parent_of("IMG_5776-2", "deepcrack") == "IMG_5776" and ce.parent_of("11125-1", "deepcrack") == "11125"
+    assert ce.parent_of("024", "cfd") == "024"
+    (d / "masks" / "train_0010_1_1.png").unlink()                       # an image without its mask
+    with pytest.raises(AssertionError, match="without a mask"):
+        ce.split_items("ignored", "gaps384")
+
+
+def test_score_split_reads_external_masks_from_the_ood_root(tmp_path, monkeypatch):
+    """X1 run 1 crashed: score looked for the external masks under the Crack500 folder."""
+    import cv2
+    import json
+    import scripts.crack_eval as ce
+    d = tmp_path / "ood" / "cfd"
+    (d / "images").mkdir(parents=True)
+    (d / "masks").mkdir()
+    gt = np.zeros((16, 16), np.uint8)
+    gt[4:12, 8] = 255
+    for st in ("001", "002"):
+        cv2.imwrite(str(d / "images" / f"{st}.png"), np.zeros((16, 16, 3), np.uint8))
+        cv2.imwrite(str(d / "masks" / f"{st}.png"), gt)
+    monkeypatch.setattr(ce, "OOD_ROOT", str(tmp_path / "ood"))
+    pred = tmp_path / "eval" / "m" / "cfd"
+    pred.mkdir(parents=True)
+    for st in ("001", "002"):
+        cv2.imwrite(str(pred / f"{st}.png"), gt)                       # a perfect map
+    items = ce.split_items(tmp_path / "crack500", "cfd")
+    (pred / "meta.json").write_text(json.dumps({"split": "cfd", "manifest": ce.manifest(items)}))
+    _, rows, _ = ce.score_split(tmp_path / "crack500", pred, [0.5])
+    assert ce.summarize(rows[0.5])["f1"] == 1.0
