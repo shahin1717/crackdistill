@@ -19,6 +19,9 @@ Commands
   smoke   overfit N train crops for S steps with features in memory: loss and IoU before / after (feasibility)
   cache   features of one split (and flip variants) to --cache-dir, optionally one shard per GPU (--shard k/n)
   train   the fine-tuning loop from the cache; writes sam3_box_decoder.pt (best val F1) and history.json
+  verify  cache integrity: every expected file loads with the expected shapes, dtype float16 and finite values; a
+          random sample is recomputed with the backbone and must match the cache; writes cache_manifest.json
+          (name, bytes, SHA-256 of every file) and cache_check.json
 
 The saved weights load into crack_eval.py (`predict --model sam3_box --weights ...`) for the shared protocol.
 Runs in the SAM 3 environment (python 3.12, sam3 pinned at the commit below).
@@ -289,11 +292,67 @@ def cmd_train(a):
     print(f"[train] best val F1 {best:.3f} (zero-shot {history[0]['f1']:.3f})", flush=True)
 
 
+def cmd_verify(a):
+    """Check the feature cache: completeness, shapes / dtype / finite values, and a recomputed random sample."""
+    import hashlib
+    root, cache, out = Path(a.crack500), Path(a.cache_dir), Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    expected = [(p, m, v) for p, m in pairs(root / "traincrop") for v in VARIANTS[:a.variants]]
+    expected += [(p, m, "none") for p, m in pairs(root / "valcrop")]
+    missing, bad, shapes, manifest = [], [], {}, []
+    for p, _, v in expected:
+        f = cache / f"{p.stem}_{v}.npz"
+        if not f.exists():
+            missing.append(f.name)
+            continue
+        try:
+            with np.load(f) as z:
+                for k in ("e", "h0", "h1"):
+                    shapes.setdefault(k, z[k].shape)
+                    if z[k].shape != shapes[k] or z[k].dtype != np.float16 or not np.isfinite(z[k]).all():
+                        bad.append(f"{f.name}:{k} {z[k].shape} {z[k].dtype}")
+        except Exception as e:                       # a truncated or corrupt file
+            bad.append(f"{f.name}: {e}")
+        manifest.append({"file": f.name, "bytes": f.stat().st_size, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()})
+    extra = sorted({f.name for f in cache.glob("*.npz")} - {m["file"] for m in manifest})
+    # recompute a random sample with the frozen backbone: the cache must hold what predict_inst would compute
+    rng = random.Random(a.seed)
+    present = [e for e in expected if (cache / f"{e[0].stem}_{e[2]}.npz").exists()]
+    sample = rng.sample(present, min(a.n, len(present)))
+    bm, diffs = BoxModel(a.revision), []
+    for p, m, v in sample:
+        img, _ = read_pair(p, m)
+        fresh = bm.features(flip(img, v))
+        with np.load(cache / f"{p.stem}_{v}.npz") as z:
+            for k in ("e", "h0", "h1"):
+                d = np.abs(z[k].astype(np.float32) - fresh[k].astype(np.float32))
+                scale = float(np.abs(fresh[k].astype(np.float32)).mean()) or 1.0
+                diffs.append({"file": f"{p.stem}_{v}", "key": k, "max_abs": float(d.max()), "mean_rel": float(d.mean() / scale)})
+    worst = max(d["mean_rel"] for d in diffs) if diffs else float("nan")
+    res = {"expected": len(expected), "present": len(manifest), "missing": missing[:20], "n_missing": len(missing),
+           "bad": bad[:20], "n_bad": len(bad), "extra": extra[:20], "shapes": {k: list(v) for k, v in shapes.items()},
+           "recomputed": len(sample), "worst_mean_rel_diff": worst, "tolerance": a.tol, "diffs": diffs,
+           "ok": not missing and not bad and worst <= a.tol}
+    (out / "cache_manifest.json").write_text(json.dumps(manifest, indent=0) + "\n")
+    (out / "cache_check.json").write_text(json.dumps(res, indent=1) + "\n")
+    print(f"[verify] {len(manifest)}/{len(expected)} files, {len(missing)} missing, {len(bad)} bad, {len(extra)} extra; "
+          f"{len(sample)} recomputed, worst mean relative difference {worst:.2e} (tolerance {a.tol:.0e}) -> "
+          f"{'OK' if res['ok'] else 'FAILED'}", flush=True)
+    if not res["ok"]:
+        sys.exit(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sm, ca, tr = sub.add_parser("smoke"), sub.add_parser("cache"), sub.add_parser("train")
-    for q in (sm, ca, tr):
+    sm, ca, tr, ve = sub.add_parser("smoke"), sub.add_parser("cache"), sub.add_parser("train"), sub.add_parser("verify")
+    ve.add_argument("--cache-dir", required=True)
+    ve.add_argument("--variants", type=int, default=1, choices=(1, 2, 3, 4))
+    ve.add_argument("--n", type=int, default=16, help="crops recomputed with the backbone")
+    ve.add_argument("--tol", type=float, default=1e-2, help="max mean relative difference (fp16 storage, bf16 compute)")
+    ve.add_argument("--seed", type=int, default=0)
+    ve.add_argument("--out", default="runs/sam3_box_ft")
+    for q in (sm, ca, tr, ve):
         q.add_argument("--crack500", default="data/datasets/crack500")
         q.add_argument("--revision", default=None, help="facebook/sam3 Hugging Face revision to pin")
     sm.add_argument("--n", type=int, default=8)
@@ -313,7 +372,7 @@ def main():
     tr.add_argument("--max", type=int, default=None)
     tr.add_argument("--out", default="runs/sam3_box_ft")
     a = ap.parse_args()
-    {"smoke": cmd_smoke, "cache": cmd_cache, "train": cmd_train}[a.cmd](a)
+    {"smoke": cmd_smoke, "cache": cmd_cache, "train": cmd_train, "verify": cmd_verify}[a.cmd](a)
 
 
 if __name__ == "__main__":
