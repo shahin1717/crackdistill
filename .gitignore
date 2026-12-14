@@ -66,3 +66,7 @@ Thumbs.db
 !.vscode/launch.json
 !.vscode/extensions.json
 
+
+# External datasets (downloads and converted copies; research-only licences, never committed)
+raw/
+data/ood/

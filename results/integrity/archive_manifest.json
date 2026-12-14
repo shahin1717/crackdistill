@@ -1,0 +1,534 @@
+{
+ "created": "2026-12-14 11:31:03",
+ "git": {
+  "commit": "68316efc0649622cbd9d213361ff3a9b8ffff5f9",
+  "dirty": true
+ },
+ "pins": {
+  "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+  "sam3_hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7"
+ },
+ "environment": {
+  "python": "3.11.15",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "packages": {
+   "absl-py": "2.4.0",
+   "accelerate": "1.14.0",
+   "aiohappyeyeballs": "2.7.1",
+   "aiohttp": "3.14.3",
+   "aiosignal": "1.4.0",
+   "albucore": "0.0.24",
+   "albumentations": "2.0.8",
+   "alembic": "1.18.5",
+   "annotated-doc": "0.0.4",
+   "annotated-types": "0.7.0",
+   "antlr4-python3-runtime": "4.9.3",
+   "anyio": "4.14.0",
+   "attrs": "26.1.0",
+   "certifi": "2026.5.20",
+   "charset-normalizer": "3.4.7",
+   "click": "8.4.1",
+   "colorlog": "6.10.1",
+   "contourpy": "1.3.3",
+   "cuda-bindings": "13.3.1",
+   "cuda-pathfinder": "1.5.5",
+   "cuda-toolkit": "13.0.2",
+   "cycler": "0.12.1",
+   "datasets": "5.0.1",
+   "dill": "0.4.1",
+   "filelock": "3.29.0",
+   "flatbuffers": "25.12.19",
+   "fonttools": "4.63.0",
+   "frozenlist": "1.8.0",
+   "fsspec": "2026.4.0",
+   "greenlet": "3.5.2",
+   "grpcio": "1.81.0",
+   "h11": "0.16.0",
+   "hf-xet": "1.5.1",
+   "httpcore": "1.0.9",
+   "httpx": "0.28.1",
+   "huggingface_hub": "1.20.1",
+   "hydra-core": "1.3.2",
+   "idna": "3.18",
+   "ImageIO": "2.38.2",
+   "iniconfig": "2.3.0",
+   "iopath": "0.1.10",
+   "Jinja2": "3.1.6",
+   "joblib": "1.5.3",
+   "kiwisolver": "1.5.0",
+   "lazy-loader": "0.6",
+   "Mako": "1.3.12",
+   "Markdown": "3.10.2",
+   "markdown-it-py": "4.2.0",
+   "MarkupSafe": "3.0.3",
+   "matplotlib": "3.10.9",
+   "mdurl": "0.1.2",
+   "ml_dtypes": "0.6.0",
+   "mpmath": "1.3.0",
+   "multidict": "6.7.1",
+   "multiprocess": "0.70.19",
+   "narwhals": "2.22.1",
+   "networkx": "3.6.1",
+   "numpy": "2.4.4",
+   "nvidia-cublas": "13.1.1.3",
+   "nvidia-cublas-cu12": "12.1.3.1",
+   "nvidia-cuda-cupti": "13.0.85",
+   "nvidia-cuda-cupti-cu12": "12.1.105",
+   "nvidia-cuda-nvrtc": "13.0.88",
+   "nvidia-cuda-nvrtc-cu12": "12.1.105",
+   "nvidia-cuda-runtime": "13.0.96",
+   "nvidia-cuda-runtime-cu12": "12.1.105",
+   "nvidia-cudnn-cu12": "9.1.0.70",
+   "nvidia-cudnn-cu13": "9.20.0.48",
+   "nvidia-cufft": "12.0.0.61",
+   "nvidia-cufft-cu12": "11.0.2.54",
+   "nvidia-cufile": "1.15.1.6",
+   "nvidia-curand": "10.4.0.35",
+   "nvidia-curand-cu12": "10.3.2.106",
+   "nvidia-cusolver": "12.0.4.66",
+   "nvidia-cusolver-cu12": "11.4.5.107",
+   "nvidia-cusparse": "12.6.3.3",
+   "nvidia-cusparse-cu12": "12.1.0.106",
+   "nvidia-cusparselt-cu13": "0.8.1",
+   "nvidia-nccl-cu12": "2.21.5",
+   "nvidia-nccl-cu13": "2.29.7",
+   "nvidia-nvjitlink": "13.0.88",
+   "nvidia-nvjitlink-cu12": "12.9.86",
+   "nvidia-nvshmem-cu13": "3.4.5",
+   "nvidia-nvtx": "13.0.85",
+   "nvidia-nvtx-cu12": "12.1.105",
+   "omegaconf": "2.3.0",
+   "onnx": "1.22.0",
+   "onnxruntime": "1.29.0",
+   "opencv-python": "4.13.0.92",
+   "opencv-python-headless": "4.13.0.92",
+   "optuna": "4.9.0",
+   "packaging": "26.2",
+   "pandas": "3.0.3",
+   "pillow": "12.2.0",
+   "pip": "26.1.2",
+   "pluggy": "1.6.0",
+   "polars": "1.41.2",
+   "polars-runtime-32": "1.41.2",
+   "portalocker": "3.2.0",
+   "propcache": "0.5.2",
+   "protobuf": "7.35.0",
+   "psutil": "7.2.2",
+   "pyarrow": "25.0.1",
+   "pycocotools": "2.0.11",
+   "pydantic": "2.13.4",
+   "pydantic_core": "2.46.4",
+   "Pygments": "2.20.0",
+   "pyparsing": "3.3.2",
+   "pytest": "9.1.1",
+   "python-dateutil": "2.9.0.post0",
+   "PyYAML": "6.0.3",
+   "regex": "2026.5.9",
+   "requests": "2.34.2",
+   "rich": "15.0.0",
+   "safetensors": "0.8.0",
+   "SAM-2": "1.0",
+   "scikit-image": "0.26.0",
+   "scikit-learn": "1.9.0",
+   "scipy": "1.17.1",
+   "sentence-transformers": "5.6.0",
+   "setuptools": "81.0.0",
+   "shellingham": "1.5.4",
+   "simsimd": "6.5.16",
+   "six": "1.17.0",
+   "SQLAlchemy": "2.0.51",
+   "stringzilla": "4.6.1",
+   "sympy": "1.14.0",
+   "tensorboard": "2.20.0",
+   "tensorboard-data-server": "0.7.2",
+   "thop": "0.1.1-2209072238",
+   "threadpoolctl": "3.6.0",
+   "tifffile": "2026.3.3",
+   "tokenizers": "0.22.2",
+   "torch": "2.12.1",
+   "torchvision": "0.27.1",
+   "tqdm": "4.67.3",
+   "transformers": "5.12.1",
+   "triton": "3.7.1",
+   "typer": "0.25.1",
+   "typing-inspection": "0.4.2",
+   "typing_extensions": "4.15.0",
+   "ultralytics": "8.4.60",
+   "ultralytics-thop": "2.0.19",
+   "urllib3": "2.7.0",
+   "uv": "0.13.10",
+   "Werkzeug": "3.1.8",
+   "wheel": "0.47.0",
+   "xxhash": "4.0.1",
+   "yarl": "1.24.5"
+  }
+ },
+ "files": [
+  {
+   "path": "docs/report/dt.pdf",
+   "bytes": 56466,
+   "sha256": "135fb3816df60d7c5eb12cf0220aa950e6ede071db4bfbb4560b07bae9e76ce2",
+   "modified": "2026-12-04 21:38"
+  },
+  {
+   "path": "docs/report/dt.tex",
+   "bytes": 10636,
+   "sha256": "18ed4d01ac7a1d9f141101443cc0c4787d45bdf2b4fab715a05e33a327ca695b",
+   "modified": "2026-12-04 21:37"
+  },
+  {
+   "path": "docs/report/e10.pdf",
+   "bytes": 44723,
+   "sha256": "c8b97b5eb52e063eec666bae2fb2f083adfd78a999466ad79277cc0efeef66a9",
+   "modified": "2026-12-02 15:04"
+  },
+  {
+   "path": "docs/report/e10.tex",
+   "bytes": 7384,
+   "sha256": "1663631255f924387b7ccfe968ee74dfaa4ea4ebf6816fe12d8367901baf6632",
+   "modified": "2026-12-02 15:04"
+  },
+  {
+   "path": "docs/report/e10_metrics.pdf",
+   "bytes": 55222,
+   "sha256": "d02d2cff8db55d36ad75a46a7c8623de322da24cdf9c32fe114ae7d151e378d9",
+   "modified": "2026-12-02 15:57"
+  },
+  {
+   "path": "docs/report/e10_metrics.tex",
+   "bytes": 10906,
+   "sha256": "2441c1b9a5cc8ca3033267e4303f847d87530d898074223a9261c845a7e949c1",
+   "modified": "2026-12-02 15:57"
+  },
+  {
+   "path": "docs/report/e11.pdf",
+   "bytes": 63904,
+   "sha256": "275342846d47c036023671e1330a8f1f55290f88346c0f5e496d1854517a0a9c",
+   "modified": "2026-12-04 21:39"
+  },
+  {
+   "path": "docs/report/e11.tex",
+   "bytes": 12415,
+   "sha256": "adbc9de4ab0871d71ee891907ae03d5e547bccc7ee56ee65b63da7778e84d7f0",
+   "modified": "2026-12-04 21:39"
+  },
+  {
+   "path": "docs/report/e6_e7.pdf",
+   "bytes": 40527,
+   "sha256": "37c8061630dd42ee741a99139d24b394b9cb4ac2cb650715a4571ed0403318b0",
+   "modified": "2026-11-30 22:36"
+  },
+  {
+   "path": "docs/report/e6_e7.tex",
+   "bytes": 13099,
+   "sha256": "aca794610513f774c0775e3c31bdd1c7eb94f53152d1ef4e7172ff19711c9462",
+   "modified": "2026-11-30 22:36"
+  },
+  {
+   "path": "docs/report/e8.pdf",
+   "bytes": 61927,
+   "sha256": "5a9bdcfe060456f62a002db684b9563ffb6f8c1300962fcde76fd5043c3f587e",
+   "modified": "2026-12-10 13:52"
+  },
+  {
+   "path": "docs/report/e8.tex",
+   "bytes": 9999,
+   "sha256": "e8a6473d5c7bb4de84873bda2d1cef924958e703e0d7461e538312bb6782dfca",
+   "modified": "2026-12-10 13:52"
+  },
+  {
+   "path": "docs/report/e9.pdf",
+   "bytes": 54755,
+   "sha256": "e5f31002bc15503bee8ec594734f94f450980c107e5a8bac5eba70a1479bc578",
+   "modified": "2026-12-10 13:53"
+  },
+  {
+   "path": "docs/report/e9.tex",
+   "bytes": 9040,
+   "sha256": "34785dca0caecc0d282a20f5394ab7eeb28c2af3b2842a6c4d2d3bdf59c0264b",
+   "modified": "2026-12-10 13:53"
+  },
+  {
+   "path": "docs/report/idea.pdf",
+   "bytes": 48805,
+   "sha256": "dc85c6560fbca3913a35232746bb3ee6a4c49e6c58f3302bd6f747e9dadc2e84",
+   "modified": "2026-10-28 18:15"
+  },
+  {
+   "path": "docs/report/idea.tex",
+   "bytes": 9281,
+   "sha256": "7d51b393f0a8c51618db6ce39c5afb29577088c81460c9e7156fc8632dfdf8c8",
+   "modified": "2026-10-28 18:15"
+  },
+  {
+   "path": "docs/report/plan.pdf",
+   "bytes": 42642,
+   "sha256": "f3087638a09cdc3f8c330a1117c8a475f57562a86f4c1ec227a1df71bbe6dc68",
+   "modified": "2026-11-17 18:04"
+  },
+  {
+   "path": "docs/report/plan.tex",
+   "bytes": 13104,
+   "sha256": "6d396ab2ac91801ff6f1a6b2765b977ec3aa6bbb3960855b71fc4d4fb6c9dfdb",
+   "modified": "2026-11-17 18:04"
+  },
+  {
+   "path": "docs/report/report.pdf",
+   "bytes": 72207,
+   "sha256": "09b6f7add8138f42f8c10d8dfa8a202c278b552a1ad5c463ee3bd3a964c8960c",
+   "modified": "2026-10-28 17:06"
+  },
+  {
+   "path": "docs/report/report.tex",
+   "bytes": 15405,
+   "sha256": "715f203dc33c1d991f33528311d7ea3a1065631504a4187ddb7dc3a20cbf09ce",
+   "modified": "2026-10-28 17:06"
+  },
+  {
+   "path": "label_distill_notebooks/runned/e11-sam3-text-labels-p0-seed0-runned.ipynb",
+   "bytes": 412058,
+   "sha256": "11ce3b54ce07f968e74594150a6f327f7c38dd62e60094b4b9e47abeaba571c9",
+   "modified": "2026-12-04 21:31"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r1-baseline-p25-seed0-runned.ipynb",
+   "bytes": 275743,
+   "sha256": "6c64c922b2c34f4e3d217b6b1273b3b3c029f0731811aef025c2276252396e81",
+   "modified": "2026-11-12 10:53"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r1-baseline-p25-seed1-runned.ipynb",
+   "bytes": 275732,
+   "sha256": "77646ce1284708ac363b53fe39b2bb00d22984d6673bea46192ffc260a1e4311",
+   "modified": "2026-11-14 13:21"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r1-baseline-p25-seed2-runned.ipynb",
+   "bytes": 275741,
+   "sha256": "7cc8246437ee21f1aa5eca922e0da92d7306c335fe11c0e76d2fe99ed3e0d4aa",
+   "modified": "2026-11-14 13:21"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r2-sam-labels-p25-seed0_runned.ipynb",
+   "bytes": 325359,
+   "sha256": "d804788b08ff3e38d807eacd26ac8ad7d69c21532d25553c5443f3abe27bc2b9",
+   "modified": "2026-11-12 15:52"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r2-sam-labels-p25-seed1-runned.ipynb",
+   "bytes": 315415,
+   "sha256": "acd6269da47a31d76230460893a34cf896e68184180569d099d835dab0bd24d3",
+   "modified": "2026-11-14 18:25"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r2-sam-labels-p25-seed2-runned.ipynb",
+   "bytes": 315420,
+   "sha256": "1018ded2e7483914de979dfe440c2126f747adfa639529042eed33c538c80225",
+   "modified": "2026-11-14 18:25"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r3-sam-labels-p0-seed0_runned.ipynb",
+   "bytes": 317140,
+   "sha256": "bbcd9be92d8258b767300d7a24b21a8940fdc4c3cb2004502d96b22bb7412b2c",
+   "modified": "2026-11-12 15:54"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r4-self-labels-p25-seed0-runned.ipynb",
+   "bytes": 302819,
+   "sha256": "a82ed90483311939c96b49ee1f4469395f310905f9a6abf3772d2d5f0c358542",
+   "modified": "2026-11-12 19:57"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r4-self-labels-p25-seed1-runned.ipynb",
+   "bytes": 309617,
+   "sha256": "ca1cc95ef06b0ab5221816410b259dafad8366bde8c097af38204cde79d44f42",
+   "modified": "2026-11-14 13:21"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r4-self-labels-p25-seed2-runned.ipynb",
+   "bytes": 309620,
+   "sha256": "c58078945d515e92d39c772231cc381421f74a4ea6ce9716cdb5e18df11de06c",
+   "modified": "2026-11-14 13:21"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r5a-baseline-p10-seed0-runned.ipynb",
+   "bytes": 278953,
+   "sha256": "5826081fe0bf53cc1ff8e671512d9d7bb2d9f4e38d0fc3334a792fcfe7e72e91",
+   "modified": "2026-11-15 12:03"
+  },
+  {
+   "path": "label_distill_notebooks/runned/r5b-sam-labels-p10-seed0-runned.ipynb",
+   "bytes": 315071,
+   "sha256": "e6c9600087a951d494441a656ac24906871832e7c75e6cdcffd37c2aca786170",
+   "modified": "2026-11-15 12:03"
+  },
+  {
+   "path": "results/integrity/crack500_split_overlap.json",
+   "bytes": 4615,
+   "sha256": "25cb4455a3687fa04dd68aee01c72d7a7fa150bffd170e192d65d806755873a1",
+   "modified": "2026-12-14 11:28"
+  },
+  {
+   "path": "results/integrity/dataset_manifest.json",
+   "bytes": 979864,
+   "sha256": "559ea0efa78e92ee1153c1d760ef6d32b4b5b68a31accc9295117dc4ddb1dc81",
+   "modified": "2026-12-14 11:29"
+  },
+  {
+   "path": "results/test/label_distill_seed0_scale_matched.json",
+   "bytes": 3823,
+   "sha256": "62c976b131dcac1fb2401c61a50b04fa48020fd592faf31fe8103cfee5c1bdb3",
+   "modified": "2026-11-12 16:14"
+  },
+  {
+   "path": "results/test/label_distill_seeds_scale_matched.json",
+   "bytes": 11498,
+   "sha256": "cc33fba8f62dba0bee7e4cb13f57f7105d3379cffa7896cca54f4f13b6234fbd",
+   "modified": "2026-11-15 12:29"
+  },
+  {
+   "path": "results/test/stageA_seed0_scale_matched.json",
+   "bytes": 3849,
+   "sha256": "c86a8d9507c7fd050343f16e9f9cab514ab54f52b68a689a4bf75192b2e22273",
+   "modified": "2026-10-24 10:51"
+  },
+  {
+   "path": "results/test/yolo_shared_protocol_summary.json",
+   "bytes": 57368,
+   "sha256": "8762cb340a8b0636c6431cc59b3489e35d42e884e833b4d3bd57ef59f105dfe9",
+   "modified": "2026-12-01 14:59"
+  },
+  {
+   "path": "scripts/build_teacher_notebooks.py",
+   "bytes": 87823,
+   "sha256": "e46c418baba868e3d0a23eb51a69ba95fd49ceb761fa5f5d2a390b7c4b4e0102",
+   "modified": "2026-12-14 10:57"
+  },
+  {
+   "path": "scripts/crack_eval.py",
+   "bytes": 93835,
+   "sha256": "45406f3976ed0f00152e90cd7967d1ea75d2ebe69eb903120e40265e8047922c",
+   "modified": "2026-12-14 11:30"
+  },
+  {
+   "path": "scripts/sam2_teacher_finetune.py",
+   "bytes": 12838,
+   "sha256": "c7c8182791524e70fcfb3bb09da82a04c5b4ea85505ab583cbbdcc4e3cf0fbff",
+   "modified": "2026-11-12 11:04"
+  },
+  {
+   "path": "scripts/sam3_box_finetune.py",
+   "bytes": 20330,
+   "sha256": "09ab1ea9ea50f19069936aef52a8dd0af3d3a3e84d47854eb5348bc3618d840d",
+   "modified": "2026-12-14 10:56"
+  },
+  {
+   "path": "teacher_notebooks/runned/dt1-sam2-direct-vs-tiled-runned.ipynb",
+   "bytes": 147046,
+   "sha256": "cf81f53f7558f354c4c2c2aa9e8f9eb948775da1e1edc46681206c707b636afd",
+   "modified": "2026-12-04 13:07"
+  },
+  {
+   "path": "teacher_notebooks/runned/dt2-sam3-direct-vs-tiled-runned.ipynb",
+   "bytes": 125392,
+   "sha256": "5379147a7264f0f557a06b4117054ec195d77909bff6c007699a1c92f7e9647a",
+   "modified": "2026-12-04 13:07"
+  },
+  {
+   "path": "teacher_notebooks/runned/dt3-sam3-box-direct-vs-tiled-runned.ipynb",
+   "bytes": 123358,
+   "sha256": "ffadd82aec6aaeb987c031aac119469db77a1d46b3d44e7c8ad9b66c32fd9a31",
+   "modified": "2026-12-04 21:31"
+  },
+  {
+   "path": "teacher_notebooks/runned/e10-sam3-text-test-runned-2.ipynb",
+   "bytes": 102511,
+   "sha256": "4b3e15514b384b8889a42a1511ad92270a2a4a4467b6004b1c5953e853e1bd3e",
+   "modified": "2026-12-01 21:48"
+  },
+  {
+   "path": "teacher_notebooks/runned/e10-sam3-text-test-runned-3.ipynb",
+   "bytes": 103853,
+   "sha256": "6f7d8911501c7de326b54bab08f500af92b6923b155f6c51e5018a9bfa75f44f",
+   "modified": "2026-12-02 14:46"
+  },
+  {
+   "path": "teacher_notebooks/runned/e10-sam3-text-test-runned.ipynb",
+   "bytes": 96058,
+   "sha256": "c9af07c10b8ff07c42507ba76dc984ee51143e67a8c847ac12d0edffb9473240",
+   "modified": "2026-12-01 16:54"
+  },
+  {
+   "path": "teacher_notebooks/runned/e11a-context-comparison-runned.ipynb",
+   "bytes": 122079,
+   "sha256": "267309cc03497e93678dd0c645dfb6b1f9f7d9edab49fa99db2c02e860f4d5ae",
+   "modified": "2026-12-04 13:42"
+  },
+  {
+   "path": "teacher_notebooks/runned/e6-zeroshot-sam1-2-3-runned.ipynb",
+   "bytes": 113501,
+   "sha256": "781a8d93cd0b5fd8b904bccc05802caf1760198a1e02634f54390ddf2df3c2e1",
+   "modified": "2026-11-30 19:00"
+  },
+  {
+   "path": "teacher_notebooks/runned/e6b-sam3-text-prompt-runned.ipynb",
+   "bytes": 84025,
+   "sha256": "01fa090d0cb7073358fdfa36a519f28d6114d9e0b3f47b82ad61411830711d2a",
+   "modified": "2026-11-30 22:31"
+  },
+  {
+   "path": "teacher_notebooks/runned/e7-finetuned-sam2-eval-runned.ipynb",
+   "bytes": 95967,
+   "sha256": "198d868bd62f9b07099f469796f955b6c5ba4fe9b8c10dbf1cd9926ee605f7fa",
+   "modified": "2026-11-30 19:00"
+  },
+  {
+   "path": "teacher_notebooks/runned/e8-sam3-box-finetune-runned-last.ipynb",
+   "bytes": 169880,
+   "sha256": "542893f2ffe5df1d09cc0c0f17603a6ed459b20dbbb1e7293971278f771da986",
+   "modified": "2026-12-10 11:46"
+  },
+  {
+   "path": "teacher_notebooks/runned/e8-sam3-box-finetune-runned.ipynb",
+   "bytes": 164157,
+   "sha256": "f769e07196746bbd8834deb138dcfd5c48870459fdf37cd776675d7e00a35b54",
+   "modified": "2026-12-06 13:22"
+  },
+  {
+   "path": "teacher_notebooks/runned/e8-sam3-box-finetune-runned2-faild.ipynb",
+   "bytes": 161135,
+   "sha256": "7f5acd3ebba8186096845321ba1f9b98562c552db6a1641a210967393dadd8eb",
+   "modified": "2026-12-09 10:38"
+  },
+  {
+   "path": "teacher_notebooks/runned/e8-sam3-box-finetune-runned2.ipynb",
+   "bytes": 157548,
+   "sha256": "16b89ee89294bc4a37856a6677dccb06232cc77cd44a809d852b2b59ff44b7ad",
+   "modified": "2026-12-09 15:41"
+  },
+  {
+   "path": "teacher_notebooks/runned/e8b-sam3-box-debug-runned.ipynb",
+   "bytes": 160022,
+   "sha256": "52b845117f21004d66dda01194762eb8fa221e94744bf9b5424e552c4aaf9503",
+   "modified": "2026-12-07 14:36"
+  },
+  {
+   "path": "teacher_notebooks/runned/e9-students-shared-protocol-runned.ipynb",
+   "bytes": 169499,
+   "sha256": "3e13c999e800582ac94e187e707a7a71db21977ab2327a6883477e746ff245d2",
+   "modified": "2026-12-09 15:41"
+  },
+  {
+   "path": "teacher_notebooks/runned/rs-rescore-archives-runned.ipynb",
+   "bytes": 124357,
+   "sha256": "8ee2b0b0f51e33be0bbb94792f5a4f16e16df381d2426a8825ae62296bc74352",
+   "modified": "2026-12-04 16:09"
+  },
+  {
+   "path": "teacher_notebooks/runned/t0-sam-bakeoff-runned.ipynb",
+   "bytes": 33329,
+   "sha256": "072476cdc3c936464b611c28c904476f7ac237899caa1553893ca436f56f7580",
+   "modified": "2026-11-12 17:32"
+  }
+ ]
+}

@@ -1,0 +1,224 @@
+[
+ {
+  "photo": "20160328_154452",
+  "test_crop": "20160328_154452_1281_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160328_154452",
+  "test_crop": "20160328_154452_1921_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160328_154452",
+  "test_crop": "20160328_154452_1921_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160328_154452",
+  "test_crop": "20160328_154452_1_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160328_154452",
+  "test_crop": "20160328_154452_641_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160328_154452",
+  "test_crop": "20160328_154452_641_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160328_154454",
+  "test_crop": "20160328_154454_1281_361",
+  "seen_in": "traincrop",
+  "area_seen": 0.0
+ },
+ {
+  "photo": "20160328_154454",
+  "test_crop": "20160328_154454_1921_361",
+  "seen_in": "traincrop",
+  "area_seen": 0.0
+ },
+ {
+  "photo": "20160328_154454",
+  "test_crop": "20160328_154454_1921_721",
+  "seen_in": "traincrop",
+  "area_seen": 0.0
+ },
+ {
+  "photo": "20160328_154454",
+  "test_crop": "20160328_154454_1_361",
+  "seen_in": "traincrop",
+  "area_seen": 0.3402777777777778
+ },
+ {
+  "photo": "20160328_154454",
+  "test_crop": "20160328_154454_1_721",
+  "seen_in": "traincrop",
+  "area_seen": 0.0
+ },
+ {
+  "photo": "20160328_154454",
+  "test_crop": "20160328_154454_641_361",
+  "seen_in": "traincrop",
+  "area_seen": 0.6597222222222222
+ },
+ {
+  "photo": "20160329_103609",
+  "test_crop": "20160329_103609_1281_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103609",
+  "test_crop": "20160329_103609_1281_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103609",
+  "test_crop": "20160329_103609_1921_1081",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103609",
+  "test_crop": "20160329_103609_1921_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103609",
+  "test_crop": "20160329_103609_1_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103609",
+  "test_crop": "20160329_103609_641_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103609",
+  "test_crop": "20160329_103609_641_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103800",
+  "test_crop": "20160329_103800_1281_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103800",
+  "test_crop": "20160329_103800_1281_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103800",
+  "test_crop": "20160329_103800_1921_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103800",
+  "test_crop": "20160329_103800_1_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103800",
+  "test_crop": "20160329_103800_641_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103800",
+  "test_crop": "20160329_103800_641_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103807",
+  "test_crop": "20160329_103807_1281_721",
+  "seen_in": "valcrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103807",
+  "test_crop": "20160329_103807_1921_721",
+  "seen_in": "valcrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103807",
+  "test_crop": "20160329_103807_1_361",
+  "seen_in": "valcrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103807",
+  "test_crop": "20160329_103807_1_721",
+  "seen_in": "valcrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_103807",
+  "test_crop": "20160329_103807_641_721",
+  "seen_in": "valcrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_111111",
+  "test_crop": "20160329_111111_1281_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_111111",
+  "test_crop": "20160329_111111_1281_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_111111",
+  "test_crop": "20160329_111111_1921_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_111111",
+  "test_crop": "20160329_111111_1921_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_111111",
+  "test_crop": "20160329_111111_1_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_111111",
+  "test_crop": "20160329_111111_641_361",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ },
+ {
+  "photo": "20160329_111111",
+  "test_crop": "20160329_111111_641_721",
+  "seen_in": "traincrop",
+  "area_seen": 1.0
+ }
+]
