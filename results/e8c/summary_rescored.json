@@ -1,0 +1,880 @@
+{
+ "sam3_box_ft_direct": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valdata": 0.35
+  },
+  "frozen": {},
+  "splits": {
+   "testdata": {
+    "meta": {
+     "name": "sam3_box_ft_direct",
+     "model": "sam3_box",
+     "split": "testdata",
+     "prompt": "box (GT components >= 50 px)",
+     "weights": "/kaggle/input/notebooks/shahinalakparov/e8-sam3-box-finetune/runs/eval/sam3_box_decoder.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "/kaggle/input/notebooks/shahinalakparov/e8-sam3-box-finetune/runs/eval/sam3_box_decoder.pt": "ca0aeef4046e12cb420bbaddebc5570283ff56d8f80728607844dbede6410b88"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over box prompts of sigmoid(mask logit)",
+     "precision": "bfloat16 autocast, opened process-wide by SAM 3's tracker at build time",
+     "preprocessing": "model's own resize and normalisation of the full image",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3206.2704014778137,
+     "sam3": "interactive (predict_inst), box prompts",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9f325e00a33971c3814cb37a08e480907735f244723a36d0ece67553806290ff"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.35,
+     "images": 200,
+     "precision": 0.7135912124444854,
+     "recall": 0.7705879920462426,
+     "f1": 0.7409951815463198,
+     "iou": 0.5885562713385132,
+     "miou": 0.5908216975320333,
+     "mean_dice": 0.737984407041138,
+     "macro_precision": 0.71234872036648,
+     "macro_recall": 0.7825491898770772,
+     "cldice": 0.826096229957418,
+     "boundary_f": 0.30841566929894365,
+     "thin_recall": 0.6246357589276743,
+     "thin_precision": 0.24179871953448934,
+     "fp_per_mpx": 7422.75685122911,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.7257206292754759,
+       0.754909087366791
+      ],
+      "iou": [
+       0.569514540010423,
+       0.6063084066483456
+      ],
+      "precision": [
+       0.6877835151843387,
+       0.7371633990624502
+      ],
+      "recall": [
+       0.7558352120680459,
+       0.7843372518608024
+      ]
+     },
+     "negative_control": "not autonomous: GT-box prompts, no prompt without GT",
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6973588517878607,
+       "recall": 0.7797989557706416,
+       "f1": 0.7362784147218481,
+       "iou": 0.582627078067824,
+       "miou": 0.5847951231367137,
+       "mean_dice": 0.7325098127235361,
+       "macro_precision": 0.7000114592536932,
+       "macro_recall": 0.7849567317444781,
+       "cldice": 0.8118653017774456,
+       "boundary_f": 0.3160166853964871,
+       "thin_recall": 0.6357154265635339,
+       "thin_precision": 0.24499333910757232,
+       "fp_per_mpx": 9001.756272874436,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.7483058014119738,
+       "recall": 0.7528645998032657,
+       "f1": 0.7505782784611548,
+       "iou": 0.6007405390204902,
+       "miou": 0.6079742554264045,
+       "mean_dice": 0.7535659447143128,
+       "macro_precision": 0.747462463533642,
+       "macro_recall": 0.7756969553313982,
+       "cldice": 0.8603526164875119,
+       "boundary_f": 0.29064181075494094,
+       "thin_recall": 0.542804179305696,
+       "thin_precision": 0.21729011367086046,
+       "fp_per_mpx": 5115.382909463973,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.7296576395825444,
+     "recall": 0.7454758175685106,
+     "f1": 0.73748191768822,
+     "iou": 0.5841357268624833,
+     "miou": 0.5873879809782854,
+     "mean_dice": 0.7352970170879627,
+     "macro_precision": 0.7268153588344197,
+     "macro_recall": 0.7605956410715615,
+     "cldice": 0.8250101238786498,
+     "boundary_f": 0.31644488120432074,
+     "thin_recall": 0.6028616788247825,
+     "thin_precision": 0.24490678945069658,
+     "fp_per_mpx": 6628.796386544468,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.7223723899243808,
+       0.7512433352900171
+      ],
+      "iou": [
+       0.5654013612748534,
+       0.6015930537429924
+      ],
+      "precision": [
+       0.7039885418754586,
+       0.7528022954210546
+      ],
+      "recall": [
+       0.7298507309466432,
+       0.760322812970513
+      ]
+     },
+     "negative_control": "not autonomous: GT-box prompts, no prompt without GT",
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.7119917487244961,
+       "recall": 0.7568878158702163,
+       "f1": 0.7337536617692552,
+       "iou": 0.5794714974611402,
+       "miou": 0.5820341221476913,
+       "mean_dice": 0.7302944270933989,
+       "macro_precision": 0.713849910993923,
+       "macro_recall": 0.7638688738333428,
+       "cldice": 0.8114245050558322,
+       "boundary_f": 0.32512179512378553,
+       "thin_recall": 0.6150318296940243,
+       "thin_precision": 0.24805937596341,
+       "fp_per_mpx": 8143.937394425676,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.7680155537534239,
+       "recall": 0.7235172768306344,
+       "f1": 0.7451026361889163,
+       "iou": 0.5937558382671735,
+       "miou": 0.6026258868807453,
+       "mean_dice": 0.7495351578417205,
+       "macro_precision": 0.7637170180727557,
+       "macro_recall": 0.7512795170572607,
+       "cldice": 0.8577960543110751,
+       "boundary_f": 0.29610912117995264,
+       "thin_recall": 0.5129760701044827,
+       "thin_precision": 0.22013306334972518,
+       "fp_per_mpx": 4414.738020365957,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "sam3_box_ft_direct",
+     "model": "sam3_box",
+     "split": "valdata",
+     "prompt": "box (GT components >= 50 px)",
+     "weights": "/kaggle/input/notebooks/shahinalakparov/e8-sam3-box-finetune/runs/eval/sam3_box_decoder.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "/kaggle/input/notebooks/shahinalakparov/e8-sam3-box-finetune/runs/eval/sam3_box_decoder.pt": "ca0aeef4046e12cb420bbaddebc5570283ff56d8f80728607844dbede6410b88"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over box prompts of sigmoid(mask logit)",
+     "precision": "bfloat16 autocast, opened process-wide by SAM 3's tracker at build time",
+     "preprocessing": "model's own resize and normalisation of the full image",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3185.5241537094116,
+     "sam3": "interactive (predict_inst), box prompts",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9f325e00a33971c3814cb37a08e480907735f244723a36d0ece67553806290ff"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.35,
+     "images": 50,
+     "precision": 0.7682683658704649,
+     "recall": 0.8410667362991217,
+     "f1": 0.8030210317458677,
+     "iou": 0.6708731339842365,
+     "miou": 0.638661965769895,
+     "mean_dice": 0.7733799600540436,
+     "macro_precision": 0.7251166840162121,
+     "macro_recall": 0.8485470116607382,
+     "cldice": 0.8756496980121681,
+     "boundary_f": 0.3575265543366419,
+     "thin_recall": 0.6425075301204819,
+     "thin_precision": 0.23864629584309338,
+     "fp_per_mpx": 6221.884363028577,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7803809347303664,
+       0.8223680692046349
+      ],
+      "iou": [
+       0.6398562937492749,
+       0.6983235182940721
+      ],
+      "precision": [
+       0.7318893890670867,
+       0.7954066722412465
+      ],
+      "recall": [
+       0.81712768503052,
+       0.8662615640707838
+      ]
+     },
+     "negative_control": "not autonomous: GT-box prompts, no prompt without GT",
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7720180528161185,
+       "recall": 0.8377196474001548,
+       "f1": 0.8035280417483942,
+       "iou": 0.6715811734715311,
+       "miou": 0.6407669316900046,
+       "mean_dice": 0.7751930721220285,
+       "macro_precision": 0.7314312852675323,
+       "macro_recall": 0.84228763078356,
+       "cldice": 0.8732428548679363,
+       "boundary_f": 0.3585291610355964,
+       "thin_recall": 0.637169866484748,
+       "thin_precision": 0.2377108784176847,
+       "fp_per_mpx": 6403.052508126478,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.6722366662105407,
+       "recall": 0.9530663562629179,
+       "f1": 0.7883897847388319,
+       "iou": 0.6506958878428496,
+       "miou": 0.6056841663548446,
+       "mean_dice": 0.7449745376556107,
+       "macro_precision": 0.6261879310788654,
+       "macro_recall": 0.9466106454032016,
+       "cldice": 0.9315384718961162,
+       "boundary_f": 0.3344646275686624,
+       "thin_recall": 0.7933884297520661,
+       "thin_precision": 0.26205641492265697,
+       "fp_per_mpx": 4136.814802061014,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.7839452145820058,
+     "recall": 0.821507074969211,
+     "f1": 0.80228673796018,
+     "iou": 0.6698487554473673,
+     "miou": 0.639299630981387,
+     "mean_dice": 0.7740149816238369,
+     "macro_precision": 0.7401351567838392,
+     "macro_recall": 0.8307422654429004,
+     "cldice": 0.8746707246548842,
+     "boundary_f": 0.3705187199449427,
+     "thin_recall": 0.6217996987951807,
+     "thin_precision": 0.24295696947407136,
+     "fp_per_mpx": 5552.755993018001,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7794065585033785,
+       0.8218131525426615
+      ],
+      "iou": [
+       0.6385472297321829,
+       0.6975236181409529
+      ],
+      "precision": [
+       0.7481864564602139,
+       0.8099346831951192
+      ],
+      "recall": [
+       0.7959655802980594,
+       0.8489021265809029
+      ]
+     },
+     "negative_control": "not autonomous: GT-box prompts, no prompt without GT",
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7877284668208931,
+       "recall": 0.8177607532762168,
+       "f1": 0.8024637180255989,
+       "iou": 0.6700955370659514,
+       "miou": 0.6406838875898152,
+       "mean_dice": 0.7752417297728748,
+       "macro_precision": 0.7464023694173918,
+       "macro_recall": 0.8237727700643749,
+       "cldice": 0.8721146224176168,
+       "boundary_f": 0.37073260984385065,
+       "thin_recall": 0.6165091121723029,
+       "thin_precision": 0.24209720627631076,
+       "fp_per_mpx": 5703.7021645981085,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.6883984853909666,
+       "recall": 0.9468657429170491,
+       "f1": 0.7972056527734587,
+       "iou": 0.6627946453287649,
+       "miou": 0.6176129441160131,
+       "mean_dice": 0.7547959272889093,
+       "macro_precision": 0.6419488255248492,
+       "macro_recall": 0.9399310263731362,
+       "cldice": 0.9331937484210091,
+       "boundary_f": 0.36558110967614327,
+       "thin_recall": 0.7713498622589532,
+       "thin_precision": 0.2641509433962264,
+       "fp_per_mpx": 3815.5120225827295,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ },
+ "sam3_box_ft_tiled": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valdata": 0.95
+  },
+  "frozen": {},
+  "splits": {
+   "testdata": {
+    "meta": {
+     "name": "sam3_box_ft_tiled",
+     "model": "sam3_box",
+     "split": "testdata",
+     "prompt": "box (GT components >= 50 px)",
+     "weights": "/kaggle/input/notebooks/shahinalakparov/e8-sam3-box-finetune/runs/eval/sam3_box_decoder.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "/kaggle/input/notebooks/shahinalakparov/e8-sam3-box-finetune/runs/eval/sam3_box_decoder.pt": "ca0aeef4046e12cb420bbaddebc5570283ff56d8f80728607844dbede6410b88"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over box prompts of sigmoid(mask logit)",
+     "precision": "bfloat16 autocast, opened process-wide by SAM 3's tracker at build time",
+     "preprocessing": "model's own resize and normalisation of the full image",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 83112.24335670471,
+     "sam3": "interactive (predict_inst), box prompts",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9f325e00a33971c3814cb37a08e480907735f244723a36d0ece67553806290ff"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.16147369169182277,
+     "recall": 0.8832586954434024,
+     "f1": 0.2730326809590696,
+     "iou": 0.15809950654462762,
+     "miou": 0.3186501616069411,
+     "mean_dice": 0.4579743384391232,
+     "macro_precision": 0.33422672831106726,
+     "macro_recall": 0.8905392812096855,
+     "cldice": 0.36790775126730346,
+     "boundary_f": 0.1748334586664496,
+     "thin_recall": 0.7261409537589678,
+     "thin_precision": 0.25209565171890536,
+     "fp_per_mpx": 110080.14472904829,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.23707524626018497,
+       0.32246766101933455
+      ],
+      "iou": [
+       0.1344783695630318,
+       0.19222738872924056
+      ],
+      "precision": [
+       0.13702267516621683,
+       0.19688134658416861
+      ],
+      "recall": [
+       0.8712023589662593,
+       0.8944675825091641
+      ]
+     },
+     "negative_control": "not autonomous: GT-box prompts, no prompt without GT",
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.287873433836804,
+       "recall": 0.9002474378854007,
+       "f1": 0.4362474011102954,
+       "iou": 0.2789746929405839,
+       "miou": 0.3551232736089888,
+       "mean_dice": 0.5067686377027417,
+       "macro_precision": 0.3714104039768515,
+       "macro_recall": 0.9007970656938769,
+       "cldice": 0.4523054432797369,
+       "boundary_f": 0.1927297565136209,
+       "thin_recall": 0.7368403039222398,
+       "thin_precision": 0.2556281168368559,
+       "fp_per_mpx": 59236.642648507885,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.08524603155957389,
+       "recall": 0.8505695919984652,
+       "f1": 0.15496146988321388,
+       "iou": 0.08398820260593974,
+       "miou": 0.21484207360111293,
+       "mean_dice": 0.319098255919594,
+       "macro_precision": 0.22839626680075853,
+       "macro_recall": 0.8613440484469869,
+       "cldice": 0.2690186032639373,
+       "boundary_f": 0.14684363815352053,
+       "thin_recall": 0.647118301314459,
+       "thin_precision": 0.2258491398323776,
+       "fp_per_mpx": 184377.17752116776,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.95,
+     "images": 200,
+     "precision": 0.5175515719846345,
+     "recall": 0.723408103622656,
+     "f1": 0.6034055877490261,
+     "iou": 0.43205499209787157,
+     "miou": 0.4673322223862979,
+     "mean_dice": 0.626467971578505,
+     "macro_precision": 0.5550723936360067,
+     "macro_recall": 0.747409792895023,
+     "cldice": 0.4679313261343718,
+     "boundary_f": 0.19899308798133933,
+     "thin_recall": 0.5717529792407708,
+     "thin_precision": 0.2905653825728175,
+     "fp_per_mpx": 16184.034100228053,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.5793085086532977,
+       0.6284936877939834
+      ],
+      "iou": [
+       0.40776517113081606,
+       0.45825067096798466
+      ],
+      "precision": [
+       0.48869722894139195,
+       0.5479701743679174
+      ],
+      "recall": [
+       0.7048197539004981,
+       0.7419020234151853
+      ]
+     },
+     "negative_control": "not autonomous: GT-box prompts, no prompt without GT",
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.5941569555518236,
+       "recall": 0.7635498754197207,
+       "f1": 0.6682863473062451,
+       "iou": 0.5018243568761598,
+       "miou": 0.5008882120178219,
+       "mean_dice": 0.6606554580457571,
+       "macro_precision": 0.5890718814174857,
+       "macro_recall": 0.7727211983706623,
+       "cldice": 0.5929989189206674,
+       "boundary_f": 0.2805792259503513,
+       "thin_recall": 0.5897163848769024,
+       "thin_precision": 0.29412668426802624,
+       "fp_per_mpx": 13872.900610571509,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.4002251803721882,
+       "recall": 0.6461688061751067,
+       "f1": 0.4942937943587366,
+       "iou": 0.3282803726960947,
+       "miou": 0.3718267134350378,
+       "mean_dice": 0.5291651254794032,
+       "macro_precision": 0.4583046207194896,
+       "macro_recall": 0.6753696388489718,
+       "cldice": 0.32526887824106,
+       "boundary_f": 0.11443127674834579,
+       "thin_recall": 0.4390798786653185,
+       "thin_precision": 0.2594086021505376,
+       "fp_per_mpx": 19561.267249824512,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "sam3_box_ft_tiled",
+     "model": "sam3_box",
+     "split": "valdata",
+     "prompt": "box (GT components >= 50 px)",
+     "weights": "/kaggle/input/notebooks/shahinalakparov/e8-sam3-box-finetune/runs/eval/sam3_box_decoder.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "/kaggle/input/notebooks/shahinalakparov/e8-sam3-box-finetune/runs/eval/sam3_box_decoder.pt": "ca0aeef4046e12cb420bbaddebc5570283ff56d8f80728607844dbede6410b88"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over box prompts of sigmoid(mask logit)",
+     "precision": "bfloat16 autocast, opened process-wide by SAM 3's tracker at build time",
+     "preprocessing": "model's own resize and normalisation of the full image",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 65901.17453098297,
+     "sam3": "interactive (predict_inst), box prompts",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9f325e00a33971c3814cb37a08e480907735f244723a36d0ece67553806290ff"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.23445069496578483,
+     "recall": 0.9276534815361405,
+     "f1": 0.37430207692437056,
+     "iou": 0.23024085324303978,
+     "miou": 0.32644103275820024,
+     "mean_dice": 0.4697778929452294,
+     "macro_precision": 0.3383497530269611,
+     "macro_recall": 0.92822989475672,
+     "cldice": 0.41137456114418885,
+     "boundary_f": 0.1903615078620864,
+     "thin_recall": 0.7674134036144579,
+     "thin_precision": 0.24017557296883285,
+     "fp_per_mpx": 74289.34443166587,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.30095058174984923,
+       0.45021250759236303
+      ],
+      "iou": [
+       0.17712879842410434,
+       0.2904995103131148
+      ],
+      "precision": [
+       0.1794241905394545,
+       0.2965850041941496
+      ],
+      "recall": [
+       0.9085652117046286,
+       0.9436774524270639
+      ]
+     },
+     "negative_control": "not autonomous: GT-box prompts, no prompt without GT",
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.2342863335407268,
+       "recall": 0.9260854624923933,
+       "f1": 0.37396491071990556,
+       "iou": 0.22998575687900658,
+       "miou": 0.32534525753056476,
+       "mean_dice": 0.4684380528491005,
+       "macro_precision": 0.33746232844394414,
+       "macro_recall": 0.9256931605535628,
+       "cldice": 0.41114479813377397,
+       "boundary_f": 0.18817231364719672,
+       "thin_recall": 0.7625962381834129,
+       "thin_precision": 0.24003803797662504,
+       "fp_per_mpx": 78340.41514295213,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.23976891063084113,
+       "recall": 0.9801222214760593,
+       "f1": 0.38528493427526805,
+       "iou": 0.23860862046415648,
+       "miou": 0.34360817799115617,
+       "mean_dice": 0.4907687211179163,
+       "macro_precision": 0.3522527381608944,
+       "macro_recall": 0.9679720639395174,
+       "cldice": 0.4169580069293106,
+       "boundary_f": 0.2451948211350276,
+       "thin_recall": 0.9035812672176309,
+       "thin_precision": 0.24350408314773572,
+       "fp_per_mpx": 27665.451335748054,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.95,
+     "images": 50,
+     "precision": 0.6002727777638337,
+     "recall": 0.807806846152114,
+     "f1": 0.6887457942013607,
+     "iou": 0.5252572622116927,
+     "miou": 0.5137615741977616,
+     "mean_dice": 0.6694149255983806,
+     "macro_precision": 0.5881246032047719,
+     "macro_recall": 0.814319336419474,
+     "cldice": 0.5321179699516263,
+     "boundary_f": 0.2662748033079708,
+     "thin_recall": 0.588855421686747,
+     "thin_precision": 0.2910444289369621,
+     "fp_per_mpx": 13192.943768471165,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.6513982145868132,
+       0.7218940650025197
+      ],
+      "iou": [
+       0.4830174650139342,
+       0.5648155178166712
+      ],
+      "precision": [
+       0.5504989680660178,
+       0.6496563319893764
+      ],
+      "recall": [
+       0.7759066355903155,
+       0.8349120475186603
+      ]
+     },
+     "negative_control": "not autonomous: GT-box prompts, no prompt without GT",
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.600746866621822,
+       "recall": 0.8041559436612683,
+       "f1": 0.6877260973411777,
+       "iou": 0.5240720675369397,
+       "miou": 0.5096126453108211,
+       "mean_dice": 0.6653904658788609,
+       "macro_precision": 0.586293560601839,
+       "macro_recall": 0.8081010368030229,
+       "cldice": 0.5301059532889459,
+       "boundary_f": 0.2598106134051647,
+       "thin_recall": 0.5822044635025826,
+       "thin_precision": 0.29008449062833835,
+       "fp_per_mpx": 13832.875064642434,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.5868719687338136,
+       "recall": 0.9299726158231295,
+       "f1": 0.7196186945890314,
+       "iou": 0.5620346779103064,
+       "miou": 0.5787614600931613,
+       "mean_dice": 0.7324647945375234,
+       "macro_precision": 0.6168109373173846,
+       "macro_recall": 0.9117393637438713,
+       "cldice": 0.5854722638898363,
+       "boundary_f": 0.4330165277632242,
+       "thin_recall": 0.7768595041322314,
+       "thin_precision": 0.3129855715871254,
+       "fp_per_mpx": 5827.955480733259,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ }
+}
