@@ -4,7 +4,7 @@
 \hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
 \setlist{itemsep=1pt,topsep=3pt}
 \title{\textbf{CrackDistill: Experiment 8}\\\large Fine-tuning SAM\,3 in box mode, and a bug that hid the result}
-\author{Shahin Alakbarov}\date{10 December 2026}
+\author{Shahin Alakbarov}\date{10 December 2026, updated 14 December 2026 (seed 1, cache check, direct vs tiled)}
 \begin{document}\maketitle
 
 \section*{Summary}
@@ -17,6 +17,11 @@ GPU memory, 44 minutes for 10 epochs from cached features.
 It is the first teacher that beats the YOLO students on full photos (0.708--0.712), though it is given the GT boxes.
 \item \textbf{A bug in SAM\,3's code path} made the first run invalid: training reported val F1 0.80 while the saved weights scored 0.36. It was
 found (E8b), fixed, covered by a test and by a check inside the notebook. The final run passes the check exactly (0.837 / 0.837).
+\item \textbf{Reproducible (update).} A second training run with seed 1 gives the same test F1 on crops (0.774) and 0.737 on photos
+(seed 0: 0.741); the difference is far inside the intervals. The feature cache passed an integrity check (4140 of 4140 files, 16 crops
+recomputed with no difference).
+\item \textbf{Direct inference is right for this model (update, E8c).} Tiling the photos lowers test F1 from 0.741 to 0.603 ($-0.138$
+$[-0.161, -0.113]$) and costs 26 times more time. Details in the E8c report.
 \item \textbf{Text (concept) mode was not fine-tuned.} Meta's trainer targets it, but at this commit the backbone cannot run with gradients and full
 training needs more memory than a T4 has. Details in \S2.
 \end{itemize}
@@ -113,6 +118,38 @@ E8b $\times$4 & located the cause (order effect, autocast cache) & diagnosis\\
 Runs 2 and 4 trained independently with the same seed and reached the same val F1 (0.837), and the smoke test now gains 0.06 F1 on 8 crops
 instead of 0.01 in run 1.
 
+\section{Update: repeat with seed 1, cache check, direct vs tiled}
+\paragraph{Seed 1.} The same notebook with only the training seed changed (shuffling, flips, box jitter); the backbone features were cached
+again from scratch. Selection and thresholds again on validation only.
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccccc}
+\toprule
+ & Best epoch & Val crops & \multicolumn{2}{c}{Test crops (1124)} & \multicolumn{3}{c}{Test photos (200)}\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-8}
+Seed & (val F1) & F1 & F1 [95\% CI] & Thin R. & F1 [95\% CI] & clDice & Thin R.\\
+\midrule
+0 & 8 (0.837) & 0.837 & 0.774 [0.761, 0.786] & 0.607 & 0.741 [0.726, 0.755] & 0.826 & 0.625\\
+1 & 8 (0.836) & 0.837 & 0.774 [0.761, 0.787] & 0.591 & 0.737 [0.723, 0.751] & 0.822 & 0.600\\
+\midrule
+Mean & & 0.837 & 0.774 & 0.599 & 0.739 & 0.824 & 0.613\\
+\bottomrule
+\end{tabular}\end{center}
+\begin{itemize}
+\item The two seeds differ by 0.000 on test crops and 0.004 on test photos. Both training curves reach val F1 0.82 after one epoch and
+0.836--0.837 by epoch 8.
+\item Thin-crack recall differs a little more (0.016 on crops, 0.025 on photos). Part of this is the threshold: val chose 0.45 for seed 0
+and 0.50 for seed 1 on crops.
+\item The evaluator again reproduced training's val F1 (0.836 in training, 0.837 in the shared protocol), so the autocast fix holds.
+\item Zero-shot SAM\,3 box, recomputed in this run, gave exactly the earlier values (0.498 crops, 0.179 photos).
+\end{itemize}
+\paragraph{Feature-cache integrity.} Before training, a new check (\texttt{sam3\_box\_finetune.py verify}) read all 4140 cached feature files
+(1896 train crops $\times$ 2 flips + 348 val crops): none missing, corrupt, non-finite or of the wrong shape. It recomputed 16 random files with
+the backbone and found no difference (largest mean relative difference 0). A SHA-256 manifest of the cache is saved with the run.
+\paragraph{Direct vs tiled (E8c).} The seed-0 model on the 200 test photos, threshold chosen on the 50 val photos for each mode:
+direct 0.741, tiled 0.603 ($-0.138$ $[-0.161, -0.113]$). The loss is largest on the tile seams ($-0.220$), where GT boxes are cut, and tiling
+does not improve thin-crack recall (0.625 direct, 0.572 tiled). Thin-crack precision is low in both modes (0.24--0.25 at the same
+threshold): the model draws thin cracks wider than the GT. Full results in the E8c report.
+
 \paragraph{A side result.} Run 1 effectively trained only LayerNorms and prompt embeddings, and still reached val F1 0.80 against 0.55 zero-shot.
 Most of the adaptation to cracks can be done with a very small number of parameters.
 
@@ -125,7 +162,7 @@ used to label full photos, it should be this one.
 every fine-tuning notebook.
 \end{enumerate}
 
-\paragraph{Limits.} One seed; trained on 100\% of the train crops only (the distillation teachers R2 / R5b used 25\% / 10\%); oracle boxes;
+\paragraph{Limits.} Two seeds; trained on 100\% of the train crops only (the distillation teachers R2 / R5b used 25\% / 10\%); oracle boxes;
 Crack500 only.
 
 \section{Next steps}
@@ -136,8 +173,10 @@ Crack500 only.
 \end{enumerate}
 
 \paragraph{Files.}\begin{itemize}
-\item Notebooks in \texttt{teacher\_notebooks/}: \texttt{E8\_sam3\_box\_finetune} and \texttt{E8b\_sam3\_box\_debug} (executed: \texttt{runned/}).
+\item Notebooks in \texttt{teacher\_notebooks/}: \texttt{E8\_sam3\_box\_finetune}, \texttt{E8\_sam3\_box\_finetune\_seed1},
+\texttt{E8b\_sam3\_box\_debug} and \texttt{E8c\_sam3\_box\_ft\_direct\_vs\_tiled} (executed: \texttt{runned/}).
 \item In \texttt{e8\_eval.zip}: decoder weights, config (hashes, versions), training history, result table,
-per-image CSVs and failure examples.
+per-image CSVs and failure examples; \texttt{e8\_eval\_seed1.zip} the same for seed 1, plus the cache check and manifest.
+\item Decoder SHA-256: seed 0 \texttt{ca0aeef4\ldots}, seed 1 \texttt{e72f0c0f\ldots}.
 \end{itemize}
 \end{document}

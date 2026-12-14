@@ -1,0 +1,128 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor,graphicx}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: Experiment 8c}\\\large Direct versus tiled inference for the fine-tuned SAM\,3 box model on
+the 200 test photos}
+\author{Shahin Alakbarov}\date{14 December 2026}
+\begin{document}\maketitle
+
+\section*{Summary}
+Experiment 8 fine-tuned SAM\,3's box mode on the train crops (test photos F1 0.741 with direct inference). This run checks
+whether tiling the photos at the crop scale changes that result. It covers the item ``compare direct and tiled inference,
+with thin cracks'' on the Experiment 8 card.
+\begin{itemize}
+\item \textbf{Direct inference is clearly better.} Test F1 is 0.741 direct and 0.603 tiled, a difference of $-0.138$ (95\% CI
+$[-0.161, -0.113]$). The validation photos show the same ($-0.114$ $[-0.141, -0.089]$).
+\item \textbf{Tiling produces false positives.} At threshold 0.5 the tiled maps have precision 0.16 and 16 times more
+false-positive pixels per megapixel than direct. The validation threshold for tiled goes to 0.95, the top of the grid, and
+precision is still only 0.52.
+\item \textbf{The loss is largest on the tile seams} ($-0.220$ there, $-0.114$ in the interior), where the GT boxes are cut.
+\item \textbf{Thin cracks do not gain from tiling.} At each mode's validation threshold, thin-crack recall is 0.625 direct and 0.572 tiled
+($-0.053$ $[-0.073, -0.030]$). Thin-crack precision is a little higher tiled (0.291 against 0.242), but only because of its strict threshold:
+at the same threshold 0.5 the two are equal (0.252 and 0.245).
+\item \textbf{Both modes draw thin cracks too wide.} Only about a quarter of the predicted pixels near a thin crack are crack (thin-crack
+precision 0.24), against 0.71 precision overall.
+\item \textbf{Direct is also 26 times faster} (3.2\,s against 83\,s per photo on a T4).
+\item \textbf{The run reproduced Experiment 8 exactly} (direct test F1 0.741, same decoder file, SHA-256 \texttt{ca0aeef4\ldots}).
+\end{itemize}
+
+\section{Setup}
+\begin{itemize}
+\item \textbf{Model:} SAM\,3 box mode (interactive predictor) with the mask decoder and prompt encoder fine-tuned in Experiment 8
+(seed 0, all 1896 train crops, training with the autocast fix). SAM\,3 pinned as in Experiment 8 (code \texttt{31cb7e6},
+checkpoint revision \texttt{3c879f3}).
+\item \textbf{Prompts:} one GT box per crack component of at least 50\,px (oracle prompts, as in Experiments 7 and 8).
+\item \textbf{Direct:} the whole photo in one pass; SAM\,3 resizes it to 1008\,px.
+\item \textbf{Tiled:} the same grid as the direct-vs-tiled report: photo scaled by 0.8, 512\,px tiles with stride 256, merged by the pixel-wise
+maximum. Each GT box is clipped to the tile; pieces shorter than 8\,px are dropped and tiles without a box are skipped.
+\item \textbf{Thresholds:} chosen on the 50 validation photos for each mode, then applied to the 200 test photos; 0.5 is reported too.
+Intervals resample whole photos (1000 bootstraps).
+\end{itemize}
+
+\section{Results on the 200 test photos}
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccccccccr}
+\toprule
+Mode & Thr. & P & R & F1 & IoU & clDice & Bound.\,F & Thin R. & Thin P. & F1 95\% CI & ms/photo\\
+\midrule
+Direct & 0.35 & 0.714 & 0.771 & \textbf{0.741} & 0.589 & 0.826 & 0.308 & 0.625 & 0.242 & 0.726--0.755 & 3206\\
+Direct & 0.50 & 0.730 & 0.745 & 0.737 & 0.584 & 0.825 & 0.316 & 0.603 & 0.245 & 0.722--0.751 & 3206\\
+Tiled & 0.95 & 0.518 & 0.723 & 0.603 & 0.432 & 0.468 & 0.199 & 0.572 & 0.291 & 0.579--0.628 & 83112\\
+Tiled & 0.50 & 0.161 & 0.883 & 0.273 & 0.158 & 0.368 & 0.175 & 0.726 & 0.252 & 0.237--0.322 & 83112\\
+\bottomrule
+\end{tabular}\end{center}
+The 0.35 and 0.95 rows use the threshold chosen on validation. Thin P.\ (thin-crack precision): the share of predicted pixels within
+4\,px of a thin GT crack (and not nearer a thick one) that are crack. False-positive pixels per megapixel: direct 7\,423, tiled 16\,184 (at 0.5:
+6\,629 and 110\,080).
+
+\paragraph{Paired differences, tiled minus direct} (same photos, each at its own validation threshold, 95\% CI over photos):
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+Split & All & Seam & Interior & Photo edge\\
+\midrule
+Test (200) & $-0.138$ $[-0.161, -0.113]$ & $-0.220$ $[-0.248, -0.192]$ & $-0.114$ $[-0.138, -0.090]$ & $-0.088$ $[-0.123, -0.052]$\\
+Validation (50) & $-0.114$ $[-0.141, -0.089]$ & $-0.191$ $[-0.226, -0.156]$ & $-0.093$ $[-0.120, -0.069]$ & $-0.084$ $[-0.135, -0.040]$\\
+\bottomrule
+\end{tabular}\end{center}
+False-positive pixels on the test photos grow from 6.8\,M to 14.9\,M in total, and from 1.2\,M to 4.7\,M in the seam band.
+
+\paragraph{Every metric, tiled minus direct} (test photos, same thresholds, 95\% CI over photos):
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccccc}
+\toprule
+ & F1 & IoU & P & R & clDice & Bound.\,F & Thin R. & Thin P.\\
+\midrule
+Diff. & $-0.138$ & $-0.157$ & $-0.196$ & $-0.047$ & $-0.358$ & $-0.109$ & $-0.053$ & $+0.049$\\
+95\% CI & \tiny$[-.161, -.113]$ & \tiny$[-.182, -.130]$ & \tiny$[-.232, -.160]$ & \tiny$[-.060, -.032]$ & \tiny$[-.401, -.314]$ & \tiny$[-.133, -.084]$ & \tiny$[-.073, -.030]$ & \tiny$[+.030, +.065]$\\
+\bottomrule
+\end{tabular}\end{center}
+The largest loss is in clDice ($-0.358$): the tiled maps break the crack's centre line and add blobs off it.
+
+\begin{center}
+\includegraphics[width=\textwidth]{fig/e8c_example.jpg}\\[2pt]
+\footnotesize Test photo 20160329\_104120: image, GT, direct, tiled. White: hit; red: false positive; blue: missed. The tiled map fills the
+clipped boxes around the lower crack with false positives.
+\end{center}
+
+\paragraph{By camera} (test F1, direct $\rightarrow$ tiled): 148 photos from the cameras the crops come from 0.736 $\rightarrow$ 0.668;
+52 photos from other cameras 0.751 $\rightarrow$ 0.494.
+
+\section{Comparison with the other models on the same 200 test photos}
+\begin{center}\small
+\begin{tabular}{llcc}
+\toprule
+Model & Prompt & Best mode & Test F1\\
+\midrule
+SAM\,3 box, fine-tuned (E8, this run) & GT boxes & direct & \textbf{0.741}\\
+YOLO R2 (25\% masks + SAM\,2 masks) & none & tiled & 0.711\\
+YOLO R0 (100\% masks) & none & tiled & 0.708\\
+SAM\,3 text ``crack'' (E10) & none & direct & 0.695\\
+SAM\,2.1 Large, fine-tuned 100\% (E7) & GT boxes & direct & 0.575\\
+SAM\,3 box, zero-shot (DT3) & GT boxes & direct & 0.179\\
+\bottomrule
+\end{tabular}\end{center}
+The box models get the GT boxes, so their numbers are an upper bound and not comparable to autonomous models as equals.
+
+\section{What I take from this}
+\begin{enumerate}
+\item \textbf{For the fine-tuned SAM\,3 box model, use direct inference on photos.} It is more accurate, better calibrated (threshold 0.35
+instead of the grid top) and 26 times faster.
+\item \textbf{The cause is the clipped boxes, as for the other box models.} The direct-vs-tiled report found the same pattern for SAM\,2.1 and
+zero-shot SAM\,3 with boxes. A box cut at a tile border marks a region without the crack's real extent, and the model fills it. The effect is
+strongest on the seams. It is larger here than for SAM\,2.1 ft100 ($-0.022$), so the fine-tuned SAM\,3 decoder depends more on the box
+being whole.
+\item \textbf{Other cameras are hit hardest by tiling} (0.751 $\rightarrow$ 0.494), but direct inference is as good on them as on the
+crop-source cameras (0.751 against 0.736). Fine-tuning on crops did not create a camera gap for direct inference, unlike SAM\,2.1 ft100
+(0.42 against 0.67).
+\item \textbf{Direct full-photo inference with the fine-tuned SAM\,3 box model is the strongest teacher setting so far}, above the
+autonomous YOLO students and SAM\,3 text. It needs GT boxes, so it is a teacher for labelled data, not a deployable model.
+\end{enumerate}
+
+\paragraph{Limits.} One trained model (seed 0); the seed-1 repeat of Experiment 8 gives the same direct result (0.737). One tiling grid, fixed in advance. The tiled threshold sits at the
+top of the grid (0.95), so a slightly better tiled operating point may exist above it; it would not close a gap of 0.14. Thin-crack precision
+was added afterwards by re-scoring the saved maps locally with the current evaluator; the re-scoring reproduced all 120 values of the Kaggle run exactly
+(results in \texttt{results/e8c/}).
+\end{document}

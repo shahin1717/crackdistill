@@ -1,0 +1,104 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: Segmentation Metrics}\\\large Remaining evaluator checks, and an overlap in the Crack500 split}
+\author{Shahin Alakbarov}\date{14 December 2026}
+\begin{document}\maketitle
+
+\section*{Summary}
+\begin{itemize}
+\item All six remaining checks of the card are implemented in the shared evaluator
+(\texttt{crack\_eval.py}) and covered by unit tests: 127 tests pass, 6 of them new.
+\item New: paired 95\% intervals for every pixel and structural metric, a thin-crack precision, a dataset integrity check, checkpoint
+checks at load time, and a hash manifest
+of all results and environments.
+\item \textbf{Finding:} the official Crack500 split overlaps itself. Five test photos also appear, rotated by 90 degrees, in the train
+(4) or val (1) crops: 31 of 1124 test crops (2.8\%) and 5 of 200 test photos. This affects every result on the standard split.
+\end{itemize}
+
+\section{The six checks}
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{4.1cm}p{11.6cm}}
+\toprule
+Card item & What is checked\\
+\midrule
+Model, checkpoint and inference compatibility &
+Fine-tuned SAM\,3 box weights must record training with fresh autocast casts, so the invalid E8 run-1 weights are refused. YOLO students
+must be one-class (crack) segmentation models; all 13 student checkpoints pass. Every split of a model must use the same checkpoint
+hashes and inference settings as the validation split its threshold comes from.\\
+\addlinespace
+Dataset hashes and identical held-out subsets &
+New \texttt{dataset} command: split sizes, image / mask pairs of equal size, binary masks, duplicate files, parent photos shared
+between splits, val / test crops coming from val / test photos, nested labelled subsets. SHA-256 of every image and mask saved to
+\texttt{dataset\_manifest.json}.\\
+\addlinespace
+Prediction files: reject stale or incomplete artifacts &
+Scoring stops on missing or extra maps, a map of the wrong size or type, an image or mask changed after prediction (content hashes),
+a different image order, or settings that differ from validation.\\
+\addlinespace
+Paired statistics for structural metrics; edge cases &
+New \texttt{compare} command: two models on the same test images, each at its own val threshold, with paired 95\% intervals from a
+parent-photo bootstrap for F1, IoU, precision, recall, clDice, boundary F, thin recall and thin precision. A metric with a zero
+denominator (no thin crack, empty prediction) is NaN; undefined resamples are left out and counted.\\
+\addlinespace
+Full evaluator tests and test evidence &
+127 tests pass; JUnit and text output saved in \texttt{results/integrity/}. New tests cover thin precision, the paired metrics
+(they equal the single-model values and vanish for identical models), \texttt{compare}, \texttt{dataset} and the checkpoint checks.\\
+\addlinespace
+Archives, summaries and environments &
+New \texttt{scripts/archive\_manifest.py}: SHA-256 of 61 result files, reports and executed notebooks, the SAM\,3 commit and checkpoint
+revision, 149 package versions and the git commit; \texttt{--check} reports any later change.\\
+\bottomrule
+\end{tabular}\end{center}
+Thresholds are still chosen on validation only, and YOLO instance mAP is kept separate from the pixel metrics.
+
+\paragraph{Thin-crack precision.} Thin recall already measured the share of thin GT pixels that are found (local width $\le 4$\,px).
+The new precision is its counterpart: among the predicted pixels in the zone within 4\,px of a thin crack (and not nearer a thick
+crack), the share that are crack. Predictions far from any crack lower the overall precision, not this one.
+
+\section{Dataset check on our Crack500 copy}
+\begin{center}\footnotesize
+\begin{tabular}{lrrl}
+\toprule
+Split & Images & Parent photos & Notes\\
+\midrule
+Train crops & 1896 & 250 & subsets: 10\% = 201 crops (25 photos), 25\% = 478 (62), nested\\
+Val crops & 348 & 50 & all parents are val photos\\
+Test crops & 1124 & 148 & all parents are test photos\\
+Val / test photos & 50 / 200 & -- & \\
+\bottomrule
+\end{tabular}\end{center}
+No problem was found: sizes as expected, every image has a binary mask of its size, no duplicate file. The ordered image lists equal the
+ones recorded by the Kaggle runs.
+
+\section{Finding: the official split overlaps}
+Six parent photos have crops in two splits (5 train--test, 1 val--test). For five of them the train or val crops were cut from the photo
+\emph{after} its EXIF rotation, while the test crops were cut from the stored, unrotated image. So the same pixels appear in two splits,
+rotated by 90 degrees. Compared with the rotated photo, the train / val crops differ only by JPEG noise (mean absolute difference 4--5 of
+255). Read unrotated, as the evaluator reads them, they do not line up (50--65), which is why the overlap was not visible before.
+\begin{center}\footnotesize
+\begin{tabular}{llcc}
+\toprule
+Test photo & Also in & Test crops & Share of their area seen there\\
+\midrule
+20160328\_154452 & train (rotated) & 6 & 100\%\\
+20160329\_103609 & train (rotated) & 7 & 100\%\\
+20160329\_103800 & train (rotated) & 6 & 100\%\\
+20160329\_111111 & train (rotated) & 7 & 100\%\\
+20160329\_103807 & val (rotated) & 5 & 100\%\\
+20160328\_154454 & train (name only) & 6 & content does not match\\
+\bottomrule
+\end{tabular}\end{center}
+In total, 26 test crops lie entirely inside rotated training images, 5 inside rotated validation images (which select thresholds and
+epochs). This is a property of the public split, so published Crack500 numbers carry it too. Next, I will re-score all models without
+these 31 crops and 5 photos to measure the effect. I expect it to be small (2.8\% of the test crops), but I have not measured it yet.
+The list is saved in \texttt{results/integrity/crack500\_split\_overlap.json}.
+
+\section{Next steps}
+\begin{enumerate}
+\item Re-score all saved maps with thin precision and without the overlapping images (needs the evaluation zips from Kaggle).
+\item Report the paired structural metrics for the main comparisons (E8, E9, E11).
+\end{enumerate}
+\end{document}
