@@ -1,0 +1,14 @@
+{
+ "crops": 1896,
+ "precision": 0.7135250171242569,
+ "recall": 0.6464284289040675,
+ "f1": 0.678321536888513,
+ "iou": 0.5132273512966329,
+ "mean_dice": 0.5936089691052268,
+ "cldice": 0.7265564782167985,
+ "thin_recall": 0.6410444836370762,
+ "thin_precision": 0.2687299761767847,
+ "empty_label_crops": 192,
+ "empty_label_crops_with_gt": 192,
+ "gt_pixels_in_empty_label_crops": 0.08342672349365546
+}

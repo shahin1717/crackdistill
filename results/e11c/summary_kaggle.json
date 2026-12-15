@@ -1,0 +1,4832 @@
+{
+ "e11c_mosaic_drop_s0": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valcrop": 0.35,
+   "valdata": 0.6
+  },
+  "frozen": {},
+  "splits": {
+   "testcrop": {
+    "meta": {
+     "name": "e11c_mosaic_drop_s0",
+     "model": "yolo",
+     "split": "testcrop",
+     "prompt": "none",
+     "weights": "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s0/weights/best.pt",
+     "checkpoints": {
+      "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s0/weights/best.pt": "fcd7a540dcdf26333918e0199970668dc331f4856dc2936bc3541ae666cd5040"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 17.94956608599191,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 1124,
+     "sha256": "7f44051af7b94cc45caa560c20bc367922c93551c6a61778e9f8611ea5cf299f",
+     "parents_sha256": "50b830301990ce882fd528af6663b952b7369ee5af1c7a74ca82a049ba8076a2",
+     "files_sha256": "8ac99caa3d0a8d932c94645fa37d3edeca45f324dd5727a7b1303bddee3f960d"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.35,
+     "images": 1124,
+     "precision": 0.5737584718435643,
+     "recall": 0.8671460171489734,
+     "f1": 0.6905834182146195,
+     "iou": 0.52739779518678,
+     "miou": 0.48794448269532353,
+     "mean_dice": 0.6311172202505272,
+     "macro_precision": 0.5528122507544696,
+     "macro_recall": 0.8522203909429221,
+     "cldice": 0.813646555950244,
+     "boundary_f": 0.1659726939576601,
+     "thin_recall": 0.6936888340910842,
+     "thin_precision": 0.21217835184150094,
+     "fp_per_mpx": 36013.03396228747,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6723331540189035,
+       0.707717350323085
+      ],
+      "iou": [
+       0.5064020085473127,
+       0.5476490383694941
+      ],
+      "precision": [
+       0.5500912067993542,
+       0.5954678473130781
+      ],
+      "recall": [
+       0.8490266223999247,
+       0.8838776786027883
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 1124,
+     "precision": 0.581479609806296,
+     "recall": 0.8224453505637213,
+     "f1": 0.6812831383904616,
+     "iou": 0.5166257884645022,
+     "miou": 0.4545517171554145,
+     "mean_dice": 0.5867897767255223,
+     "macro_precision": 0.5597759873863084,
+     "macro_recall": 0.7801920507938434,
+     "cldice": 0.7947475761307187,
+     "boundary_f": 0.1623662403889847,
+     "thin_recall": 0.6198438996466276,
+     "thin_precision": 0.21137790191308525,
+     "fp_per_mpx": 33092.53286872282,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6627328726478219,
+       0.6988423335275615
+      ],
+      "iou": [
+       0.49558750030118387,
+       0.5370927394130722
+      ],
+      "precision": [
+       0.5577385755835266,
+       0.6034923727733891
+      ],
+      "recall": [
+       0.7994490151683725,
+       0.8437660815212472
+      ]
+     }
+    }
+   },
+   "testdata": {
+    "meta": {
+     "name": "e11c_mosaic_drop_s0",
+     "model": "yolo",
+     "split": "testdata",
+     "prompt": "none",
+     "weights": "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s0/weights/best.pt",
+     "checkpoints": {
+      "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s0/weights/best.pt": "fcd7a540dcdf26333918e0199970668dc331f4856dc2936bc3541ae666cd5040"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 299.21295523643494,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.5758157042139114,
+     "recall": 0.8667090435404468,
+     "f1": 0.6919322237371995,
+     "iou": 0.5289727614222531,
+     "miou": 0.5094997040474557,
+     "mean_dice": 0.6644247810469406,
+     "macro_precision": 0.5595160273290527,
+     "macro_recall": 0.8685550097418414,
+     "cldice": 0.8254602999785944,
+     "boundary_f": 0.17263577263418017,
+     "thin_recall": 0.7086674303169148,
+     "thin_precision": 0.21031475048084808,
+     "fp_per_mpx": 15323.238480473836,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.675755083585128,
+       0.7070262065249028
+      ],
+      "iou": [
+       0.5102946433620008,
+       0.5468217610314375
+      ],
+      "precision": [
+       0.5546031301080142,
+       0.5965871388379688
+      ],
+      "recall": [
+       0.8491403439524093,
+       0.8833629513045522
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.5411585532086498,
+       "recall": 0.8856589455765508,
+       "f1": 0.6718195060441402,
+       "iou": 0.5058194342571539,
+       "miou": 0.4890773676150805,
+       "mean_dice": 0.6462390318850905,
+       "macro_precision": 0.5279101828571748,
+       "macro_recall": 0.8803759444831416,
+       "cldice": 0.8056493801882382,
+       "boundary_f": 0.14874423945861,
+       "thin_recall": 0.7244963150569284,
+       "thin_precision": 0.2124673378098517,
+       "fp_per_mpx": 19974.576016446135,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.6629641605111748,
+       "recall": 0.8302463500806733,
+       "f1": 0.7372350657785484,
+       "iou": 0.5838260517054072,
+       "miou": 0.5676248154319086,
+       "mean_dice": 0.7161842209691293,
+       "macro_precision": 0.6488633184322458,
+       "macro_recall": 0.8349108108627564,
+       "cldice": 0.8688836335731902,
+       "boundary_f": 0.22751249203133322,
+       "thin_recall": 0.5917593528816987,
+       "thin_precision": 0.19266432568857675,
+       "fp_per_mpx": 8526.291706628064,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.6,
+     "images": 200,
+     "precision": 0.5901910556436115,
+     "recall": 0.8234119939883422,
+     "f1": 0.6875627413057976,
+     "iou": 0.5238823698055342,
+     "miou": 0.5016095780913572,
+     "mean_dice": 0.6561532330816859,
+     "macro_precision": 0.5729147672485613,
+     "macro_recall": 0.821266235484636,
+     "cldice": 0.8104744703690364,
+     "boundary_f": 0.1754652845965398,
+     "thin_recall": 0.6442897047888909,
+     "thin_precision": 0.2101383968512504,
+     "fp_per_mpx": 13721.83364725768,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6708083675169015,
+       0.7030891941633415
+      ],
+      "iou": [
+       0.5046739320200261,
+       0.5421260976486543
+      ],
+      "precision": [
+       0.5686551045711846,
+       0.611334319346003
+      ],
+      "recall": [
+       0.8029970044815271,
+       0.8445920307412672
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.5537987454502594,
+       "recall": 0.8390247354508019,
+       "f1": 0.6672070829733465,
+       "iou": 0.5006082148619369,
+       "miou": 0.4814765773474995,
+       "mean_dice": 0.6390327337369034,
+       "macro_precision": 0.5416845823519046,
+       "macro_recall": 0.8295624694319553,
+       "cldice": 0.7901423327991683,
+       "boundary_f": 0.15129858677345162,
+       "thin_recall": 0.6584753690647318,
+       "thin_precision": 0.2119538473967552,
+       "fp_per_mpx": 17981.525226398273,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.681294067991616,
+       "recall": 0.7933705402157712,
+       "f1": 0.7330733236018555,
+       "iou": 0.5786233230844686,
+       "miou": 0.5589111955931064,
+       "mean_dice": 0.7048808081399133,
+       "macro_precision": 0.6629311825389242,
+       "macro_recall": 0.7976538773268812,
+       "cldice": 0.8550728219952365,
+       "boundary_f": 0.23066738383499624,
+       "thin_recall": 0.5395180316818335,
+       "thin_precision": 0.19507662309965573,
+       "fp_per_mpx": 7497.194667071209,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valcrop": {
+    "meta": {
+     "name": "e11c_mosaic_drop_s0",
+     "model": "yolo",
+     "split": "valcrop",
+     "prompt": "none",
+     "weights": "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s0/weights/best.pt",
+     "checkpoints": {
+      "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s0/weights/best.pt": "fcd7a540dcdf26333918e0199970668dc331f4856dc2936bc3541ae666cd5040"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 23.316090134368547,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 348,
+     "sha256": "f4f156c5ce72fc76d745e1cb0acf4d2c4e7f203a7b1865146f6da9811243931b",
+     "parents_sha256": "3ca979687d8948129205a4bad3978c2f06f6a8c54f850cc5e7d611b3f1204b14",
+     "files_sha256": "0ccbb890ccf8c011d1e8c13cf9289cbfc1ee076185fa95eb0ed56e030f076f73"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.35,
+     "images": 348,
+     "precision": 0.6305238397990579,
+     "recall": 0.9081303789838909,
+     "f1": 0.7442839939021678,
+     "iou": 0.5927168167705756,
+     "miou": 0.5228550539918736,
+     "mean_dice": 0.656239510141236,
+     "macro_precision": 0.5897304998501725,
+     "macro_recall": 0.8686304117418661,
+     "cldice": 0.859098807625815,
+     "boundary_f": 0.16294826082500138,
+     "thin_recall": 0.7177098331498264,
+     "thin_precision": 0.19948680524494455,
+     "fp_per_mpx": 30048.99469256029,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7119218197529587,
+       0.7689528240511599
+      ],
+      "iou": [
+       0.5527007839567276,
+       0.6246331086848256
+      ],
+      "precision": [
+       0.5840764385911882,
+       0.6656392247206965
+      ],
+      "recall": [
+       0.8747834097130218,
+       0.9348858473450473
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 348,
+     "precision": 0.6398054293168198,
+     "recall": 0.8792192731734325,
+     "f1": 0.7406453148709872,
+     "iou": 0.588114947771932,
+     "miou": 0.494868683119954,
+     "mean_dice": 0.6189004585414769,
+     "macro_precision": 0.6001374428976987,
+     "macro_recall": 0.809504149292177,
+     "cldice": 0.8495201433694011,
+     "boundary_f": 0.15888789475883083,
+     "thin_recall": 0.6780723299737443,
+     "thin_precision": 0.19907994529404452,
+     "fp_per_mpx": 27950.094065574118,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7055025135427918,
+       0.7676680998388749
+      ],
+      "iou": [
+       0.5450010711285265,
+       0.6229394048458682
+      ],
+      "precision": [
+       0.5934700955970881,
+       0.6730337156806571
+      ],
+      "recall": [
+       0.8327049336579472,
+       0.9155911744617231
+      ]
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "e11c_mosaic_drop_s0",
+     "model": "yolo",
+     "split": "valdata",
+     "prompt": "none",
+     "weights": "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s0/weights/best.pt",
+     "checkpoints": {
+      "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s0/weights/best.pt": "fcd7a540dcdf26333918e0199970668dc331f4856dc2936bc3541ae666cd5040"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 278.75882148742676,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.5978569385496197,
+     "recall": 0.9137278566195002,
+     "f1": 0.7227891425898092,
+     "iou": 0.5659121502109791,
+     "miou": 0.5185806260293682,
+     "mean_dice": 0.6662706022610189,
+     "macro_precision": 0.5550509595295247,
+     "macro_recall": 0.8986099930907107,
+     "cldice": 0.856210200603949,
+     "boundary_f": 0.1409890398832188,
+     "thin_recall": 0.7681664156626506,
+     "thin_precision": 0.1985789717010974,
+     "fp_per_mpx": 15073.679473114684,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.6877723152883538,
+       0.750285108493363
+      ],
+      "iou": [
+       0.524125756973224,
+       0.600365022144669
+      ],
+      "precision": [
+       0.5530270418143187,
+       0.6330836324102057
+      ],
+      "recall": [
+       0.8714381746414238,
+       0.9465431364685151
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.6017621708352247,
+       "recall": 0.9114058437062453,
+       "f1": 0.7249023951735781,
+       "iou": 0.5685073773409358,
+       "miou": 0.5215705817494539,
+       "mean_dice": 0.6694229765302574,
+       "macro_precision": 0.56023976635307,
+       "macro_recall": 0.8928669640941986,
+       "cldice": 0.8577028370194968,
+       "boundary_f": 0.14083866015089538,
+       "thin_recall": 0.7616216743007505,
+       "thin_precision": 0.19848123126936557,
+       "fp_per_mpx": 15611.505891696217,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.4983684032856982,
+       "recall": 0.9914265887672643,
+       "f1": 0.6633069498214058,
+       "iou": 0.49622981860553705,
+       "miou": 0.4717379864146909,
+       "mean_dice": 0.6168834053762814,
+       "macro_precision": 0.47375965262731196,
+       "macro_recall": 0.9885841140360642,
+       "cldice": 0.8230885381865212,
+       "boundary_f": 0.143986687232502,
+       "thin_recall": 0.953168044077135,
+       "thin_precision": 0.2008125362739408,
+       "fp_per_mpx": 8883.819253137435,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.6,
+     "images": 50,
+     "precision": 0.6130413429529412,
+     "recall": 0.8848624325976889,
+     "f1": 0.7242885195464389,
+     "iou": 0.5677526075793631,
+     "miou": 0.5034644121963886,
+     "mean_dice": 0.6450925460870666,
+     "macro_precision": 0.5750680866678547,
+     "macro_recall": 0.8328169406183398,
+     "cldice": 0.844110838567098,
+     "boundary_f": 0.14505996300924157,
+     "thin_recall": 0.6711219879518072,
+     "thin_precision": 0.19820420871208963,
+     "fp_per_mpx": 13698.394376541246,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.6870587680257122,
+       0.7536041382777213
+      ],
+      "iou": [
+       0.5232974266540433,
+       0.6046266375595309
+      ],
+      "precision": [
+       0.5664641808426903,
+       0.6487028350314802
+      ],
+      "recall": [
+       0.8340550315155879,
+       0.9237317792930806
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.6162251271974264,
+       "recall": 0.8835524539209016,
+       "f1": 0.7260639579597089,
+       "iou": 0.5699375274734126,
+       "miou": 0.506935821880199,
+       "mean_dice": 0.6491302318754129,
+       "macro_precision": 0.5827437604153546,
+       "macro_recall": 0.8342326427636986,
+       "cldice": 0.8456150061287947,
+       "boundary_f": 0.14485850923845553,
+       "thin_recall": 0.6735210993080596,
+       "thin_precision": 0.19879760671959498,
+       "fp_per_mpx": 14242.454150044327,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.5264509197653319,
+       "recall": 0.9286966773367955,
+       "f1": 0.6719774969090644,
+       "iou": 0.5059985770911678,
+       "miou": 0.4490789938166915,
+       "mean_dice": 0.5818354687363074,
+       "macro_precision": 0.45993298045535586,
+       "macro_recall": 0.8106376070077156,
+       "cldice": 0.8108874640177788,
+       "boundary_f": 0.1494202971615039,
+       "thin_recall": 0.6033057851239669,
+       "thin_precision": 0.18114143920595532,
+       "fp_per_mpx": 7436.79428969833,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ },
+ "e11c_mosaic_drop_s1": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valcrop": 0.2,
+   "valdata": 0.55
+  },
+  "frozen": {},
+  "splits": {
+   "testcrop": {
+    "meta": {
+     "name": "e11c_mosaic_drop_s1",
+     "model": "yolo",
+     "split": "testcrop",
+     "prompt": "none",
+     "weights": "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s1/weights/best.pt",
+     "checkpoints": {
+      "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s1/weights/best.pt": "bd9c9d79878c879c6d3db83dcc60a13658d1116a9b76cd902ee799e7e9d5ed90"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 17.794974758107468,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 1124,
+     "sha256": "7f44051af7b94cc45caa560c20bc367922c93551c6a61778e9f8611ea5cf299f",
+     "parents_sha256": "50b830301990ce882fd528af6663b952b7369ee5af1c7a74ca82a049ba8076a2",
+     "files_sha256": "8ac99caa3d0a8d932c94645fa37d3edeca45f324dd5727a7b1303bddee3f960d"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.2,
+     "images": 1124,
+     "precision": 0.5700199291102218,
+     "recall": 0.88009788795864,
+     "f1": 0.6919070020369482,
+     "iou": 0.5289432808786365,
+     "miou": 0.49833124566518855,
+     "mean_dice": 0.644602575654612,
+     "macro_precision": 0.5509319337604277,
+     "macro_recall": 0.8704445889648968,
+     "cldice": 0.8105412109852033,
+     "boundary_f": 0.1732338487431737,
+     "thin_recall": 0.6801043604619161,
+     "thin_precision": 0.21139001423409615,
+     "fp_per_mpx": 37113.3445778964,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6742374194536271,
+       0.7094871386155989
+      ],
+      "iou": [
+       0.5085657337728339,
+       0.5497714607727959
+      ],
+      "precision": [
+       0.5471520237727726,
+       0.5919665559689983
+      ],
+      "recall": [
+       0.8624346546831145,
+       0.895808891965346
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 1124,
+     "precision": 0.5896578915067127,
+     "recall": 0.8010216359769262,
+     "f1": 0.6792776043465107,
+     "iou": 0.5143227725841707,
+     "miou": 0.4447430807640565,
+     "mean_dice": 0.572616645556098,
+     "macro_precision": 0.5669258181729616,
+     "macro_recall": 0.7521940833751806,
+     "cldice": 0.7798903814109166,
+     "boundary_f": 0.16511909696380112,
+     "thin_recall": 0.5292440471603607,
+     "thin_precision": 0.208771023228143,
+     "fp_per_mpx": 31162.410568653617,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.659837534098574,
+       0.696983258745911
+      ],
+      "iou": [
+       0.4923563757245162,
+       0.5348996960607688
+      ],
+      "precision": [
+       0.5675671650194337,
+       0.610902876106058
+      ],
+      "recall": [
+       0.7755860705821003,
+       0.8264072107474298
+      ]
+     }
+    }
+   },
+   "testdata": {
+    "meta": {
+     "name": "e11c_mosaic_drop_s1",
+     "model": "yolo",
+     "split": "testdata",
+     "prompt": "none",
+     "weights": "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s1/weights/best.pt",
+     "checkpoints": {
+      "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s1/weights/best.pt": "bd9c9d79878c879c6d3db83dcc60a13658d1116a9b76cd902ee799e7e9d5ed90"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 299.15433168411255,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.5724222391882857,
+     "recall": 0.8685602318839318,
+     "f1": 0.6900614029467672,
+     "iou": 0.5267891216421076,
+     "miou": 0.5117547500718396,
+     "mean_dice": 0.6680211564256153,
+     "macro_precision": 0.556528845718075,
+     "macro_recall": 0.8805250529858019,
+     "cldice": 0.8227356617692726,
+     "boundary_f": 0.17303408965384648,
+     "thin_recall": 0.65383533289122,
+     "thin_precision": 0.20835454629869776,
+     "fp_per_mpx": 15570.57687037449,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6738925519980045,
+       0.7051064947689247
+      ],
+      "iou": [
+       0.5081734162263429,
+       0.5445285592560284
+      ],
+      "precision": [
+       0.5512456800732666,
+       0.5930959040112317
+      ],
+      "recall": [
+       0.8511851264750475,
+       0.8863997230418078
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.5406489120229276,
+       "recall": 0.8889980374618023,
+       "f1": 0.6723839363522175,
+       "iou": 0.5064596269683292,
+       "miou": 0.49496333372315104,
+       "mean_dice": 0.6533879537184669,
+       "macro_precision": 0.5274077506282624,
+       "macro_recall": 0.8976931035812707,
+       "cldice": 0.8053359198816579,
+       "boundary_f": 0.1523366665744726,
+       "thin_recall": 0.6645789125424967,
+       "thin_precision": 0.21055428044747257,
+       "fp_per_mpx": 20091.074350717907,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.6513907873539108,
+       "recall": 0.8292345700226448,
+       "f1": 0.7296319177259082,
+       "iou": 0.5743468589196532,
+       "miou": 0.5595457042950304,
+       "mean_dice": 0.7096695025921148,
+       "macro_precision": 0.6394119625121572,
+       "macro_recall": 0.831662139752544,
+       "cldice": 0.8609089211278418,
+       "boundary_f": 0.22044063842060818,
+       "thin_recall": 0.5744860128075497,
+       "thin_precision": 0.19128043990573448,
+       "fp_per_mpx": 8964.825185493733,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.55,
+     "images": 200,
+     "precision": 0.5796995578547965,
+     "recall": 0.851433871808914,
+     "f1": 0.6897691421354136,
+     "iou": 0.5264485552260607,
+     "miou": 0.5097972411279831,
+     "mean_dice": 0.665625982940609,
+     "macro_precision": 0.561894492387663,
+     "macro_recall": 0.8613882770175404,
+     "cldice": 0.8168667347993104,
+     "boundary_f": 0.17503733678887337,
+     "thin_recall": 0.6177930507827415,
+     "thin_precision": 0.20819097604334208,
+     "fp_per_mpx": 14815.419492072844,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6741640350010334,
+       0.7049662023414697
+      ],
+      "iou": [
+       0.508482235471556,
+       0.5443612387756135
+      ],
+      "precision": [
+       0.5587326694523895,
+       0.6001368137244928
+      ],
+      "recall": [
+       0.8332422966413052,
+       0.8706087813434997
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.5479968136471277,
+       "recall": 0.8710325544576615,
+       "f1": 0.6727458573506683,
+       "iou": 0.5068704144390919,
+       "miou": 0.4937907171726643,
+       "mean_dice": 0.6517110659562514,
+       "macro_precision": 0.5326382490798371,
+       "macro_recall": 0.8778593484685436,
+       "cldice": 0.7999893679475119,
+       "boundary_f": 0.15435840750475302,
+       "thin_recall": 0.6283911743902161,
+       "thin_precision": 0.21021035919825362,
+       "fp_per_mpx": 19110.444673188813,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.6581188304931874,
+       "recall": 0.8137228189351237,
+       "f1": 0.7276955508783313,
+       "iou": 0.5719508026405893,
+       "miou": 0.5553542708469673,
+       "mean_dice": 0.7052299774345504,
+       "macro_precision": 0.645162261802244,
+       "macro_recall": 0.8145090736569925,
+       "cldice": 0.8538172051425966,
+       "boundary_f": 0.22229292360064712,
+       "thin_recall": 0.5395180316818335,
+       "thin_precision": 0.19229960657116257,
+       "fp_per_mpx": 8539.147920164629,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valcrop": {
+    "meta": {
+     "name": "e11c_mosaic_drop_s1",
+     "model": "yolo",
+     "split": "valcrop",
+     "prompt": "none",
+     "weights": "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s1/weights/best.pt",
+     "checkpoints": {
+      "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s1/weights/best.pt": "bd9c9d79878c879c6d3db83dcc60a13658d1116a9b76cd902ee799e7e9d5ed90"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 22.410437978547193,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 348,
+     "sha256": "f4f156c5ce72fc76d745e1cb0acf4d2c4e7f203a7b1865146f6da9811243931b",
+     "parents_sha256": "3ca979687d8948129205a4bad3978c2f06f6a8c54f850cc5e7d611b3f1204b14",
+     "files_sha256": "0ccbb890ccf8c011d1e8c13cf9289cbfc1ee076185fa95eb0ed56e030f076f73"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.2,
+     "images": 348,
+     "precision": 0.6208385658269049,
+     "recall": 0.9148465327183515,
+     "f1": 0.7396985356732494,
+     "iou": 0.5869219044892519,
+     "miou": 0.5313762814538272,
+     "mean_dice": 0.6689065586462654,
+     "macro_precision": 0.588763465302159,
+     "macro_recall": 0.8858766888521847,
+     "cldice": 0.8537113242314819,
+     "boundary_f": 0.172499698728233,
+     "thin_recall": 0.7164394003557212,
+     "thin_precision": 0.1986380180814841,
+     "fp_per_mpx": 31549.35971875629,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7061993381806958,
+       0.7646112830140335
+      ],
+      "iou": [
+       0.5458331868916818,
+       0.6189236434446471
+      ],
+      "precision": [
+       0.5747947133075317,
+       0.6561299013259191
+      ],
+      "recall": [
+       0.8862828923147701,
+       0.9404511625264759
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 348,
+     "precision": 0.6393243126481923,
+     "recall": 0.8575825536273286,
+     "f1": 0.732541735213015,
+     "iou": 0.5779612280457451,
+     "miou": 0.4816893483322564,
+     "mean_dice": 0.6014122282112871,
+     "macro_precision": 0.604710724144838,
+     "macro_recall": 0.7767805761912251,
+     "cldice": 0.8306662095283419,
+     "boundary_f": 0.16383009975592117,
+     "thin_recall": 0.5806724824256797,
+     "thin_precision": 0.19485576239874947,
+     "fp_per_mpx": 27319.227713204516,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.6959496738279203,
+       0.7612815470115493
+      ],
+      "iou": [
+       0.5336831420677427,
+       0.6145718950120381
+      ],
+      "precision": [
+       0.5962030065583976,
+       0.6725713874195597
+      ],
+      "recall": [
+       0.8068135419536219,
+       0.8997288631172305
+      ]
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "e11c_mosaic_drop_s1",
+     "model": "yolo",
+     "split": "valdata",
+     "prompt": "none",
+     "weights": "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s1/weights/best.pt",
+     "checkpoints": {
+      "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s1/weights/best.pt": "bd9c9d79878c879c6d3db83dcc60a13658d1116a9b76cd902ee799e7e9d5ed90"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 270.96896171569824,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.5957261443710478,
+     "recall": 0.9152636246637462,
+     "f1": 0.7217076930339531,
+     "iou": 0.5645873710582555,
+     "miou": 0.5125814004984196,
+     "mean_dice": 0.6578710251733743,
+     "macro_precision": 0.5550542214318026,
+     "macro_recall": 0.8875716114461312,
+     "cldice": 0.851345269069053,
+     "boundary_f": 0.1467122579721236,
+     "thin_recall": 0.7252447289156626,
+     "thin_precision": 0.19746790025372254,
+     "fp_per_mpx": 15233.310826379882,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.6876667822636683,
+       0.7477807103222996
+      ],
+      "iou": [
+       0.5240031822919645,
+       0.5971643437962428
+      ],
+      "precision": [
+       0.5530487349817537,
+       0.6306300685428974
+      ],
+      "recall": [
+       0.8792696260199555,
+       0.9448455832579842
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.5994038867648257,
+       "recall": 0.913384206147507,
+       "f1": 0.7238106193980307,
+       "iou": 0.5671655244902715,
+       "miou": 0.515778795344581,
+       "mean_dice": 0.6610984683119174,
+       "macro_precision": 0.560851127370196,
+       "macro_recall": 0.8837511555797369,
+       "cldice": 0.8526626160927944,
+       "boundary_f": 0.14679214732248722,
+       "thin_recall": 0.7174739304161388,
+       "thin_precision": 0.19734620024125452,
+       "fp_per_mpx": 15799.961676270686,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.4998894142769982,
+       "recall": 0.9781523515322454,
+       "f1": 0.6616430163100396,
+       "iou": 0.4943696071924214,
+       "miou": 0.46248888124188986,
+       "mean_dice": 0.6073077493362001,
+       "macro_precision": 0.4661683303764365,
+       "macro_recall": 0.9474254200196457,
+       "cldice": 0.8210683517026446,
+       "boundary_f": 0.1447463829573314,
+       "thin_recall": 0.9449035812672176,
+       "thin_precision": 0.2001166861143524,
+       "fp_per_mpx": 8711.709370642451,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.55,
+     "images": 50,
+     "precision": 0.6001312038812151,
+     "recall": 0.9107394637608108,
+     "f1": 0.7235075543056425,
+     "iou": 0.5667934477372368,
+     "miou": 0.5135325997391003,
+     "mean_dice": 0.6581886342158395,
+     "macro_precision": 0.5589735429746567,
+     "macro_recall": 0.882679782456857,
+     "cldice": 0.8504076040975899,
+     "boundary_f": 0.14812351843600607,
+     "thin_recall": 0.7044427710843374,
+     "thin_precision": 0.19892087287031868,
+     "fp_per_mpx": 14882.797312691848,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.6896154546927906,
+       0.7502555589772738
+      ],
+      "iou": [
+       0.5262695289818112,
+       0.6003271825104709
+      ],
+      "precision": [
+       0.5571425048028663,
+       0.6348311804495753
+      ],
+      "recall": [
+       0.8714497054871165,
+       0.9424119219847021
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.6039135692332315,
+       "recall": 0.908736659934615,
+       "f1": 0.7256117629997105,
+       "iou": 0.5693804618816062,
+       "miou": 0.5166634515900989,
+       "mean_dice": 0.6613237680834,
+       "macro_precision": 0.5648878814628852,
+       "macro_recall": 0.8785815290257831,
+       "cldice": 0.8516943906903501,
+       "boundary_f": 0.14807906881435517,
+       "thin_recall": 0.6959360686092974,
+       "thin_precision": 0.19886379459188505,
+       "fp_per_mpx": 15426.541952940308,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.5022941670276259,
+       "recall": 0.9777568852177676,
+       "f1": 0.6636549184852797,
+       "iou": 0.49661941938906995,
+       "miou": 0.46448258740678766,
+       "mean_dice": 0.6090715369573944,
+       "macro_precision": 0.4682870194884856,
+       "macro_recall": 0.9468857528770113,
+       "cldice": 0.8207374571318433,
+       "boundary_f": 0.14885806789303913,
+       "thin_recall": 0.9449035812672176,
+       "thin_precision": 0.2001166861143524,
+       "fp_per_mpx": 8624.824103832942,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ },
+ "e11_min50_drop_s0": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valcrop": 0.2,
+   "valdata": 0.45
+  },
+  "frozen": {},
+  "splits": {
+   "testcrop": {
+    "meta": {
+     "name": "e11_min50_drop_s0",
+     "model": "yolo",
+     "split": "testcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/notebooks/shahinalakparov/e11b-labels-filters-seeds/results/e11_min50_drop_s0_best.pt",
+     "checkpoints": {
+      "/kaggle/input/notebooks/shahinalakparov/e11b-labels-filters-seeds/results/e11_min50_drop_s0_best.pt": "23bf7a667eb7ba05a35c4a99a09598c5ab8a0b388aeffa8c395328b0ecaaa56c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 18.600133390189065,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 1124,
+     "sha256": "7f44051af7b94cc45caa560c20bc367922c93551c6a61778e9f8611ea5cf299f",
+     "parents_sha256": "50b830301990ce882fd528af6663b952b7369ee5af1c7a74ca82a049ba8076a2",
+     "files_sha256": "8ac99caa3d0a8d932c94645fa37d3edeca45f324dd5727a7b1303bddee3f960d"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.2,
+     "images": 1124,
+     "precision": 0.6703058344649633,
+     "recall": 0.7376231646525805,
+     "f1": 0.7023551773037331,
+     "iou": 0.5412537891873744,
+     "miou": 0.5031439994942621,
+     "mean_dice": 0.6411182440442665,
+     "macro_precision": 0.6347940349939853,
+     "macro_recall": 0.7319419292147931,
+     "cldice": 0.7767376427223186,
+     "boundary_f": 0.3180446621436284,
+     "thin_recall": 0.6293992668347296,
+     "thin_precision": 0.24122829223836767,
+     "fp_per_mpx": 20282.133501383945,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6866484242983427,
+       0.7170991114578106
+      ],
+      "iou": [
+       0.522821487666338,
+       0.5589668837029479
+      ],
+      "precision": [
+       0.6497457479407308,
+       0.6904445404703146
+      ],
+      "recall": [
+       0.709914067569996,
+       0.7637980018825574
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 1124,
+     "precision": 0.6974336133064677,
+     "recall": 0.6114161773051566,
+     "f1": 0.6515983680185281,
+     "iou": 0.4832375996616129,
+     "miou": 0.4326235706978289,
+     "mean_dice": 0.5443133534917752,
+     "macro_precision": 0.6727863691992554,
+     "macro_recall": 0.6014283092950193,
+     "cldice": 0.7284394530114107,
+     "boundary_f": 0.3013748743070499,
+     "thin_recall": 0.49881658758903114,
+     "thin_precision": 0.23893945306320463,
+     "fp_per_mpx": 14828.443184064849,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6250670266866016,
+       0.6746341229010738
+      ],
+      "iou": [
+       0.45461636231737296,
+       0.5090172719334969
+      ],
+      "precision": [
+       0.6750541755936562,
+       0.7191286936378688
+      ],
+      "recall": [
+       0.5682703074445575,
+       0.6524222317450945
+      ]
+     }
+    }
+   },
+   "testdata": {
+    "meta": {
+     "name": "e11_min50_drop_s0",
+     "model": "yolo",
+     "split": "testdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/notebooks/shahinalakparov/e11b-labels-filters-seeds/results/e11_min50_drop_s0_best.pt",
+     "checkpoints": {
+      "/kaggle/input/notebooks/shahinalakparov/e11b-labels-filters-seeds/results/e11_min50_drop_s0_best.pt": "23bf7a667eb7ba05a35c4a99a09598c5ab8a0b388aeffa8c395328b0ecaaa56c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 327.94293880462646,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.45,
+     "images": 200,
+     "precision": 0.676693865641878,
+     "recall": 0.7225514070110556,
+     "f1": 0.6988711904786495,
+     "iou": 0.5371268281545046,
+     "miou": 0.5265495594761146,
+     "mean_dice": 0.6781156475811007,
+     "macro_precision": 0.6641137489551219,
+     "macro_recall": 0.7400681689777929,
+     "cldice": 0.7968502120674553,
+     "boundary_f": 0.3156983131612441,
+     "thin_recall": 0.6192600631016257,
+     "thin_precision": 0.23636482179634197,
+     "fp_per_mpx": 8285.07812938001,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6810905596085192,
+       0.7138390249710408
+      ],
+      "iou": [
+       0.5164043443652274,
+       0.5550153043479589
+      ],
+      "precision": [
+       0.6559037540313322,
+       0.6972127119098007
+      ],
+      "recall": [
+       0.6927091525475393,
+       0.7505289271818786
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6436928824282594,
+       "recall": 0.7361249872436051,
+       "f1": 0.6868129849325487,
+       "iou": 0.5230123181634345,
+       "miou": 0.5120660601231558,
+       "mean_dice": 0.6644973448625733,
+       "macro_precision": 0.6334768585680016,
+       "macro_recall": 0.7500629306645263,
+       "cldice": 0.7764024368944142,
+       "boundary_f": 0.30423930534235555,
+       "thin_recall": 0.6418075615488169,
+       "thin_precision": 0.23825798964924316,
+       "fp_per_mpx": 10838.527736721097,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.7554668271008553,
+       "recall": 0.696433631086508,
+       "f1": 0.724750106105905,
+       "iou": 0.5683200677577104,
+       "miou": 0.5677718268653049,
+       "mean_dice": 0.7168754322415248,
+       "macro_precision": 0.7507218813956347,
+       "macro_recall": 0.7116215395617048,
+       "cldice": 0.8426897984608119,
+       "boundary_f": 0.3414922989516032,
+       "thin_recall": 0.4527300303336704,
+       "thin_precision": 0.21821061609064696,
+       "fp_per_mpx": 4553.751185985699,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.6832354433162713,
+     "recall": 0.7079264885931122,
+     "f1": 0.6953618513775605,
+     "iou": 0.5329921190115354,
+     "miou": 0.5223148235558291,
+     "mean_dice": 0.6738237560969641,
+     "macro_precision": 0.6719976282659991,
+     "macro_recall": 0.7248834652626907,
+     "cldice": 0.7929361655487701,
+     "boundary_f": 0.315643171078613,
+     "thin_recall": 0.5978778561524085,
+     "thin_precision": 0.23640423367872354,
+     "fp_per_mpx": 7876.993889705475,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.677519036609341,
+       0.7109287968090603
+      ],
+      "iou": [
+       0.5123091062347674,
+       0.5515046779308128
+      ],
+      "precision": [
+       0.66243563549408,
+       0.7041028366475014
+      ],
+      "recall": [
+       0.6790339300553045,
+       0.735579800562126
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6496401151780592,
+       "recall": 0.7202582714325179,
+       "f1": 0.6831290130490296,
+       "iou": 0.5187516619458059,
+       "miou": 0.5081320520438484,
+       "mean_dice": 0.6605086111706481,
+       "macro_precision": 0.6414018802977579,
+       "macro_recall": 0.7343461421460824,
+       "cldice": 0.7725610738457224,
+       "boundary_f": 0.3049038715404162,
+       "thin_recall": 0.6214434024687978,
+       "thin_precision": 0.23828104495109448,
+       "fp_per_mpx": 10332.436318154092,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.7631784130030262,
+       "recall": 0.6841981328143303,
+       "f1": 0.7215333793957527,
+       "iou": 0.5643740460386296,
+       "miou": 0.5626811732437745,
+       "mean_dice": 0.7117207070410944,
+       "macro_precision": 0.7584894542531421,
+       "macro_recall": 0.6979512310561143,
+       "cldice": 0.8385314590824455,
+       "boundary_f": 0.33977624889956654,
+       "thin_recall": 0.42382878328277723,
+       "thin_precision": 0.21782435475489348,
+       "fp_per_mpx": 4288.883724976452,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valcrop": {
+    "meta": {
+     "name": "e11_min50_drop_s0",
+     "model": "yolo",
+     "split": "valcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/notebooks/shahinalakparov/e11b-labels-filters-seeds/results/e11_min50_drop_s0_best.pt",
+     "checkpoints": {
+      "/kaggle/input/notebooks/shahinalakparov/e11b-labels-filters-seeds/results/e11_min50_drop_s0_best.pt": "23bf7a667eb7ba05a35c4a99a09598c5ab8a0b388aeffa8c395328b0ecaaa56c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 23.31442394475827,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 348,
+     "sha256": "f4f156c5ce72fc76d745e1cb0acf4d2c4e7f203a7b1865146f6da9811243931b",
+     "parents_sha256": "3ca979687d8948129205a4bad3978c2f06f6a8c54f850cc5e7d611b3f1204b14",
+     "files_sha256": "0ccbb890ccf8c011d1e8c13cf9289cbfc1ee076185fa95eb0ed56e030f076f73"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.2,
+     "images": 348,
+     "precision": 0.7309317609542231,
+     "recall": 0.8288075332741965,
+     "f1": 0.7767987278770401,
+     "iou": 0.6350538914408143,
+     "miou": 0.5789056067202537,
+     "mean_dice": 0.7040795806823655,
+     "macro_precision": 0.6829385347538264,
+     "macro_recall": 0.8084478551423788,
+     "cldice": 0.8385932048718259,
+     "boundary_f": 0.353411312114928,
+     "thin_recall": 0.6190395528076564,
+     "thin_precision": 0.22827071426340612,
+     "fp_per_mpx": 17228.050091437934,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7390556490903647,
+       0.8057948192182157
+      ],
+      "iou": [
+       0.5861128407683688,
+       0.6747540818190306
+      ],
+      "precision": [
+       0.6866719459217085,
+       0.7651862562903153
+      ],
+      "recall": [
+       0.7681819903368294,
+       0.875759140407879
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 348,
+     "precision": 0.7543264671246132,
+     "recall": 0.7670030314283612,
+     "f1": 0.7606119351810858,
+     "iou": 0.6136995802781254,
+     "miou": 0.5283452929530498,
+     "mean_dice": 0.6330074987177738,
+     "macro_precision": 0.7223480715052873,
+     "macro_recall": 0.7125364676981913,
+     "cldice": 0.8231303045891218,
+     "boundary_f": 0.3468309193718938,
+     "thin_recall": 0.530109257220293,
+     "thin_precision": 0.22691512888373275,
+     "fp_per_mpx": 14105.644640380075,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.711684571849465,
+       0.797272924506249
+      ],
+      "iou": [
+       0.5524148483547536,
+       0.6628876719700786
+      ],
+      "precision": [
+       0.712645172280181,
+       0.7856997312121977
+      ],
+      "recall": [
+       0.6842465700734657,
+       0.8355554892366338
+      ]
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "e11_min50_drop_s0",
+     "model": "yolo",
+     "split": "valdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/notebooks/shahinalakparov/e11b-labels-filters-seeds/results/e11_min50_drop_s0_best.pt",
+     "checkpoints": {
+      "/kaggle/input/notebooks/shahinalakparov/e11b-labels-filters-seeds/results/e11_min50_drop_s0_best.pt": "23bf7a667eb7ba05a35c4a99a09598c5ab8a0b388aeffa8c395328b0ecaaa56c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 297.64631271362305,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.45,
+     "images": 50,
+     "precision": 0.7072584826378563,
+     "recall": 0.8311386984966664,
+     "f1": 0.7642108318566312,
+     "iou": 0.6183990372765366,
+     "miou": 0.5671881975490528,
+     "mean_dice": 0.6966571427568536,
+     "macro_precision": 0.6639955469621817,
+     "macro_recall": 0.8202981208554315,
+     "cldice": 0.8416810969098165,
+     "boundary_f": 0.33925802089978824,
+     "thin_recall": 0.6707454819277109,
+     "thin_precision": 0.22510740459944403,
+     "fp_per_mpx": 8437.20814879161,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7219402378983641,
+       0.7984305562786722
+      ],
+      "iou": [
+       0.5648720502974633,
+       0.6644897320719065
+      ],
+      "precision": [
+       0.6602718821716671,
+       0.7441345928074216
+      ],
+      "recall": [
+       0.7518448122064586,
+       0.8906333674919878
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7116843376398254,
+       "recall": 0.8268850357797729,
+       "f1": 0.764971848731478,
+       "iou": 0.6193962849719339,
+       "miou": 0.5680347620881998,
+       "mean_dice": 0.6971778739851583,
+       "macro_precision": 0.670597365897099,
+       "macro_recall": 0.8110814174727975,
+       "cldice": 0.8407147474181914,
+       "boundary_f": 0.33802935702358194,
+       "thin_recall": 0.6614365071630446,
+       "thin_precision": 0.2251526008492569,
+       "fp_per_mpx": 8670.44363179669,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.601022711567697,
+       "recall": 0.9734739104156873,
+       "f1": 0.7431961696322015,
+       "iou": 0.5913382436260624,
+       "miou": 0.5539253531024176,
+       "mean_dice": 0.688499020180077,
+       "macro_precision": 0.5627676566267837,
+       "macro_recall": 0.9646931405166975,
+       "cldice": 0.8601389572251642,
+       "boundary_f": 0.3652894606860245,
+       "thin_recall": 0.9338842975206612,
+       "thin_precision": 0.22420634920634921,
+       "fp_per_mpx": 5752.894049926878,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.712977369218593,
+     "recall": 0.8223302795517887,
+     "f1": 0.7637594716774723,
+     "iou": 0.6178081483170822,
+     "miou": 0.5654618730802493,
+     "mean_dice": 0.694367380837464,
+     "macro_precision": 0.683047220379356,
+     "macro_recall": 0.8076980041874797,
+     "cldice": 0.8404116033676329,
+     "boundary_f": 0.3413268518307954,
+     "thin_recall": 0.65625,
+     "thin_precision": 0.22494676388978513,
+     "fp_per_mpx": 8119.06059425834,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7198023209203447,
+       0.7979651778766805
+      ],
+      "iou": [
+       0.5622587298186951,
+       0.66384531566344
+      ],
+      "precision": [
+       0.6659696072061592,
+       0.749838820015174
+      ],
+      "recall": [
+       0.7411621302135509,
+       0.884027450693535
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7175099696874551,
+       "recall": 0.8178646663620631,
+       "f1": 0.7644076412253021,
+       "iou": 0.6186568213996917,
+       "miou": 0.566006907175275,
+       "mean_dice": 0.6945803429524237,
+       "macro_precision": 0.6908171063231338,
+       "macro_recall": 0.7978011974827196,
+       "cldice": 0.8392557767515019,
+       "boundary_f": 0.33976625995521104,
+       "thin_recall": 0.6464282233700419,
+       "thin_precision": 0.22494658663139688,
+       "fp_per_mpx": 8334.354914671985,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.6052919004085351,
+       "recall": 0.9717577358434252,
+       "f1": 0.7459461936319012,
+       "iou": 0.59482790119848,
+       "miou": 0.5569230055915115,
+       "mean_dice": 0.6910309743697663,
+       "macro_precision": 0.5664989312226902,
+       "macro_recall": 0.9627479758953911,
+       "cldice": 0.862290784920365,
+       "boundary_f": 0.3739383949226763,
+       "thin_recall": 0.9338842975206612,
+       "thin_precision": 0.22495023224950234,
+       "fp_per_mpx": 5641.231868346767,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ },
+ "R0_s0": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valcrop": 0.2,
+   "valdata": 0.3
+  },
+  "frozen": {},
+  "splits": {
+   "testcrop": {
+    "meta": {
+     "name": "R0_s0",
+     "model": "yolo",
+     "split": "testcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R0_s0.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R0_s0.pt": "a5f2d124788db5c88b7cb8782e6e4e07efc5059b2307c9c4cfa121b33caa430c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 18.165080784902877,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 1124,
+     "sha256": "7f44051af7b94cc45caa560c20bc367922c93551c6a61778e9f8611ea5cf299f",
+     "parents_sha256": "50b830301990ce882fd528af6663b952b7369ee5af1c7a74ca82a049ba8076a2",
+     "files_sha256": "8ac99caa3d0a8d932c94645fa37d3edeca45f324dd5727a7b1303bddee3f960d"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.2,
+     "images": 1124,
+     "precision": 0.6951613293889588,
+     "recall": 0.7711711134233792,
+     "f1": 0.7311961745394849,
+     "iou": 0.5762878073559525,
+     "miou": 0.5350159032442813,
+     "mean_dice": 0.6702883660978428,
+     "macro_precision": 0.6865239592628045,
+     "macro_recall": 0.734817109637533,
+     "cldice": 0.7973805359046336,
+     "boundary_f": 0.3502036230370566,
+     "thin_recall": 0.4995101223042966,
+     "thin_precision": 0.2496863444268357,
+     "fp_per_mpx": 18904.97185770067,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.7144579491727726,
+       0.7464979188032419
+      ],
+      "iou": [
+       0.5557639664437519,
+       0.5955298599506785
+      ],
+      "precision": [
+       0.6735800061373013,
+       0.714542504269968
+      ],
+      "recall": [
+       0.7448895041661098,
+       0.7946465818962465
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 1124,
+     "precision": 0.7205780000009554,
+     "recall": 0.6251625986159915,
+     "f1": 0.6694877384974188,
+     "iou": 0.5031804349862581,
+     "miou": 0.39463208613078554,
+     "mean_dice": 0.48921751021259896,
+     "macro_precision": 0.7206638660645418,
+     "macro_recall": 0.5204076475167079,
+     "cldice": 0.6899882597154781,
+     "boundary_f": 0.27932339556433156,
+     "thin_recall": 0.23204790893779104,
+     "thin_precision": 0.2309091108262951,
+     "fp_per_mpx": 13552.312703884934,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.644169841260466,
+       0.6924648961118385
+      ],
+      "iou": [
+       0.47511101398663125,
+       0.5295956455082343
+      ],
+      "precision": [
+       0.70005774000087,
+       0.7398287279334551
+      ],
+      "recall": [
+       0.5871347931344748,
+       0.6629750611072263
+      ]
+     }
+    }
+   },
+   "testdata": {
+    "meta": {
+     "name": "R0_s0",
+     "model": "yolo",
+     "split": "testdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R0_s0.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R0_s0.pt": "a5f2d124788db5c88b7cb8782e6e4e07efc5059b2307c9c4cfa121b33caa430c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 299.07817244529724,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.3,
+     "images": 200,
+     "precision": 0.6917498671165861,
+     "recall": 0.7238687356157356,
+     "f1": 0.7074449300193608,
+     "iou": 0.547322854127954,
+     "miou": 0.5379898494433014,
+     "mean_dice": 0.6906917934457033,
+     "macro_precision": 0.6994679561121364,
+     "macro_recall": 0.7315799954597918,
+     "cldice": 0.8021298764661511,
+     "boundary_f": 0.32980995195385604,
+     "thin_recall": 0.4754727597918048,
+     "thin_precision": 0.25177980440774284,
+     "fp_per_mpx": 7741.411609664065,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6915234129711667,
+       0.7223283221309268
+      ],
+      "iou": [
+       0.528495060460589,
+       0.5653473704150571
+      ],
+      "precision": [
+       0.668100797117489,
+       0.715248362492175
+      ],
+      "recall": [
+       0.6999316241216947,
+       0.7507497520140719
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6487665975267626,
+       "recall": 0.7922766221741527,
+       "f1": 0.7133757009378267,
+       "iou": 0.5544553304782209,
+       "miou": 0.5425635359568937,
+       "mean_dice": 0.6935547105056735,
+       "macro_precision": 0.6536095868029068,
+       "macro_recall": 0.7802428104156921,
+       "cldice": 0.7906278124890191,
+       "boundary_f": 0.3394813596630718,
+       "thin_recall": 0.500171127387227,
+       "thin_precision": 0.25233241437262227,
+       "fp_per_mpx": 11409.250436960398,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.8339781265094107,
+       "recall": 0.592240836270492,
+       "f1": 0.6926228243558332,
+       "iou": 0.5297804162861924,
+       "miou": 0.5249724339815389,
+       "mean_dice": 0.6825434910442492,
+       "macro_precision": 0.8299879302999442,
+       "macro_recall": 0.5930781375083826,
+       "cldice": 0.8240995526825565,
+       "boundary_f": 0.307169753512358,
+       "thin_recall": 0.293056959892147,
+       "thin_precision": 0.2450158506516379,
+       "fp_per_mpx": 2381.6403414267484,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.7224906286206088,
+     "recall": 0.6389318960200471,
+     "f1": 0.6781470099785889,
+     "iou": 0.5130275568447323,
+     "miou": 0.4860680578880313,
+     "mean_dice": 0.6328474558856216,
+     "macro_precision": 0.7344008146336334,
+     "macro_recall": 0.625394194845659,
+     "cldice": 0.7482352939549382,
+     "boundary_f": 0.2973157798523961,
+     "thin_recall": 0.29577379875806353,
+     "thin_precision": 0.24132418406748812,
+     "fp_per_mpx": 5889.8760616928375,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6577708129798906,
+       0.6984248610718917
+      ],
+      "iou": [
+       0.4900584936124339,
+       0.5365997247301263
+      ],
+      "precision": [
+       0.6961808547682409,
+       0.7469167377564636
+      ],
+      "recall": [
+       0.6066197640285097,
+       0.6734295573822303
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6808046756706607,
+       "recall": 0.7086602708634844,
+       "f1": 0.694453252770909,
+       "iou": 0.5319252292151356,
+       "miou": 0.49793513490771135,
+       "mean_dice": 0.6419863526916619,
+       "macro_precision": 0.6891374720516946,
+       "macro_recall": 0.6722567647473738,
+       "cldice": 0.7430462618162925,
+       "boundary_f": 0.3121950500070527,
+       "thin_recall": 0.30692267323795835,
+       "thin_precision": 0.24004032941638337,
+       "fp_per_mpx": 8837.817309496997,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.8656823767397778,
+       "recall": 0.5047631624550708,
+       "f1": 0.6376971016615716,
+       "iou": 0.4681022865321339,
+       "miou": 0.45229253098586486,
+       "mean_dice": 0.6068367495915067,
+       "macro_precision": 0.8588750067339647,
+       "macro_recall": 0.4920161112792395,
+       "cldice": 0.7553036175742464,
+       "boundary_f": 0.26291148705325285,
+       "thin_recall": 0.21343107516009438,
+       "thin_precision": 0.25585858585858584,
+       "fp_per_mpx": 1582.0829594317897,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valcrop": {
+    "meta": {
+     "name": "R0_s0",
+     "model": "yolo",
+     "split": "valcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R0_s0.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R0_s0.pt": "a5f2d124788db5c88b7cb8782e6e4e07efc5059b2307c9c4cfa121b33caa430c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 22.726437141155376,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 348,
+     "sha256": "f4f156c5ce72fc76d745e1cb0acf4d2c4e7f203a7b1865146f6da9811243931b",
+     "parents_sha256": "3ca979687d8948129205a4bad3978c2f06f6a8c54f850cc5e7d611b3f1204b14",
+     "files_sha256": "0ccbb890ccf8c011d1e8c13cf9289cbfc1ee076185fa95eb0ed56e030f076f73"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.2,
+     "images": 348,
+     "precision": 0.7909601431373745,
+     "recall": 0.816517084802076,
+     "f1": 0.8035354517550759,
+     "iou": 0.6715915259952917,
+     "miou": 0.6123533786141103,
+     "mean_dice": 0.7281668229741419,
+     "macro_precision": 0.7772313471268456,
+     "macro_recall": 0.7646945980772593,
+     "cldice": 0.8644991146703905,
+     "boundary_f": 0.42279693321761497,
+     "thin_recall": 0.509358854916575,
+     "thin_precision": 0.24577033101757254,
+     "fp_per_mpx": 12185.310749751845,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7758232049462097,
+       0.8264767968884978
+      ],
+      "iou": [
+       0.6337509530632914,
+       0.7042696682204507
+      ],
+      "precision": [
+       0.7581228102138766,
+       0.8161130200831952
+      ],
+      "recall": [
+       0.7723562042574016,
+       0.8496026756574083
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 348,
+     "precision": 0.8120987888638288,
+     "recall": 0.7317957485340427,
+     "f1": 0.7698588558799242,
+     "iou": 0.625829694063771,
+     "miou": 0.5026313912490482,
+     "mean_dice": 0.5905227459763088,
+     "macro_precision": 0.8074153707677916,
+     "macro_recall": 0.604027369061645,
+     "cldice": 0.7989533218075993,
+     "boundary_f": 0.3819321383871815,
+     "thin_recall": 0.2768696535953248,
+     "thin_precision": 0.23192621496984747,
+     "fp_per_mpx": 9561.090560616703,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7292238197102497,
+       0.8019297732521431
+      ],
+      "iou": [
+       0.5738412778386002,
+       0.6693512253921534
+      ],
+      "precision": [
+       0.7819548896852679,
+       0.8380401158416956
+      ],
+      "recall": [
+       0.6701485349541432,
+       0.7826624764058757
+      ]
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "R0_s0",
+     "model": "yolo",
+     "split": "valdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R0_s0.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R0_s0.pt": "a5f2d124788db5c88b7cb8782e6e4e07efc5059b2307c9c4cfa121b33caa430c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 267.9723119735718,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.3,
+     "images": 50,
+     "precision": 0.7554930319214618,
+     "recall": 0.8398795635673295,
+     "f1": 0.7954545035091947,
+     "iou": 0.6603773006719855,
+     "miou": 0.6173343291934641,
+     "mean_dice": 0.7463739419873283,
+     "macro_precision": 0.7206155124924805,
+     "macro_recall": 0.8038703885995793,
+     "cldice": 0.8665594797920513,
+     "boundary_f": 0.41312608352115404,
+     "thin_recall": 0.5813253012048193,
+     "thin_precision": 0.24822153450424017,
+     "fp_per_mpx": 6666.4848437886585,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7684640516566856,
+       0.818385827804293
+      ],
+      "iou": [
+       0.6239883234895185,
+       0.6925998754460193
+      ],
+      "precision": [
+       0.722889097713568,
+       0.7840285150957582
+      ],
+      "recall": [
+       0.797752663063511,
+       0.8710676697299603
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7540799688950334,
+       "recall": 0.8381384215959043,
+       "f1": 0.7938903339659286,
+       "iou": 0.6582240042701905,
+       "miou": 0.6152604418169739,
+       "mean_dice": 0.7451695623681581,
+       "macro_precision": 0.7200878223217719,
+       "macro_recall": 0.8036944877622504,
+       "cldice": 0.8651917677025013,
+       "boundary_f": 0.40408413745366734,
+       "thin_recall": 0.5752850599356788,
+       "thin_precision": 0.2478273647088459,
+       "fp_per_mpx": 7074.693179299646,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.8024479836801088,
+       "recall": 0.8981413083219544,
+       "f1": 0.8476022815294697,
+       "iou": 0.7355119399701806,
+       "miou": 0.6498252314251428,
+       "mean_dice": 0.765242556020992,
+       "macro_precision": 0.7288826585002438,
+       "macro_recall": 0.806626168384403,
+       "cldice": 0.8977328173299276,
+       "boundary_f": 0.6166241864447773,
+       "thin_recall": 0.7520661157024794,
+       "thin_precision": 0.2570621468926554,
+       "fp_per_mpx": 1968.4029903411217,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.7819150013597128,
+     "recall": 0.7856649812841126,
+     "f1": 0.783785505952876,
+     "iou": 0.6444467729904451,
+     "miou": 0.5808349372171231,
+     "mean_dice": 0.7053718503927143,
+     "macro_precision": 0.768083028737764,
+     "macro_recall": 0.7151745976203406,
+     "cldice": 0.8402330902340394,
+     "boundary_f": 0.4053032227604252,
+     "thin_recall": 0.44380647590361444,
+     "thin_precision": 0.2517486251268087,
+     "fp_per_mpx": 5374.310432486956,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7490815367208974,
+       0.8110987759476159
+      ],
+      "iou": [
+       0.598825234689383,
+       0.6822255375497078
+      ],
+      "precision": [
+       0.7525821651010115,
+       0.8096453056614412
+      ],
+      "recall": [
+       0.7286255403296877,
+       0.8314888898474885
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.779875190129815,
+       "recall": 0.78420574612606,
+       "f1": 0.7820344730049225,
+       "iou": 0.6420826005924247,
+       "miou": 0.5824172055571212,
+       "mean_dice": 0.7102785957336409,
+       "macro_precision": 0.7685211081846229,
+       "macro_recall": 0.7198261622907672,
+       "cldice": 0.8393211784867065,
+       "boundary_f": 0.39676497476017664,
+       "thin_recall": 0.452197641555404,
+       "thin_precision": 0.2530955108274696,
+       "fp_per_mpx": 5729.137808436762,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.8519886947976262,
+       "recall": 0.834493616576754,
+       "f1": 0.8431504112542689,
+       "iou": 0.7288332203743287,
+       "miou": 0.5560460665571519,
+       "mean_dice": 0.6284995067181939,
+       "macro_precision": 0.7616578635171668,
+       "macro_recall": 0.6423000844503216,
+       "cldice": 0.8616730933047214,
+       "boundary_f": 0.6082645638248797,
+       "thin_recall": 0.2066115702479339,
+       "thin_precision": 0.1893939393939394,
+       "fp_per_mpx": 1290.5916275550114,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ },
+ "R1_s0": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valcrop": 0.15,
+   "valdata": 0.3
+  },
+  "frozen": {},
+  "splits": {
+   "testcrop": {
+    "meta": {
+     "name": "R1_s0",
+     "model": "yolo",
+     "split": "testcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s0.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s0.pt": "d5997d5c3395525ce1b2930fbfdd7eba0b73d297cffb245fc700cea10f7c0c7d"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 18.260882418350818,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 1124,
+     "sha256": "7f44051af7b94cc45caa560c20bc367922c93551c6a61778e9f8611ea5cf299f",
+     "parents_sha256": "50b830301990ce882fd528af6663b952b7369ee5af1c7a74ca82a049ba8076a2",
+     "files_sha256": "8ac99caa3d0a8d932c94645fa37d3edeca45f324dd5727a7b1303bddee3f960d"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.15,
+     "images": 1124,
+     "precision": 0.6931201144447848,
+     "recall": 0.7584892502559858,
+     "f1": 0.7243328249689802,
+     "iou": 0.5678070574727824,
+     "miou": 0.5318918106115842,
+     "mean_dice": 0.6705088535825872,
+     "macro_precision": 0.6717386103453951,
+     "macro_recall": 0.7448331801751165,
+     "cldice": 0.8016900855149821,
+     "boundary_f": 0.32418732996684335,
+     "thin_recall": 0.5545195345611467,
+     "thin_precision": 0.23482245665723436,
+     "fp_per_mpx": 18773.713208036774,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.7085364736527549,
+       0.7389971692598608
+      ],
+      "iou": [
+       0.5486306498037841,
+       0.586039262921779
+      ],
+      "precision": [
+       0.6712127278646896,
+       0.7134551742690182
+      ],
+      "recall": [
+       0.7365027768750637,
+       0.7776406503509717
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 1124,
+     "precision": 0.7229449294183952,
+     "recall": 0.6527465489583466,
+     "f1": 0.6860547080245273,
+     "iou": 0.5221333888209813,
+     "miou": 0.4412539520309995,
+     "mean_dice": 0.5528274545976823,
+     "macro_precision": 0.7024506030099988,
+     "macro_recall": 0.5871567248511921,
+     "cldice": 0.7276124904432182,
+     "boundary_f": 0.289438053679941,
+     "thin_recall": 0.3246182806944154,
+     "thin_precision": 0.22799882474832603,
+     "fp_per_mpx": 13984.479259341637,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6637886078387639,
+       0.7052040060396497
+      ],
+      "iou": [
+       0.4967691602190019,
+       0.5446448781182565
+      ],
+      "precision": [
+       0.7012470506509364,
+       0.7433201660153295
+      ],
+      "recall": [
+       0.6218064369291636,
+       0.6803329998320484
+      ]
+     }
+    }
+   },
+   "testdata": {
+    "meta": {
+     "name": "R1_s0",
+     "model": "yolo",
+     "split": "testdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s0.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s0.pt": "d5997d5c3395525ce1b2930fbfdd7eba0b73d297cffb245fc700cea10f7c0c7d"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 297.1162819862366,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.3,
+     "images": 200,
+     "precision": 0.6914403962709967,
+     "recall": 0.7339011634913937,
+     "f1": 0.7120383291045388,
+     "iou": 0.5528412414707116,
+     "miou": 0.5463106087625013,
+     "mean_dice": 0.6988517690520125,
+     "macro_precision": 0.6832256149321867,
+     "macro_recall": 0.7550078505575268,
+     "cldice": 0.8122771389439695,
+     "boundary_f": 0.32025310633137405,
+     "thin_recall": 0.5449850284359237,
+     "thin_precision": 0.234116484152095,
+     "fp_per_mpx": 7860.099562595261,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6986866846805108,
+       0.7254282720052057
+      ],
+      "iou": [
+       0.536908888314533,
+       0.5691545294086661
+      ],
+      "precision": [
+       0.6676166851178823,
+       0.7128849932805527
+      ],
+      "recall": [
+       0.7133494083212486,
+       0.7578857516232339
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6499598098559757,
+       "recall": 0.7855201601341866,
+       "f1": 0.7113391264140738,
+       "iou": 0.5519986995761323,
+       "miou": 0.5429053614766787,
+       "mean_dice": 0.695666828301032,
+       "macro_precision": 0.6399488893490445,
+       "macro_recall": 0.7917532048874791,
+       "cldice": 0.7962388497561593,
+       "boundary_f": 0.31356774862859016,
+       "thin_recall": 0.5668423574508864,
+       "thin_precision": 0.23472998445715798,
+       "fp_per_mpx": 11252.828145528341,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.8153875928645794,
+       "recall": 0.6345778188270643,
+       "f1": 0.7137092733474025,
+       "iou": 0.5548584457300233,
+       "miou": 0.5560024664221502,
+       "mean_dice": 0.7079166004201876,
+       "macro_precision": 0.8063978338995915,
+       "macro_recall": 0.6504249190030478,
+       "cldice": 0.8465171121396122,
+       "boundary_f": 0.3357717561093579,
+       "thin_recall": 0.38355240984159084,
+       "thin_precision": 0.22762276227622763,
+       "fp_per_mpx": 2902.343773435806,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.7232686524317169,
+     "recall": 0.6765125564953192,
+     "f1": 0.6991097208178199,
+     "iou": 0.5374086746634185,
+     "miou": 0.526595594559196,
+     "mean_dice": 0.6785440140986503,
+     "macro_precision": 0.7150831631787549,
+     "macro_recall": 0.6886811379083946,
+     "cldice": 0.7875526589342742,
+     "boundary_f": 0.3147078194299179,
+     "thin_recall": 0.4173047165450855,
+     "thin_precision": 0.2328231864558807,
+     "fp_per_mpx": 6212.132766841789,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.682153080485333,
+       0.7142272436102451
+      ],
+      "iou": [
+       0.5176269494942355,
+       0.5554848165172676
+      ],
+      "precision": [
+       0.6991718287076473,
+       0.7447907326552663
+      ],
+      "recall": [
+       0.6515837352679763,
+       0.7049362407254804
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6820291752820964,
+       "recall": 0.7290054546034617,
+       "f1": 0.7047353458925021,
+       "iou": 0.5440859855610743,
+       "miou": 0.5297696200306125,
+       "mean_dice": 0.68147358586868,
+       "macro_precision": 0.6732802724556005,
+       "macro_recall": 0.7256857696891217,
+       "cldice": 0.7744336685155296,
+       "boundary_f": 0.3145448238932069,
+       "thin_recall": 0.42978072877449974,
+       "thin_precision": 0.23281626599097707,
+       "fp_per_mpx": 9040.40820605762,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.848287230840789,
+       "recall": 0.5755076832835399,
+       "f1": 0.6857670499271942,
+       "iou": 0.5218002256671499,
+       "miou": 0.5175618297559341,
+       "mean_dice": 0.670206002137797,
+       "macro_precision": 0.8340606213908097,
+       "macro_recall": 0.5833602628401714,
+       "cldice": 0.8151021781230546,
+       "boundary_f": 0.31504445143624654,
+       "thin_recall": 0.32516009437141896,
+       "thin_precision": 0.23289076644538323,
+       "fp_per_mpx": 2079.2059531125324,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valcrop": {
+    "meta": {
+     "name": "R1_s0",
+     "model": "yolo",
+     "split": "valcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s0.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s0.pt": "d5997d5c3395525ce1b2930fbfdd7eba0b73d297cffb245fc700cea10f7c0c7d"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 22.09507528392748,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 348,
+     "sha256": "f4f156c5ce72fc76d745e1cb0acf4d2c4e7f203a7b1865146f6da9811243931b",
+     "parents_sha256": "3ca979687d8948129205a4bad3978c2f06f6a8c54f850cc5e7d611b3f1204b14",
+     "files_sha256": "0ccbb890ccf8c011d1e8c13cf9289cbfc1ee076185fa95eb0ed56e030f076f73"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.15,
+     "images": 348,
+     "precision": 0.7813429222838594,
+     "recall": 0.795135389837086,
+     "f1": 0.788178821528832,
+     "iou": 0.6504085219266406,
+     "miou": 0.5967654981165998,
+     "mean_dice": 0.7179489308161173,
+     "macro_precision": 0.7489174840921334,
+     "macro_recall": 0.7751325183234523,
+     "cldice": 0.8606244845245888,
+     "boundary_f": 0.38967782591419464,
+     "thin_recall": 0.5718641483865503,
+     "thin_precision": 0.23308478320905826,
+     "fp_per_mpx": 12564.921325726513,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7585744537394017,
+       0.8146069232978935
+      ],
+      "iou": [
+       0.6110511065566604,
+       0.687204050140982
+      ],
+      "precision": [
+       0.7416097610945531,
+       0.813044801806506
+      ],
+      "recall": [
+       0.7513201801004231,
+       0.832394074620934
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 348,
+     "precision": 0.8009686588020571,
+     "recall": 0.7315146788893256,
+     "f1": 0.7646678000775698,
+     "iou": 0.6189977077628069,
+     "miou": 0.5128018642760299,
+     "mean_dice": 0.61218866877593,
+     "macro_precision": 0.7722737074828527,
+     "macro_recall": 0.6393637606936418,
+     "cldice": 0.8132936071552607,
+     "boundary_f": 0.3695474695865442,
+     "thin_recall": 0.3489455407808927,
+     "thin_precision": 0.2280022136137244,
+     "fp_per_mpx": 10264.21700067103,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7217989191250143,
+       0.7986558336829497
+      ],
+      "iou": [
+       0.5646990376186775,
+       0.6648018594016224
+      ],
+      "precision": [
+       0.7621453316416792,
+       0.8296789561068324
+      ],
+      "recall": [
+       0.6661238843344959,
+       0.7827107171183137
+      ]
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "R1_s0",
+     "model": "yolo",
+     "split": "valdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s0.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s0.pt": "d5997d5c3395525ce1b2930fbfdd7eba0b73d297cffb245fc700cea10f7c0c7d"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 271.04029178619385,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.3,
+     "images": 50,
+     "precision": 0.7510552270697075,
+     "recall": 0.8239316528008009,
+     "f1": 0.7858074025798903,
+     "iou": 0.6471851370610865,
+     "miou": 0.6021681519961198,
+     "mean_dice": 0.733013678473672,
+     "macro_precision": 0.711927539065341,
+     "macro_recall": 0.8103777219557781,
+     "cldice": 0.8683527668438111,
+     "boundary_f": 0.3808934699507676,
+     "thin_recall": 0.6167168674698795,
+     "thin_precision": 0.23289375466533963,
+     "fp_per_mpx": 6697.942750602904,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7535748136799137,
+       0.8119904211650211
+      ],
+      "iou": [
+       0.6045888850477548,
+       0.6834881102917221
+      ],
+      "precision": [
+       0.7100044841164592,
+       0.7870020976252147
+      ],
+      "recall": [
+       0.7801363148667392,
+       0.860183045444382
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7520304869327121,
+       "recall": 0.8206819151315515,
+       "f1": 0.7848578283520555,
+       "iou": 0.6458979423680536,
+       "miou": 0.5999810742529614,
+       "mean_dice": 0.7317495087076773,
+       "macro_precision": 0.7147011203902873,
+       "macro_recall": 0.8038207924740628,
+       "cldice": 0.868238161481618,
+       "boundary_f": 0.3708821249881508,
+       "thin_recall": 0.6073482116752753,
+       "thin_precision": 0.2322859592232286,
+       "fp_per_mpx": 7004.111720596927,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.723431838964707,
+       "recall": 0.9326737253672986,
+       "f1": 0.8148343714655428,
+       "iou": 0.6875278457688182,
+       "miou": 0.6364323699722682,
+       "mean_dice": 0.7528190048075873,
+       "macro_precision": 0.6693992920828288,
+       "macro_recall": 0.9131029505026503,
+       "cldice": 0.8706951149494825,
+       "boundary_f": 0.5923345807336485,
+       "thin_recall": 0.8815426997245179,
+       "thin_precision": 0.24539877300613497,
+       "fp_per_mpx": 3174.2349845253884,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.7737259692298428,
+     "recall": 0.7900860792251051,
+     "f1": 0.7818204470638622,
+     "iou": 0.6417940977415574,
+     "miou": 0.5815318587327643,
+     "mean_dice": 0.7072460659675052,
+     "macro_precision": 0.7188310770547298,
+     "macro_recall": 0.7441141868099596,
+     "cldice": 0.850557055989661,
+     "boundary_f": 0.3812331458865587,
+     "thin_recall": 0.48456325301204817,
+     "thin_precision": 0.23440488115836444,
+     "fp_per_mpx": 5666.841352571893,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.745620754639041,
+       0.8108478411380952
+      ],
+      "iou": [
+       0.594414135438009,
+       0.6818705553828016
+      ],
+      "precision": [
+       0.7351106061618545,
+       0.8062050034392741
+      ],
+      "recall": [
+       0.7372743820283854,
+       0.83148590247295
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.773780205086578,
+       "recall": 0.7881885607747724,
+       "f1": 0.7809179281083461,
+       "iou": 0.6405786338048538,
+       "miou": 0.5817477227727487,
+       "mean_dice": 0.7095171053104995,
+       "macro_precision": 0.7240885029533479,
+       "macro_recall": 0.7464672734136434,
+       "cldice": 0.851669776443566,
+       "boundary_f": 0.3713516274881992,
+       "thin_recall": 0.489523438261378,
+       "thin_precision": 0.23424893904770788,
+       "fp_per_mpx": 5964.286208998227,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.772053910684277,
+       "recall": 0.8535804624717391,
+       "f1": 0.810772883518197,
+       "iou": 0.6817645446201891,
+       "miou": 0.5781499887730074,
+       "mean_dice": 0.671666449593931,
+       "macro_precision": 0.6399696885754568,
+       "macro_recall": 0.707249163352245,
+       "cldice": 0.8255299661905762,
+       "boundary_f": 0.6010959468609407,
+       "thin_recall": 0.3443526170798898,
+       "thin_precision": 0.24084778420038536,
+       "fp_per_mpx": 2243.5396685712344,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ },
+ "R1_s1": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valcrop": 0.25,
+   "valdata": 0.5
+  },
+  "frozen": {},
+  "splits": {
+   "testcrop": {
+    "meta": {
+     "name": "R1_s1",
+     "model": "yolo",
+     "split": "testcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s1.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s1.pt": "73378f0555c7a0f41368025bba48903da0ca0ef842184f19cff14c4ff0af4e0c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 17.927640909826206,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 1124,
+     "sha256": "7f44051af7b94cc45caa560c20bc367922c93551c6a61778e9f8611ea5cf299f",
+     "parents_sha256": "50b830301990ce882fd528af6663b952b7369ee5af1c7a74ca82a049ba8076a2",
+     "files_sha256": "8ac99caa3d0a8d932c94645fa37d3edeca45f324dd5727a7b1303bddee3f960d"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.25,
+     "images": 1124,
+     "precision": 0.7051562565345018,
+     "recall": 0.7418954881854215,
+     "f1": 0.7230594857406769,
+     "iou": 0.5662436720163747,
+     "miou": 0.5250570429988929,
+     "mean_dice": 0.6621797461997504,
+     "macro_precision": 0.6833355701717643,
+     "macro_recall": 0.7187047236302917,
+     "cldice": 0.7958697561046132,
+     "boundary_f": 0.3283309765671538,
+     "thin_recall": 0.5311485155054547,
+     "thin_precision": 0.23581535153099875,
+     "fp_per_mpx": 17341.637782967577,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.7060659567938028,
+       0.7389285755667964
+      ],
+      "iou": [
+       0.5456738390830752,
+       0.5859529936324397
+      ],
+      "precision": [
+       0.6825471814942498,
+       0.7266583356713706
+      ],
+      "recall": [
+       0.7162965165506363,
+       0.7623759904515041
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 1124,
+     "precision": 0.7241690438226944,
+     "recall": 0.6464712370370084,
+     "f1": 0.6831179035396882,
+     "iou": 0.5187388494200521,
+     "miou": 0.44682141068545234,
+     "mean_dice": 0.5626196847885814,
+     "macro_precision": 0.7008114100920658,
+     "macro_recall": 0.5937887101180189,
+     "cldice": 0.7312786479206076,
+     "boundary_f": 0.2972563693332259,
+     "thin_recall": 0.36552582040753423,
+     "thin_precision": 0.2286131326553797,
+     "fp_per_mpx": 13765.534641903914,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6610992415880939,
+       0.7029630091861557
+      ],
+      "iou": [
+       0.49376269193673905,
+       0.5419760726329729
+      ],
+      "precision": [
+       0.7019027656663499,
+       0.7454564784253537
+      ],
+      "recall": [
+       0.6152265467185316,
+       0.6758780704112443
+      ]
+     }
+    }
+   },
+   "testdata": {
+    "meta": {
+     "name": "R1_s1",
+     "model": "yolo",
+     "split": "testdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s1.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s1.pt": "73378f0555c7a0f41368025bba48903da0ca0ef842184f19cff14c4ff0af4e0c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 299.8154556751251,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.7182444173047817,
+     "recall": 0.6917969327051073,
+     "f1": 0.704772643469683,
+     "iou": 0.544130449311728,
+     "miou": 0.5365409695303422,
+     "mean_dice": 0.6894108875502064,
+     "macro_precision": 0.705647195261208,
+     "macro_recall": 0.709020654612955,
+     "cldice": 0.7960900841873315,
+     "boundary_f": 0.321078594779754,
+     "thin_recall": 0.4690018287413838,
+     "thin_precision": 0.23552088484322492,
+     "fp_per_mpx": 6513.059635875616,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6894206408413842,
+       0.7192205505231479
+      ],
+      "iou": [
+       0.5260426513247759,
+       0.5615491027321233
+      ],
+      "precision": [
+       0.6970364734295036,
+       0.7385991167363658
+      ],
+      "recall": [
+       0.6702116943723897,
+       0.7159427348189172
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6838129255488673,
+       "recall": 0.7345028492669923,
+       "f1": 0.7082520706595815,
+       "iou": 0.5482896891665414,
+       "miou": 0.5377633586895959,
+       "mean_dice": 0.6897917899739031,
+       "macro_precision": 0.6707509965488485,
+       "macro_recall": 0.7398671832311855,
+       "cldice": 0.7815083787869184,
+       "boundary_f": 0.3206524532878927,
+       "thin_recall": 0.4829443037397038,
+       "thin_precision": 0.2368515285797413,
+       "fp_per_mpx": 9033.857465864301,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.8131675143727431,
+       "recall": 0.6096238037069787,
+       "f1": 0.6968362357340226,
+       "iou": 0.534726528500832,
+       "miou": 0.5330618619232356,
+       "mean_dice": 0.6883267806519927,
+       "macro_precision": 0.8049671454425391,
+       "macro_recall": 0.6212266885456835,
+       "cldice": 0.8277997116209141,
+       "boundary_f": 0.3220376830187463,
+       "thin_recall": 0.3660262891809909,
+       "thin_precision": 0.22329598026112882,
+       "fp_per_mpx": 2829.446364305666,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.7182444173047817,
+     "recall": 0.6917969327051073,
+     "f1": 0.704772643469683,
+     "iou": 0.544130449311728,
+     "miou": 0.5365409695303422,
+     "mean_dice": 0.6894108875502064,
+     "macro_precision": 0.705647195261208,
+     "macro_recall": 0.709020654612955,
+     "cldice": 0.7960900841873315,
+     "boundary_f": 0.321078594779754,
+     "thin_recall": 0.4690018287413838,
+     "thin_precision": 0.23552088484322492,
+     "fp_per_mpx": 6513.059635875616,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6894206408413842,
+       0.7192205505231479
+      ],
+      "iou": [
+       0.5260426513247759,
+       0.5615491027321233
+      ],
+      "precision": [
+       0.6970364734295036,
+       0.7385991167363658
+      ],
+      "recall": [
+       0.6702116943723897,
+       0.7159427348189172
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6838129255488673,
+       "recall": 0.7345028492669923,
+       "f1": 0.7082520706595815,
+       "iou": 0.5482896891665414,
+       "miou": 0.5377633586895959,
+       "mean_dice": 0.6897917899739031,
+       "macro_precision": 0.6707509965488485,
+       "macro_recall": 0.7398671832311855,
+       "cldice": 0.7815083787869184,
+       "boundary_f": 0.3206524532878927,
+       "thin_recall": 0.4829443037397038,
+       "thin_precision": 0.2368515285797413,
+       "fp_per_mpx": 9033.857465864301,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.8131675143727431,
+       "recall": 0.6096238037069787,
+       "f1": 0.6968362357340226,
+       "iou": 0.534726528500832,
+       "miou": 0.5330618619232356,
+       "mean_dice": 0.6883267806519927,
+       "macro_precision": 0.8049671454425391,
+       "macro_recall": 0.6212266885456835,
+       "cldice": 0.8277997116209141,
+       "boundary_f": 0.3220376830187463,
+       "thin_recall": 0.3660262891809909,
+       "thin_precision": 0.22329598026112882,
+       "fp_per_mpx": 2829.446364305666,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valcrop": {
+    "meta": {
+     "name": "R1_s1",
+     "model": "yolo",
+     "split": "valcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s1.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s1.pt": "73378f0555c7a0f41368025bba48903da0ca0ef842184f19cff14c4ff0af4e0c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 22.339942811549395,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 348,
+     "sha256": "f4f156c5ce72fc76d745e1cb0acf4d2c4e7f203a7b1865146f6da9811243931b",
+     "parents_sha256": "3ca979687d8948129205a4bad3978c2f06f6a8c54f850cc5e7d611b3f1204b14",
+     "files_sha256": "0ccbb890ccf8c011d1e8c13cf9289cbfc1ee076185fa95eb0ed56e030f076f73"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.25,
+     "images": 348,
+     "precision": 0.7830248328221039,
+     "recall": 0.7953454866834846,
+     "f1": 0.7891370726500098,
+     "iou": 0.6517146200660878,
+     "miou": 0.5974563633901253,
+     "mean_dice": 0.7184490865772386,
+     "macro_precision": 0.752160352765912,
+     "macro_recall": 0.7673308075646675,
+     "cldice": 0.8594283330659673,
+     "boundary_f": 0.4011950743701529,
+     "thin_recall": 0.595663589396121,
+     "thin_precision": 0.2395028094670526,
+     "fp_per_mpx": 12444.777899747316,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.758573516477235,
+       0.8150071142999067
+      ],
+      "iou": [
+       0.6110498991425067,
+       0.6877738458931311
+      ],
+      "precision": [
+       0.7429817642291937,
+       0.815540357703414
+      ],
+      "recall": [
+       0.7497779569315974,
+       0.8341767318180346
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 348,
+     "precision": 0.8049162927582381,
+     "recall": 0.7314467446817607,
+     "f1": 0.7664248458624058,
+     "iou": 0.6213037311036163,
+     "miou": 0.5158824950911776,
+     "mean_dice": 0.6148334069536001,
+     "macro_precision": 0.7801722343978978,
+     "macro_recall": 0.641300693043881,
+     "cldice": 0.8150318247459017,
+     "boundary_f": 0.3767519920160821,
+     "thin_recall": 0.38587278732955027,
+     "thin_precision": 0.2324727012960506,
+     "fp_per_mpx": 10010.362998599507,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7261849245724666,
+       0.7997029184521608
+      ],
+      "iou": [
+       0.5700866153727896,
+       0.6662541590321774
+      ],
+      "precision": [
+       0.7676396180376089,
+       0.833084653487252
+      ],
+      "recall": [
+       0.6730567388332084,
+       0.7815795971073352
+      ]
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "R1_s1",
+     "model": "yolo",
+     "split": "valdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s1.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s1.pt": "73378f0555c7a0f41368025bba48903da0ca0ef842184f19cff14c4ff0af4e0c"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 268.6556577682495,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.7781652250126255,
+     "recall": 0.7983646765988184,
+     "f1": 0.7881355470297562,
+     "iou": 0.6503495874460706,
+     "miou": 0.594348382946439,
+     "mean_dice": 0.7222924409430881,
+     "macro_precision": 0.717954951489337,
+     "macro_recall": 0.7551693176075445,
+     "cldice": 0.8564186204889936,
+     "boundary_f": 0.3937885993003819,
+     "thin_recall": 0.5028237951807228,
+     "thin_precision": 0.23296990841692106,
+     "fp_per_mpx": 5581.850839647855,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7557538636338424,
+       0.8144443164359192
+      ],
+      "iou": [
+       0.6073990038776012,
+       0.6869726542248603
+      ],
+      "precision": [
+       0.7392331110398223,
+       0.8092111121969591
+      ],
+      "recall": [
+       0.750925845597305,
+       0.8378036755291399
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7788238053187782,
+       "recall": 0.7953277911534286,
+       "f1": 0.7869892812992846,
+       "iou": 0.6487900470840419,
+       "miou": 0.5917783872697611,
+       "mean_dice": 0.720791524912641,
+       "macro_precision": 0.7200142193182992,
+       "macro_recall": 0.7495462801612246,
+       "cldice": 0.8554929839477422,
+       "boundary_f": 0.3835080920630678,
+       "thin_recall": 0.4921547607445668,
+       "thin_precision": 0.23207720588235295,
+       "fp_per_mpx": 5846.025182845745,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.7591817466561762,
+       "recall": 0.8999843305799924,
+       "f1": 0.8236085409738677,
+       "iou": 0.7001143493983596,
+       "miou": 0.6346116485477257,
+       "mean_dice": 0.7458067920867585,
+       "macro_precision": 0.6856930888355963,
+       "macro_recall": 0.8432635709332246,
+       "cldice": 0.8764469221143987,
+       "boundary_f": 0.6133753016525331,
+       "thin_recall": 0.8044077134986226,
+       "thin_precision": 0.24957264957264957,
+       "fp_per_mpx": 2541.4604802231065,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.7781652250126255,
+     "recall": 0.7983646765988184,
+     "f1": 0.7881355470297562,
+     "iou": 0.6503495874460706,
+     "miou": 0.594348382946439,
+     "mean_dice": 0.7222924409430881,
+     "macro_precision": 0.717954951489337,
+     "macro_recall": 0.7551693176075445,
+     "cldice": 0.8564186204889936,
+     "boundary_f": 0.3937885993003819,
+     "thin_recall": 0.5028237951807228,
+     "thin_precision": 0.23296990841692106,
+     "fp_per_mpx": 5581.850839647855,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7557538636338424,
+       0.8144443164359192
+      ],
+      "iou": [
+       0.6073990038776012,
+       0.6869726542248603
+      ],
+      "precision": [
+       0.7392331110398223,
+       0.8092111121969591
+      ],
+      "recall": [
+       0.750925845597305,
+       0.8378036755291399
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7788238053187782,
+       "recall": 0.7953277911534286,
+       "f1": 0.7869892812992846,
+       "iou": 0.6487900470840419,
+       "miou": 0.5917783872697611,
+       "mean_dice": 0.720791524912641,
+       "macro_precision": 0.7200142193182992,
+       "macro_recall": 0.7495462801612246,
+       "cldice": 0.8554929839477422,
+       "boundary_f": 0.3835080920630678,
+       "thin_recall": 0.4921547607445668,
+       "thin_precision": 0.23207720588235295,
+       "fp_per_mpx": 5846.025182845745,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.7591817466561762,
+       "recall": 0.8999843305799924,
+       "f1": 0.8236085409738677,
+       "iou": 0.7001143493983596,
+       "miou": 0.6346116485477257,
+       "mean_dice": 0.7458067920867585,
+       "macro_precision": 0.6856930888355963,
+       "macro_recall": 0.8432635709332246,
+       "cldice": 0.8764469221143987,
+       "boundary_f": 0.6133753016525331,
+       "thin_recall": 0.8044077134986226,
+       "thin_precision": 0.24957264957264957,
+       "fp_per_mpx": 2541.4604802231065,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ },
+ "R1_s2": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valcrop": 0.05,
+   "valdata": 0.25
+  },
+  "frozen": {},
+  "splits": {
+   "testcrop": {
+    "meta": {
+     "name": "R1_s2",
+     "model": "yolo",
+     "split": "testcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s2.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s2.pt": "5cae8952ec21c51398b73ae17148b705ecf2eb61d92003c5543c76f0cc3bfe7a"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 17.87587289708365,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 1124,
+     "sha256": "7f44051af7b94cc45caa560c20bc367922c93551c6a61778e9f8611ea5cf299f",
+     "parents_sha256": "50b830301990ce882fd528af6663b952b7369ee5af1c7a74ca82a049ba8076a2",
+     "files_sha256": "8ac99caa3d0a8d932c94645fa37d3edeca45f324dd5727a7b1303bddee3f960d"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.05,
+     "images": 1124,
+     "precision": 0.7149810438818118,
+     "recall": 0.709159012881347,
+     "f1": 0.7120581278508664,
+     "iou": 0.5528651123537783,
+     "miou": 0.5284190427348967,
+     "mean_dice": 0.6721996521111876,
+     "macro_precision": 0.6860741772086106,
+     "macro_recall": 0.7207863940979301,
+     "cldice": 0.7911686178648405,
+     "boundary_f": 0.3329630399503338,
+     "thin_recall": 0.5769107982254318,
+     "thin_precision": 0.23901195379023174,
+     "fp_per_mpx": 15803.878138592328,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6943569134554771,
+       0.7283951941792107
+      ],
+      "iou": [
+       0.5318121938404632,
+       0.5728156978227864
+      ],
+      "precision": [
+       0.6914856234542768,
+       0.7366476295140791
+      ],
+      "recall": [
+       0.6826578497881054,
+       0.7346226887148559
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 1124,
+     "precision": 0.7504694053927748,
+     "recall": 0.5874435187390415,
+     "f1": 0.6590240370030132,
+     "iou": 0.4914510440068895,
+     "miou": 0.4136815672210479,
+     "mean_dice": 0.5201430074646318,
+     "macro_precision": 0.730693135497615,
+     "macro_recall": 0.5314848657953943,
+     "cldice": 0.7158928129583564,
+     "boundary_f": 0.2981518691424524,
+     "thin_recall": 0.3461839077929083,
+     "thin_precision": 0.2316998592721941,
+     "fp_per_mpx": 10919.374320383551,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.634622251832738,
+       0.681097448773085
+      ],
+      "iou": [
+       0.46479610018547346,
+       0.516412262459068
+      ],
+      "precision": [
+       0.7275655839082212,
+       0.772200127901942
+      ],
+      "recall": [
+       0.5534345800276728,
+       0.6197406484292268
+      ]
+     }
+    }
+   },
+   "testdata": {
+    "meta": {
+     "name": "R1_s2",
+     "model": "yolo",
+     "split": "testdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s2.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s2.pt": "5cae8952ec21c51398b73ae17148b705ecf2eb61d92003c5543c76f0cc3bfe7a"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 296.2351655960083,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.25,
+     "images": 200,
+     "precision": 0.7218753290485362,
+     "recall": 0.691026749120655,
+     "f1": 0.706114273041757,
+     "iou": 0.5457315575323176,
+     "miou": 0.542055608058305,
+     "mean_dice": 0.6955766832749282,
+     "macro_precision": 0.7127415709077549,
+     "macro_recall": 0.7151637577887604,
+     "cldice": 0.8074962607660646,
+     "boundary_f": 0.3310761852966175,
+     "thin_recall": 0.5535057575209501,
+     "thin_precision": 0.23770707563250035,
+     "fp_per_mpx": 6389.6684763891635,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6918296504530695,
+       0.7191630907065197
+      ],
+      "iou": [
+       0.5288528755738485,
+       0.5614790497451819
+      ],
+      "precision": [
+       0.6987866270520098,
+       0.7428648205063814
+      ],
+      "recall": [
+       0.6690447996585068,
+       0.7151024073708108
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.6849999090903973,
+       "recall": 0.7294910417204571,
+       "f1": 0.7065457675417711,
+       "iou": 0.5462472113906732,
+       "miou": 0.539795784888298,
+       "mean_dice": 0.6931335691692132,
+       "macro_precision": 0.6774609540868191,
+       "macro_recall": 0.7433175729868954,
+       "cldice": 0.7945584878730961,
+       "boundary_f": 0.32973591884091086,
+       "thin_recall": 0.580270153101969,
+       "thin_precision": 0.2385794897533198,
+       "fp_per_mpx": 8923.044748850412,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.822617230684164,
+       "recall": 0.6170151944676805,
+       "f1": 0.7051346186642313,
+       "iou": 0.5445621057046273,
+       "miou": 0.5484874124652478,
+       "mean_dice": 0.702530161883502,
+       "macro_precision": 0.8131556341673417,
+       "macro_recall": 0.6350336683786838,
+       "cldice": 0.8352759484096142,
+       "boundary_f": 0.334129839127036,
+       "thin_recall": 0.3558308055274688,
+       "thin_precision": 0.22767953418158293,
+       "fp_per_mpx": 2687.6744695312022,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.7567181058577537,
+     "recall": 0.6386090138049944,
+     "f1": 0.6926648188806145,
+     "iou": 0.5298295562485597,
+     "miou": 0.5228478912598606,
+     "mean_dice": 0.6753406054719997,
+     "macro_precision": 0.7456842642726977,
+     "macro_recall": 0.656326194620498,
+     "cldice": 0.7905227996055754,
+     "boundary_f": 0.3261347792615097,
+     "thin_recall": 0.45103595184984224,
+     "thin_precision": 0.23869739542897253,
+     "fp_per_mpx": 4927.38910705151,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6766005407977108,
+       0.708170004229572
+      ],
+      "iou": [
+       0.5112594962706883,
+       0.5481913308657659
+      ],
+      "precision": [
+       0.7359625483106212,
+       0.7766815257170725
+      ],
+      "recall": [
+       0.6141945882288555,
+       0.6665388364105748
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.7173500632108202,
+       "recall": 0.6760716353660394,
+       "f1": 0.6960994376077171,
+       "iou": 0.5338592970084887,
+       "miou": 0.5246678978918237,
+       "mean_dice": 0.6760858961037751,
+       "macro_precision": 0.7090015579736424,
+       "macro_recall": 0.6850667983635651,
+       "cldice": 0.777372247816428,
+       "boundary_f": 0.33139391624149744,
+       "thin_recall": 0.47242567367148103,
+       "thin_precision": 0.23923831972777326,
+       "fp_per_mpx": 7085.710588518205,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.8658267672497992,
+       "recall": 0.5665248371386791,
+       "f1": 0.6849049727785499,
+       "iou": 0.5208026481748821,
+       "miou": 0.5176678723842737,
+       "mean_dice": 0.67321939367387,
+       "macro_precision": 0.8500888898930863,
+       "macro_recall": 0.5745260147363841,
+       "cldice": 0.8186926333373755,
+       "boundary_f": 0.314060599276054,
+       "thin_recall": 0.293056959892147,
+       "thin_precision": 0.23244001871282496,
+       "fp_per_mpx": 1773.4584114348306,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valcrop": {
+    "meta": {
+     "name": "R1_s2",
+     "model": "yolo",
+     "split": "valcrop",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s2.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s2.pt": "5cae8952ec21c51398b73ae17148b705ecf2eb61d92003c5543c76f0cc3bfe7a"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 23.021269803759697,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 348,
+     "sha256": "f4f156c5ce72fc76d745e1cb0acf4d2c4e7f203a7b1865146f6da9811243931b",
+     "parents_sha256": "3ca979687d8948129205a4bad3978c2f06f6a8c54f850cc5e7d611b3f1204b14",
+     "files_sha256": "0ccbb890ccf8c011d1e8c13cf9289cbfc1ee076185fa95eb0ed56e030f076f73"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.05,
+     "images": 348,
+     "precision": 0.802626251805032,
+     "recall": 0.7805251943667132,
+     "f1": 0.7914214558674479,
+     "iou": 0.6548365927143648,
+     "miou": 0.6095150801667578,
+     "mean_dice": 0.734623710073896,
+     "macro_precision": 0.759719372556345,
+     "macro_recall": 0.7766415268457146,
+     "cldice": 0.8582222208188255,
+     "boundary_f": 0.40006925238420127,
+     "thin_recall": 0.5918522910138053,
+     "thin_precision": 0.23738025681092464,
+     "fp_per_mpx": 10838.265550037513,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7635771746010104,
+       0.8161884426176064
+      ],
+      "iou": [
+       0.6175696206036884,
+       0.6894580816990097
+      ],
+      "precision": [
+       0.7646960985503334,
+       0.8309919675595884
+      ],
+      "recall": [
+       0.7362346506990983,
+       0.8207268895242806
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 348,
+     "precision": 0.8274147327774273,
+     "recall": 0.7087656180851712,
+     "f1": 0.7635081573077921,
+     "iou": 0.6174793322092682,
+     "miou": 0.5025360922203788,
+     "mean_dice": 0.5992834697378379,
+     "macro_precision": 0.7967632603887873,
+     "macro_recall": 0.61120233624604,
+     "cldice": 0.8113437091664647,
+     "boundary_f": 0.3779410001860198,
+     "thin_recall": 0.3660540357415093,
+     "thin_precision": 0.23107356715141147,
+     "fp_per_mpx": 8347.952029498587,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7271357675565534,
+       0.7935157428293538
+      ],
+      "iou": [
+       0.5712594868101566,
+       0.6577091607608881
+      ],
+      "precision": [
+       0.793378438691142,
+       0.8526731663161572
+      ],
+      "recall": [
+       0.6547730213586641,
+       0.756646401427328
+      ]
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "R1_s2",
+     "model": "yolo",
+     "split": "valdata",
+     "prompt": "none",
+     "weights": "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s2.pt",
+     "checkpoints": {
+      "/kaggle/input/datasets/shahinalakparov/crackdistill-students/R1_s2.pt": "5cae8952ec21c51398b73ae17148b705ecf2eb61d92003c5543c76f0cc3bfe7a"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of mask probability x box confidence (conf >= 0.05)",
+     "precision": "float32",
+     "preprocessing": "each image or tile letterboxed to 512",
+     "mode": "tiled",
+     "tiling": {
+      "scale": 0.8,
+      "tile": 512,
+      "stride": 256,
+      "pad": 114,
+      "min_box_side": 8,
+      "merge": "pixel-wise max",
+      "resize": "INTER_AREA down, INTER_LINEAR back"
+     },
+     "seed": 0,
+     "ms_per_image": 273.1467628479004,
+     "yolo": "Ultralytics predict, imgsz 512, retina masks, max_det 50",
+     "conf": 0.05,
+     "environment": {
+      "python": "3.13.16",
+      "numpy": "2.1.3",
+      "opencv": "4.14.0",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "scikit-image": "0.25.2",
+      "ultralytics": "8.4.60",
+      "segment_anything": "1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.25,
+     "images": 50,
+     "precision": 0.7812906096382205,
+     "recall": 0.8048749647074311,
+     "f1": 0.792907451819119,
+     "iou": 0.6568737857043776,
+     "miou": 0.6128097276441152,
+     "mean_dice": 0.7433766781911337,
+     "macro_precision": 0.7441888559095826,
+     "macro_recall": 0.7928317321883669,
+     "cldice": 0.8640729219713394,
+     "boundary_f": 0.39059156569439646,
+     "thin_recall": 0.5984563253012049,
+     "thin_precision": 0.23827905407937638,
+     "fp_per_mpx": 5525.891450382406,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7636768151435305,
+       0.8172892465166008
+      ],
+      "iou": [
+       0.6176999869454994,
+       0.6910305467157859
+      ],
+      "precision": [
+       0.7440887775619338,
+       0.8117214231392795
+      ],
+      "recall": [
+       0.7609984323386522,
+       0.8416847080273892
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7835536660928081,
+       "recall": 0.8014733805223617,
+       "f1": 0.7924122265612857,
+       "iou": 0.6561943106668106,
+       "miou": 0.6123766896946743,
+       "mean_dice": 0.743640442802893,
+       "macro_precision": 0.7498174794465062,
+       "macro_recall": 0.7873474343188563,
+       "cldice": 0.8652686697324153,
+       "boundary_f": 0.38219943966107345,
+       "thin_recall": 0.591267907611344,
+       "thin_precision": 0.23768854064642508,
+       "fp_per_mpx": 5730.413342198582,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.7205400407312905,
+       "recall": 0.9186980950462248,
+       "f1": 0.8076419751061841,
+       "iou": 0.6773485465308188,
+       "miou": 0.6195939888520244,
+       "mean_dice": 0.7392443659402373,
+       "macro_precision": 0.6578832950100875,
+       "macro_recall": 0.8787523988106972,
+       "cldice": 0.8387002478472739,
+       "boundary_f": 0.562057167582646,
+       "thin_recall": 0.8016528925619835,
+       "thin_precision": 0.25129533678756477,
+       "fp_per_mpx": 3172.0429250416623,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.8061465875511323,
+     "recall": 0.7746757847075351,
+     "f1": 0.7900979278376367,
+     "iou": 0.653026344872322,
+     "miou": 0.6055788998454502,
+     "mean_dice": 0.7353284339128863,
+     "macro_precision": 0.7715505709380434,
+     "macro_recall": 0.7486767163998335,
+     "cldice": 0.8570146240326907,
+     "boundary_f": 0.39603605989980123,
+     "thin_recall": 0.5030120481927711,
+     "thin_precision": 0.23914794594110803,
+     "fp_per_mpx": 4568.761801494278,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7598562230648735,
+       0.8163361747091091
+      ],
+      "iou": [
+       0.6127162399019682,
+       0.6896689405684295
+      ],
+      "precision": [
+       0.771408909198011,
+       0.8345343879956377
+      ],
+      "recall": [
+       0.7239302386162211,
+       0.8158828748582594
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.8073643906803676,
+       "recall": 0.7710384418210479,
+       "f1": 0.7887834068131426,
+       "iou": 0.6512323322270199,
+       "miou": 0.6033397196642799,
+       "mean_dice": 0.7339333292610527,
+       "macro_precision": 0.7763035641763543,
+       "macro_recall": 0.7427940607442313,
+       "cldice": 0.857048630848387,
+       "boundary_f": 0.38599345191385837,
+       "thin_recall": 0.49410388850989184,
+       "thin_precision": 0.23798347728126173,
+       "fp_per_mpx": 4761.659879210993,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.772604202172473,
+       "recall": 0.896387825606817,
+       "f1": 0.8299057027391109,
+       "iou": 0.709263949650779,
+       "miou": 0.6406593893504512,
+       "mean_dice": 0.7571850734582748,
+       "macro_precision": 0.6986713412839443,
+       "macro_recall": 0.8408383216709359,
+       "cldice": 0.855966862761288,
+       "boundary_f": 0.6020943900633353,
+       "thin_recall": 0.7548209366391184,
+       "thin_precision": 0.2629558541266795,
+       "fp_per_mpx": 2348.692097745128,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ }
+}

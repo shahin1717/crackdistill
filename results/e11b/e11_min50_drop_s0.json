@@ -1,0 +1,9 @@
+{
+ "name": "e11_min50_drop_s0",
+ "seed": 0,
+ "data": "data/datasets/e11_min50_drop/dataset.yaml",
+ "best_pt": "/kaggle/working/runs/segment/crack_distill/e11_min50_drop_s0/weights/best.pt",
+ "sha256": "23bf7a667eb7ba05a35c4a99a09598c5ab8a0b388aeffa8c395328b0ecaaa56c",
+ "val_mask_mAP50": 0.4259683257451924,
+ "val_mask_mAP50_95": 0.1562092517405712
+}

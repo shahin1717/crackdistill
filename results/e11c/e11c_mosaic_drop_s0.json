@@ -1,0 +1,9 @@
+{
+ "name": "e11c_mosaic_drop_s0",
+ "seed": 0,
+ "data": "data/datasets/e11c_mosaic_min50_drop/dataset.yaml",
+ "best_pt": "/kaggle/working/runs/segment/crack_distill/e11c_mosaic_drop_s0/weights/best.pt",
+ "sha256": "fcd7a540dcdf26333918e0199970668dc331f4856dc2936bc3541ae666cd5040",
+ "val_mask_mAP50": 0.3700690478934745,
+ "val_mask_mAP50_95": 0.1244041012949009
+}

@@ -1,0 +1,252 @@
+$ python scripts/crack_eval.py compare --out runs/eval --a yolo_R1_s0 --b yolo_R2_s0 --split cfd deepcrack gaps384
+[compare] cfd: yolo_R2_s0 - yolo_R1_s0 (val_tuned; thresholds 0.15 / 0.15; 118 images, 118 parent photos)
+  f1              0.569 - 0.536 = +0.033 [+0.013, +0.050]
+  iou             0.398 - 0.366 = +0.031 [+0.012, +0.048]
+  precision       0.482 - 0.425 = +0.057 [+0.031, +0.084]
+  recall          0.694 - 0.727 = -0.033 [-0.060, -0.004]
+  cldice          0.706 - 0.719 = -0.013 [-0.027, +0.001]
+  boundary_f      0.702 - 0.593 = +0.109 [+0.085, +0.129]
+  thin_recall     0.660 - 0.696 = -0.036 [-0.066, -0.007]
+  thin_precision  0.432 - 0.369 = +0.063 [+0.053, +0.073]
+[compare] deepcrack: yolo_R2_s0 - yolo_R1_s0 (val_tuned; thresholds 0.15 / 0.15; 237 images, 60 parent photos)
+  f1              0.738 - 0.737 = +0.001 [-0.034, +0.045]
+  iou             0.584 - 0.583 = +0.001 [-0.040, +0.055]
+  precision       0.639 - 0.662 = -0.023 [-0.092, +0.059]
+  recall          0.872 - 0.831 = +0.041 [+0.006, +0.095]
+  cldice          0.831 - 0.828 = +0.004 [-0.018, +0.029]
+  boundary_f      0.664 - 0.610 = +0.053 [+0.011, +0.094]
+  thin_recall     0.647 - 0.584 = +0.064 [+0.014, +0.141]
+  thin_precision  0.332 - 0.294 = +0.039 [+0.026, +0.053]
+[compare] gaps384: yolo_R2_s0 - yolo_R1_s0 (val_tuned; thresholds 0.15 / 0.15; 509 images, 286 parent photos)
+  f1              0.222 - 0.309 = -0.087 [-0.109, -0.064]
+  iou             0.125 - 0.183 = -0.058 [-0.073, -0.042]
+  precision       0.154 - 0.244 = -0.089 [-0.115, -0.065]
+  recall          0.397 - 0.422 = -0.025 [-0.046, -0.003]
+  cldice          0.424 - 0.488 = -0.064 [-0.085, -0.043]
+  boundary_f      0.273 - 0.340 = -0.067 [-0.084, -0.051]
+  thin_recall     0.403 - 0.439 = -0.036 [-0.081, +0.008]
+  thin_precision  0.315 - 0.335 = -0.020 [-0.027, -0.013]
+[compare] wrote runs/eval/compare_yolo_R1_s0_vs_yolo_R2_s0_val_tuned.json
+$ python scripts/crack_eval.py compare --out runs/eval --a yolo_R5a_s0 --b yolo_R5b_s0 --split cfd deepcrack gaps384
+[compare] cfd: yolo_R5b_s0 - yolo_R5a_s0 (val_tuned; thresholds 0.10 / 0.05; 118 images, 118 parent photos)
+  f1              0.589 - 0.512 = +0.077 [+0.055, +0.101]
+  iou             0.418 - 0.345 = +0.073 [+0.052, +0.095]
+  precision       0.515 - 0.564 = -0.049 [-0.076, -0.023]
+  recall          0.688 - 0.470 = +0.218 [+0.180, +0.257]
+  cldice          0.701 - 0.584 = +0.117 [+0.089, +0.147]
+  boundary_f      0.752 - 0.633 = +0.119 [+0.088, +0.149]
+  thin_recall     0.657 - 0.407 = +0.250 [+0.209, +0.292]
+  thin_precision  0.453 - 0.506 = -0.053 [-0.071, -0.036]
+[compare] deepcrack: yolo_R5b_s0 - yolo_R5a_s0 (val_tuned; thresholds 0.10 / 0.05; 237 images, 60 parent photos)
+  f1              0.765 - 0.557 = +0.208 [+0.068, +0.351]
+  iou             0.619 - 0.386 = +0.233 [+0.083, +0.363]
+  precision       0.677 - 0.430 = +0.247 [+0.059, +0.401]
+  recall          0.880 - 0.791 = +0.089 [+0.065, +0.124]
+  cldice          0.848 - 0.764 = +0.084 [+0.025, +0.164]
+  boundary_f      0.705 - 0.695 = +0.010 [-0.033, +0.062]
+  thin_recall     0.649 - 0.557 = +0.092 [+0.042, +0.142]
+  thin_precision  0.351 - 0.376 = -0.025 [-0.043, -0.006]
+[compare] gaps384: yolo_R5b_s0 - yolo_R5a_s0 (val_tuned; thresholds 0.10 / 0.05; 509 images, 286 parent photos)
+  f1              0.296 - 0.173 = +0.122 [+0.097, +0.148]
+  iou             0.173 - 0.095 = +0.079 [+0.062, +0.095]
+  precision       0.208 - 0.112 = +0.096 [+0.073, +0.120]
+  recall          0.508 - 0.382 = +0.126 [+0.099, +0.154]
+  cldice          0.515 - 0.378 = +0.137 [+0.117, +0.157]
+  boundary_f      0.366 - 0.299 = +0.067 [+0.053, +0.082]
+  thin_recall     0.524 - 0.383 = +0.141 [+0.107, +0.181]
+  thin_precision  0.332 - 0.341 = -0.009 [-0.017, -0.001]
+[compare] wrote runs/eval/compare_yolo_R5a_s0_vs_yolo_R5b_s0_val_tuned.json
+$ python scripts/crack_eval.py compare --out runs/eval --a yolo_R3_s0 --b yolo_E11_s0 --split cfd deepcrack gaps384
+[compare] cfd: yolo_E11_s0 - yolo_R3_s0 (val_tuned; thresholds 0.30 / 0.35; 118 images, 118 parent photos)
+  f1              0.535 - 0.471 = +0.064 [+0.019, +0.114]
+  iou             0.365 - 0.308 = +0.057 [+0.017, +0.098]
+  precision       0.398 - 0.462 = -0.064 [-0.121, +0.003]
+  recall          0.813 - 0.480 = +0.333 [+0.279, +0.390]
+  cldice          0.744 - 0.555 = +0.189 [+0.148, +0.235]
+  boundary_f      0.548 - 0.590 = -0.043 [-0.106, +0.026]
+  thin_recall     0.779 - 0.449 = +0.331 [+0.279, +0.385]
+  thin_precision  0.347 - 0.447 = -0.099 [-0.110, -0.088]
+[compare] deepcrack: yolo_E11_s0 - yolo_R3_s0 (val_tuned; thresholds 0.30 / 0.35; 237 images, 60 parent photos)
+  f1              0.696 - 0.478 = +0.218 [+0.083, +0.320]
+  iou             0.533 - 0.314 = +0.220 [+0.093, +0.319]
+  precision       0.573 - 0.357 = +0.217 [+0.036, +0.329]
+  recall          0.884 - 0.722 = +0.161 [+0.102, +0.229]
+  cldice          0.805 - 0.699 = +0.106 [+0.043, +0.169]
+  boundary_f      0.611 - 0.589 = +0.022 [-0.040, +0.087]
+  thin_recall     0.726 - 0.439 = +0.286 [+0.197, +0.364]
+  thin_precision  0.301 - 0.337 = -0.036 [-0.070, -0.007]
+[compare] gaps384: yolo_E11_s0 - yolo_R3_s0 (val_tuned; thresholds 0.30 / 0.35; 509 images, 286 parent photos)
+  f1              0.247 - 0.111 = +0.136 [+0.111, +0.159]
+  iou             0.141 - 0.059 = +0.082 [+0.067, +0.097]
+  precision       0.150 - 0.089 = +0.061 [+0.041, +0.078]
+  recall          0.694 - 0.145 = +0.549 [+0.509, +0.588]
+  cldice          0.491 - 0.195 = +0.296 [+0.260, +0.330]
+  boundary_f      0.208 - 0.125 = +0.083 [+0.062, +0.105]
+  thin_recall     0.727 - 0.145 = +0.581 [+0.532, +0.630]
+  thin_precision  0.281 - 0.302 = -0.021 [-0.033, -0.010]
+[compare] wrote runs/eval/compare_yolo_R3_s0_vs_yolo_E11_s0_val_tuned.json
+$ python scripts/crack_eval.py compare --out runs/eval --a yolo_R0_s0 --b yolo_R2_s0 --split cfd deepcrack gaps384
+[compare] cfd: yolo_R2_s0 - yolo_R0_s0 (val_tuned; thresholds 0.15 / 0.15; 118 images, 118 parent photos)
+  f1              0.569 - 0.593 = -0.024 [-0.043, -0.007]
+  iou             0.398 - 0.421 = -0.024 [-0.042, -0.007]
+  precision       0.482 - 0.592 = -0.110 [-0.136, -0.087]
+  recall          0.694 - 0.593 = +0.101 [+0.078, +0.124]
+  cldice          0.706 - 0.684 = +0.022 [+0.008, +0.035]
+  boundary_f      0.702 - 0.758 = -0.056 [-0.070, -0.042]
+  thin_recall     0.660 - 0.560 = +0.100 [+0.076, +0.126]
+  thin_precision  0.432 - 0.518 = -0.086 [-0.096, -0.075]
+[compare] deepcrack: yolo_R2_s0 - yolo_R0_s0 (val_tuned; thresholds 0.15 / 0.15; 237 images, 60 parent photos)
+  f1              0.738 - 0.736 = +0.002 [-0.047, +0.067]
+  iou             0.584 - 0.582 = +0.002 [-0.058, +0.080]
+  precision       0.639 - 0.642 = -0.003 [-0.079, +0.092]
+  recall          0.872 - 0.861 = +0.011 [-0.003, +0.029]
+  cldice          0.831 - 0.829 = +0.002 [-0.022, +0.033]
+  boundary_f      0.664 - 0.691 = -0.027 [-0.054, -0.001]
+  thin_recall     0.647 - 0.630 = +0.017 [-0.011, +0.049]
+  thin_precision  0.332 - 0.361 = -0.029 [-0.045, -0.014]
+[compare] gaps384: yolo_R2_s0 - yolo_R0_s0 (val_tuned; thresholds 0.15 / 0.15; 509 images, 286 parent photos)
+  f1              0.222 - 0.193 = +0.030 [+0.007, +0.053]
+  iou             0.125 - 0.107 = +0.018 [+0.004, +0.034]
+  precision       0.154 - 0.127 = +0.027 [+0.006, +0.051]
+  recall          0.397 - 0.399 = -0.002 [-0.026, +0.028]
+  cldice          0.424 - 0.430 = -0.006 [-0.026, +0.014]
+  boundary_f      0.273 - 0.363 = -0.090 [-0.106, -0.073]
+  thin_recall     0.403 - 0.428 = -0.025 [-0.065, +0.018]
+  thin_precision  0.315 - 0.362 = -0.048 [-0.055, -0.039]
+[compare] wrote runs/eval/compare_yolo_R0_s0_vs_yolo_R2_s0_val_tuned.json
+$ python scripts/crack_eval.py compare --out runs/eval --a sam3_text --b yolo_E11_s0 --split cfd deepcrack gaps384
+[compare] cfd: yolo_E11_s0 - sam3_text (val_tuned; thresholds 0.30 / 0.20; 118 images, 118 parent photos)
+  f1              0.535 - 0.572 = -0.037 [-0.054, -0.020]
+  iou             0.365 - 0.401 = -0.036 [-0.052, -0.020]
+  precision       0.398 - 0.413 = -0.015 [-0.030, +0.001]
+  recall          0.813 - 0.929 = -0.116 [-0.146, -0.085]
+  cldice          0.744 - 0.795 = -0.051 [-0.081, -0.021]
+  boundary_f      0.548 - 0.683 = -0.135 [-0.160, -0.111]
+  thin_recall     0.779 - 0.928 = -0.149 [-0.182, -0.114]
+  thin_precision  0.347 - 0.382 = -0.034 [-0.044, -0.024]
+[compare] deepcrack: yolo_E11_s0 - sam3_text (val_tuned; thresholds 0.30 / 0.20; 237 images, 60 parent photos)
+  f1              0.696 - 0.803 = -0.108 [-0.195, -0.038]
+  iou             0.533 - 0.671 = -0.138 [-0.230, -0.051]
+  precision       0.573 - 0.693 = -0.119 [-0.206, -0.036]
+  recall          0.884 - 0.956 = -0.072 [-0.147, -0.031]
+  cldice          0.805 - 0.827 = -0.022 [-0.073, +0.029]
+  boundary_f      0.611 - 0.736 = -0.125 [-0.165, -0.079]
+  thin_recall     0.726 - 0.926 = -0.201 [-0.302, -0.127]
+  thin_precision  0.301 - 0.341 = -0.041 [-0.054, -0.026]
+[compare] gaps384: yolo_E11_s0 - sam3_text (val_tuned; thresholds 0.30 / 0.20; 509 images, 286 parent photos)
+  f1              0.247 - 0.418 = -0.172 [-0.198, -0.144]
+  iou             0.141 - 0.264 = -0.124 [-0.143, -0.104]
+  precision       0.150 - 0.285 = -0.135 [-0.157, -0.113]
+  recall          0.694 - 0.788 = -0.094 [-0.130, -0.054]
+  cldice          0.491 - 0.564 = -0.072 [-0.098, -0.046]
+  boundary_f      0.208 - 0.310 = -0.102 [-0.117, -0.087]
+  thin_recall     0.727 - 0.875 = -0.149 [-0.186, -0.103]
+  thin_precision  0.281 - 0.299 = -0.019 [-0.024, -0.013]
+[compare] wrote runs/eval/compare_sam3_text_vs_yolo_E11_s0_val_tuned.json
+$ python scripts/crack_eval.py compare --out runs/eval --a sam2_ft100 --b sam3_box_ft --split cfd deepcrack gaps384
+[compare] cfd: sam3_box_ft - sam2_ft100 (val_tuned; thresholds 0.45 / 0.45; 118 images, 118 parent photos)
+  f1              0.673 - 0.639 = +0.034 [+0.026, +0.041]
+  iou             0.507 - 0.470 = +0.037 [+0.029, +0.045]
+  precision       0.571 - 0.513 = +0.058 [+0.046, +0.069]
+  recall          0.820 - 0.847 = -0.027 [-0.046, -0.001]
+  cldice          0.827 - 0.811 = +0.016 [+0.005, +0.028]
+  boundary_f      0.882 - 0.822 = +0.060 [+0.048, +0.071]
+  thin_recall     0.827 - 0.836 = -0.009 [-0.034, +0.022]
+  thin_precision  0.502 - 0.442 = +0.060 [+0.051, +0.067]
+[compare] deepcrack: sam3_box_ft - sam2_ft100 (val_tuned; thresholds 0.45 / 0.45; 237 images, 60 parent photos)
+  f1              0.885 - 0.871 = +0.014 [+0.004, +0.024]
+  iou             0.794 - 0.771 = +0.023 [+0.007, +0.038]
+  precision       0.879 - 0.844 = +0.035 [+0.025, +0.045]
+  recall          0.892 - 0.899 = -0.008 [-0.031, +0.012]
+  cldice          0.932 - 0.931 = +0.002 [-0.003, +0.007]
+  boundary_f      0.877 - 0.848 = +0.029 [+0.012, +0.046]
+  thin_recall     0.796 - 0.822 = -0.026 [-0.043, -0.011]
+  thin_precision  0.487 - 0.433 = +0.054 [+0.042, +0.067]
+[compare] gaps384: sam3_box_ft - sam2_ft100 (val_tuned; thresholds 0.45 / 0.45; 509 images, 286 parent photos)
+  f1              0.676 - 0.678 = -0.002 [-0.009, +0.006]
+  iou             0.511 - 0.513 = -0.002 [-0.011, +0.006]
+  precision       0.613 - 0.607 = +0.006 [-0.005, +0.016]
+  recall          0.755 - 0.768 = -0.014 [-0.023, -0.005]
+  cldice          0.814 - 0.821 = -0.007 [-0.015, +0.000]
+  boundary_f      0.705 - 0.672 = +0.033 [+0.023, +0.042]
+  thin_recall     0.839 - 0.832 = +0.006 [-0.002, +0.016]
+  thin_precision  0.421 - 0.395 = +0.026 [+0.021, +0.031]
+[compare] wrote runs/eval/compare_sam2_ft100_vs_sam3_box_ft_val_tuned.json
+$ python scripts/crack_eval.py compare --out runs/eval --a sam3_box_zs --b sam3_box_ft --split cfd deepcrack gaps384
+[compare] cfd: sam3_box_ft - sam3_box_zs (val_tuned; thresholds 0.45 / 0.35; 118 images, 118 parent photos)
+  f1              0.673 - 0.173 = +0.500 [+0.459, +0.531]
+  iou             0.507 - 0.095 = +0.413 [+0.384, +0.439]
+  precision       0.571 - 0.096 = +0.476 [+0.446, +0.501]
+  recall          0.820 - 0.923 = -0.103 [-0.138, -0.071]
+  cldice          0.827 - 0.419 = +0.407 [+0.315, +0.480]
+  boundary_f      0.882 - 0.512 = +0.370 [+0.313, +0.424]
+  thin_recall     0.827 - 0.933 = -0.106 [-0.153, -0.060]
+  thin_precision  0.502 - 0.327 = +0.175 [+0.158, +0.189]
+[compare] deepcrack: sam3_box_ft - sam3_box_zs (val_tuned; thresholds 0.45 / 0.35; 237 images, 60 parent photos)
+  f1              0.885 - 0.472 = +0.413 [+0.259, +0.507]
+  iou             0.794 - 0.309 = +0.485 [+0.340, +0.559]
+  precision       0.879 - 0.321 = +0.558 [+0.392, +0.639]
+  recall          0.892 - 0.892 = +0.000 [-0.028, +0.035]
+  cldice          0.932 - 0.744 = +0.189 [+0.099, +0.275]
+  boundary_f      0.877 - 0.709 = +0.168 [+0.089, +0.259]
+  thin_recall     0.796 - 0.807 = -0.011 [-0.038, +0.022]
+  thin_precision  0.487 - 0.355 = +0.133 [+0.102, +0.162]
+[compare] gaps384: sam3_box_ft - sam3_box_zs (val_tuned; thresholds 0.45 / 0.35; 509 images, 286 parent photos)
+  f1              0.676 - 0.524 = +0.152 [+0.132, +0.171]
+  iou             0.511 - 0.355 = +0.156 [+0.136, +0.173]
+  precision       0.613 - 0.375 = +0.238 [+0.219, +0.256]
+  recall          0.755 - 0.870 = -0.116 [-0.131, -0.102]
+  cldice          0.814 - 0.609 = +0.205 [+0.181, +0.228]
+  boundary_f      0.705 - 0.471 = +0.234 [+0.220, +0.249]
+  thin_recall     0.839 - 0.880 = -0.041 [-0.050, -0.031]
+  thin_precision  0.421 - 0.342 = +0.078 [+0.072, +0.084]
+[compare] wrote runs/eval/compare_sam3_box_zs_vs_sam3_box_ft_val_tuned.json
+$ python scripts/crack_eval.py compare --out runs/eval --a yolo_R0_s0 --b sam3_text --split cfd deepcrack gaps384
+[compare] cfd: sam3_text - yolo_R0_s0 (val_tuned; thresholds 0.20 / 0.15; 118 images, 118 parent photos)
+  f1              0.572 - 0.593 = -0.021 [-0.048, +0.007]
+  iou             0.401 - 0.421 = -0.021 [-0.048, +0.007]
+  precision       0.413 - 0.592 = -0.179 [-0.210, -0.150]
+  recall          0.929 - 0.593 = +0.336 [+0.299, +0.376]
+  cldice          0.795 - 0.684 = +0.111 [+0.077, +0.145]
+  boundary_f      0.683 - 0.758 = -0.075 [-0.122, -0.025]
+  thin_recall     0.928 - 0.560 = +0.368 [+0.332, +0.408]
+  thin_precision  0.382 - 0.518 = -0.136 [-0.163, -0.109]
+[compare] deepcrack: sam3_text - yolo_R0_s0 (val_tuned; thresholds 0.20 / 0.15; 237 images, 60 parent photos)
+  f1              0.803 - 0.736 = +0.068 [+0.014, +0.129]
+  iou             0.671 - 0.582 = +0.089 [+0.019, +0.161]
+  precision       0.693 - 0.642 = +0.051 [-0.033, +0.135]
+  recall          0.956 - 0.861 = +0.095 [+0.070, +0.130]
+  cldice          0.827 - 0.829 = -0.002 [-0.053, +0.053]
+  boundary_f      0.736 - 0.691 = +0.045 [+0.002, +0.086]
+  thin_recall     0.926 - 0.630 = +0.296 [+0.220, +0.382]
+  thin_precision  0.341 - 0.361 = -0.019 [-0.041, +0.003]
+[compare] gaps384: sam3_text - yolo_R0_s0 (val_tuned; thresholds 0.20 / 0.15; 509 images, 286 parent photos)
+  f1              0.418 - 0.193 = +0.226 [+0.199, +0.252]
+  iou             0.264 - 0.107 = +0.158 [+0.139, +0.176]
+  precision       0.285 - 0.127 = +0.158 [+0.133, +0.181]
+  recall          0.788 - 0.399 = +0.389 [+0.353, +0.425]
+  cldice          0.564 - 0.430 = +0.133 [+0.105, +0.162]
+  boundary_f      0.310 - 0.363 = -0.053 [-0.084, -0.025]
+  thin_recall     0.875 - 0.428 = +0.447 [+0.393, +0.498]
+  thin_precision  0.299 - 0.362 = -0.063 [-0.074, -0.052]
+[compare] wrote runs/eval/compare_yolo_R0_s0_vs_sam3_text_val_tuned.json
+$ python scripts/crack_eval.py examples --crack500 /kaggle/input/datasets/rauffatali/distill-datasetforme/datasets/crack500 --ood-root /kaggle/input/datasets/shahinalakparov/crack-ood-eval --out runs/eval --models yolo_R2_s0 sam3_text sam3_box_ft --split cfd --n 4 --rank worst
+[examples] 4 panels in runs/eval/examples (white: hit, red: false positive, blue: missed)
+$ python scripts/crack_eval.py examples --crack500 /kaggle/input/datasets/rauffatali/distill-datasetforme/datasets/crack500 --ood-root /kaggle/input/datasets/shahinalakparov/crack-ood-eval --out runs/eval --models sam3_text yolo_R2_s0 sam3_box_ft --split cfd --n 4 --rank worst
+[examples] 4 panels in runs/eval/examples (white: hit, red: false positive, blue: missed)
+$ python scripts/crack_eval.py examples --crack500 /kaggle/input/datasets/rauffatali/distill-datasetforme/datasets/crack500 --ood-root /kaggle/input/datasets/shahinalakparov/crack-ood-eval --out runs/eval --models sam3_box_ft yolo_R2_s0 sam3_text --split cfd --n 4 --rank worst
+[examples] 4 panels in runs/eval/examples (white: hit, red: false positive, blue: missed)
+$ python scripts/crack_eval.py examples --crack500 /kaggle/input/datasets/rauffatali/distill-datasetforme/datasets/crack500 --ood-root /kaggle/input/datasets/shahinalakparov/crack-ood-eval --out runs/eval --models yolo_R2_s0 sam3_text sam3_box_ft --split deepcrack --n 4 --rank worst
+[examples] 4 panels in runs/eval/examples (white: hit, red: false positive, blue: missed)
+$ python scripts/crack_eval.py examples --crack500 /kaggle/input/datasets/rauffatali/distill-datasetforme/datasets/crack500 --ood-root /kaggle/input/datasets/shahinalakparov/crack-ood-eval --out runs/eval --models sam3_text yolo_R2_s0 sam3_box_ft --split deepcrack --n 4 --rank worst
+[examples] 4 panels in runs/eval/examples (white: hit, red: false positive, blue: missed)
+$ python scripts/crack_eval.py examples --crack500 /kaggle/input/datasets/rauffatali/distill-datasetforme/datasets/crack500 --ood-root /kaggle/input/datasets/shahinalakparov/crack-ood-eval --out runs/eval --models sam3_box_ft yolo_R2_s0 sam3_text --split deepcrack --n 4 --rank worst
+[examples] 4 panels in runs/eval/examples (white: hit, red: false positive, blue: missed)
+$ python scripts/crack_eval.py examples --crack500 /kaggle/input/datasets/rauffatali/distill-datasetforme/datasets/crack500 --ood-root /kaggle/input/datasets/shahinalakparov/crack-ood-eval --out runs/eval --models yolo_R2_s0 sam3_text sam3_box_ft --split gaps384 --n 4 --rank worst
+[examples] 4 panels in runs/eval/examples (white: hit, red: false positive, blue: missed)
+$ python scripts/crack_eval.py examples --crack500 /kaggle/input/datasets/rauffatali/distill-datasetforme/datasets/crack500 --ood-root /kaggle/input/datasets/shahinalakparov/crack-ood-eval --out runs/eval --models sam3_text yolo_R2_s0 sam3_box_ft --split gaps384 --n 4 --rank worst
+[examples] 4 panels in runs/eval/examples (white: hit, red: false positive, blue: missed)
+$ python scripts/crack_eval.py examples --crack500 /kaggle/input/datasets/rauffatali/distill-datasetforme/datasets/crack500 --ood-root /kaggle/input/datasets/shahinalakparov/crack-ood-eval --out runs/eval --models sam3_box_ft yolo_R2_s0 sam3_text --split gaps384 --n 4 --rank worst
+[examples] 4 panels in runs/eval/examples (white: hit, red: false positive, blue: missed)
+-rw-r--r-- 1 root root 212M Dec 14 19:13 ../x1_eval.zip
+Failed commands: none

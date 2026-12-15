@@ -1,0 +1,9 @@
+{
+ "name": "e11_min50_keep_s1",
+ "seed": 1,
+ "data": "data/datasets/e11_min50_keep/dataset.yaml",
+ "best_pt": "/kaggle/working/runs/segment/crack_distill/e11_min50_keep_s1/weights/best.pt",
+ "sha256": "1334ae4dae73084be06af44b46b4567d33dd628b682fe121c09c35020d802b07",
+ "val_mask_mAP50": 0.42511576193899997,
+ "val_mask_mAP50_95": 0.15028752289488873
+}

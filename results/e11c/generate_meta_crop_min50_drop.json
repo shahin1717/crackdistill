@@ -1,0 +1,22 @@
+{
+ "maps": "/kaggle/input/notebooks/shahinalakparov/e11b-labels-filters-seeds/runs/eval/sam3_text_crack/traincrop",
+ "threshold": 0.2,
+ "min_area": 50,
+ "empty": "drop",
+ "crops": 1896,
+ "used": 1704,
+ "dropped_crops": 192,
+ "empty_labels": 192,
+ "instances": 10446,
+ "components": 19024,
+ "dropped_components": 8578,
+ "labels_sha256": "e14340d1d87c29834d5a7208e9ebaf0b39a3a696f19bf4df568a5f7e2dbdbfe0",
+ "gt_read": false,
+ "maps_meta": {
+  "model": "sam3_text",
+  "prompt": "crack",
+  "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+  "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+  "confidence_threshold": 0.05
+ }
+}

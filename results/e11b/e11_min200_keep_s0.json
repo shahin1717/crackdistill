@@ -1,0 +1,9 @@
+{
+ "name": "e11_min200_keep_s0",
+ "seed": 0,
+ "data": "data/datasets/e11_min200_keep/dataset.yaml",
+ "best_pt": "/kaggle/working/runs/segment/crack_distill/e11_min200_keep_s0/weights/best.pt",
+ "sha256": "440cf9612fdc4b1e932cd086f20259059521af1ab798e42c46a0138a010ed2cb",
+ "val_mask_mAP50": 0.4439219931497011,
+ "val_mask_mAP50_95": 0.15092945597800295
+}
