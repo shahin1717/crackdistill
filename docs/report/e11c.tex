@@ -1,0 +1,137 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor,graphicx}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: Experiment 11c}\\\large SAM\,3 text labels with context, from train photos rebuilt out of their crops}
+\author{Shahin Alakbarov}\date{15 December 2026}
+\begin{document}\maketitle\sloppy
+
+\section*{Summary}
+E11a showed that SAM\,3 labels a crop better when it sees the whole photo ($+0.06$ label F1 on val). But the official Crack500 release has no
+full train photos (only crops), so E11 had to label each crop alone. This run rebuilds every train photo in part from its own crops and
+labels the mosaic. It is the closest test of the open E11 item ``full-photo labels plus a matched YOLO'' that the released data allows.
+\begin{itemize}
+\item \textbf{Context gives better labels by F1.} Against the hidden GT, the mosaic labels score F1 0.740 on the train crops against 0.678 for crop labels
+($+0.062$, 95\% CI $[+0.041, +0.084]$). Crops where SAM\,3 found nothing drop from 192 to 24.
+\item \textbf{But the labels are too wide.} Recall rises by 0.24 and precision falls by 0.08. The labels cover 39\% more pixels than the GT (crop labels: 9\% fewer),
+and boundary F falls from 0.33 to 0.21. A mosaic is about four times larger than a crop, and SAM\,3 shrinks every input to 1008\,px, so it sees each crack at about a quarter of the resolution in each direction.
+\item \textbf{The student does not improve.} Same images, recipe and seed as E11b's crop-label student, only the labels differ: test F1 $-0.012$ on crops
+$[-0.025, +0.003]$ and $-0.011$ on photos $[-0.024, +0.004]$. The student learns the wide masks: precision $-0.097$, recall $+0.130$, boundary F $-0.15$.
+\item \textbf{The result is stable.} The two seeds agree within 0.002 F1. Against R1 (25\% GT, three seeds) the mosaic student is $-0.029$ on crops and $-0.019$ on photos, the same gap as E11.
+\item \textbf{Decision:} keep crop labels as the default. Context helps SAM\,3 find cracks but costs resolution, and the student gains nothing from the trade.
+\end{itemize}
+
+\section{Setup}
+\begin{itemize}
+\item \textbf{Rebuilding the photos} (\texttt{scripts/e11\_mosaic.py}, images only). Every crop name ends in \texttt{\_<x>\_<y>}, its 1-based corner in the photo.
+I checked this on the 50 val photos: all 348 val crops placed at $(x-1, y-1)$ match their photo up to JPEG noise, once the photo's stored rotation is undone.
+Each mosaic is the bounding box of one photo's crops; uncovered cells take the mean colour of those crops.
+\item \textbf{Mosaics:} 250 train (from 1896 crops) and 50 val (from 348). Crops cover a median 75\% of the train mosaics (minimum 38\%). The median long side is 2560\,px, against 640\,px for a crop.
+\item \textbf{Maps:} SAM\,3 text ``crack'', pinned as in E10 and E11 (code \texttt{31cb7e6}, revision \texttt{3c879f3}, cutoff 0.05), about 4\,s per mosaic on a T4.
+Each mosaic map is cut back into one map per crop. A CPU dry run checked the cutting: crop maps pasted into the mosaics and cut out again come back unchanged.
+\item \textbf{Labels} (\texttt{e11\_labels.py generate}, no GT read): threshold 0.20, components $\geq$ 50\,px, empty crops dropped, all fixed from E11b before the run.
+As a control, the crop-map labels were regenerated and are byte-identical to E11b's \texttt{min50\_drop} set.
+\item \textbf{Students:} the E11 recipe (YOLOv11n-seg, 150 epochs, 512\,px, batch 16, deterministic, no KD), seeds 0 and 1, one T4 each, about 2\,h.
+\item \textbf{Main comparison:} the mosaic student, seed 0, against E11b's \texttt{min50\_drop} student, seed 0. The training images, recipe and seed are the same, so only the labels differ.
+Shared protocol (\texttt{crack\_eval.py}): thresholds from val, photos tiled, paired 95\% intervals over parent photos.
+\end{itemize}
+
+\section{Labels}
+\begin{center}\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Train labels, 1896 crops & Crop maps (E11b \texttt{min50\_drop}) & Mosaic maps & Mosaic $-$ crop, 95\% CI\\
+\midrule
+F1 & 0.678 & \textbf{0.740} & $+0.062$ $[+0.041, +0.084]$\\
+Precision & 0.714 & 0.637 & $-0.077$ $[-0.089, -0.064]$\\
+Recall & 0.646 & 0.884 & $+0.237$ $[+0.210, +0.268]$\\
+clDice & 0.727 & 0.824 & $+0.097$ $[+0.084, +0.113]$\\
+Boundary F & 0.332 & 0.210 & $-0.123$ $[-0.143, -0.104]$\\
+Thin-crack recall & 0.641 & 0.798 & $+0.157$ $[+0.132, +0.183]$\\
+Thin-crack precision & 0.269 & 0.223 & $-0.046$ $[-0.054, -0.039]$\\
+Empty crops (dropped) & 192 & 24 & \\
+Label pixels / GT pixels & 0.91 & 1.39 & \\
+\bottomrule
+\end{tabular}\end{center}
+This is the train audit against GT, reported only (no choice was made with it). ``Pixels / GT'': label pixels divided by GT crack pixels. The mosaic labels also have far fewer pieces (3286 instances
+against 10\,446), because cracks that cross crop borders become one component.
+
+\paragraph{Val check} (348 val crops, maps at the frozen threshold 0.20, paired over the 50 photos): crop maps F1 0.728 (reproduces E10), mosaic maps 0.748,
+difference $+0.020$ $[-0.011, +0.056]$. As on train, recall rises ($+0.186$), precision falls ($-0.090$) and boundary F falls ($-0.164$). E11a's full val photos gave $+0.058$ $[+0.030, +0.090]$.
+Those photos are complete, while the val mosaics cover only a median 62\% of their bounding box.
+
+\begin{center}
+\includegraphics[width=\linewidth]{fig/e11c_example.jpg}\\[2pt]
+\footnotesize Two train crops. Left to right: image, GT, label from the crop map, label from the mosaic map (white: hit, red: false positive, blue: missed).
+Top: SAM\,3 finds nothing on the crop alone but finds the cracks in the mosaic (F1 0 $\to$ 0.65). Bottom: a crack the crop map already labels well;
+in the mosaic the label is wider than the GT (F1 0.89 $\to$ 0.83).
+\end{center}
+
+\section{Students}
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcccccc}
+\toprule
+Run & Train labels & Val crops F1 & Test crops F1 & Test photos F1 & Test crops P & Thin R. (crops) & Val mAP50\\
+\midrule
+Mosaic, seed 0 & SAM\,3 on mosaics & 0.744 & 0.691 & 0.688 & 0.574 & 0.694 & 0.370\\
+Mosaic, seed 1 & same & 0.740 & 0.692 & 0.690 & 0.570 & 0.680 & 0.370\\
+E11b drop, seed 0 & SAM\,3 on crops & 0.777 & \textbf{0.702} & \textbf{0.699} & 0.670 & 0.629 & 0.426\\
+\midrule
+R0 seed 0 & GT, all crops & 0.804 & 0.731 & 0.707 & 0.695 & 0.500 & 0.540\\
+R1 seeds 0--2 & GT, 25\% of crops & 0.788--0.791 & 0.712--0.724 & 0.705--0.712 & 0.693--0.715 & 0.531--0.577 & 0.450\,(s0)\\
+\bottomrule
+\end{tabular}\end{center}
+
+\paragraph{Paired differences} (B $-$ A, each at its own val threshold, 95\% CI over parent photos):
+\begin{center}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Test crops (1124, 148 photos)} & \multicolumn{2}{c}{Test photos (200)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+B $-$ A & F1 & Precision / recall & F1 & Precision / recall\\
+\midrule
+Mosaic s0 $-$ E11b drop s0 (labels only) & $-0.012$ $[-0.025, +0.003]$ & $-0.097$ / $+0.130$ & $-0.011$ $[-0.024, +0.004]$ & $-0.087$ / $+0.101$\\
+Mosaic s1 $-$ mosaic s0 (seed) & $+0.001$ $[-0.003, +0.006]$ & $-0.004$ / $+0.013$ & $+0.002$ $[-0.003, +0.007]$ & $-0.010$ / $+0.028$\\
+Mosaic (2 seeds) $-$ R1 (3 seeds) & $-0.029$ $[-0.040, -0.016]$ & $-0.132$ / -- & $-0.019$ $[-0.030, -0.008]$ & $-0.125$ / --\\
+Mosaic (2 seeds) $-$ R0 & $-0.040$ $[-0.050, -0.029]$ & $-0.123$ / -- & $-0.019$ $[-0.032, -0.006]$ & $-0.107$ / --\\
+\bottomrule
+\end{tabular}\end{center}
+Against E11b's crop-label student, the mosaic student also gains clDice ($+0.037$ $[+0.025, +0.050]$ on crops) and thin-crack recall ($+0.064$ $[+0.020, +0.130]$),
+and loses boundary F ($-0.152$) and thin-crack precision ($-0.029$). Against R1 and R0 its thin-crack recall is $+0.13$ and $+0.19$ on crops.
+
+\section{What I take from this}
+\begin{enumerate}
+\item \textbf{Context and resolution pull in opposite directions.} Around a crop, SAM\,3 recognises cracks it misses on the crop alone (empty labels 192 $\to$ 24, recall $+0.24$).
+But SAM\,3 shrinks every input to 1008\,px, so on a 2560\,px mosaic each crack gets a quarter of the pixels, and the masks come out wider than the cracks.
+E11a's $+0.06$ on full photos had the same resolution loss; this run shows what that loss costs once a student trains on it.
+\item \textbf{Label F1 is not a reliable guide to label value.} The labels gain 0.06 F1, yet the student does not gain. Pixel F1 rewards the extra recall, and the student pays for the
+wider masks in precision and boundary accuracy. Label quality for training should be judged by boundary and width as well, not by F1 alone.
+\item \textbf{The resolution trade also explains part of E11a.} Getting the real train photos would probably give the same trade-off unless SAM\,3 sees them in tiles. So the missing
+photos are probably not the main source of the remaining gap to GT.
+\item \textbf{A better use of context is to combine the two maps:} take the mosaic map to decide where cracks are (detection), and the crop map, or tiles of about two crops,
+for the exact outline. This is a cheap follow-up because both maps already exist.
+\end{enumerate}
+
+\paragraph{Limits.}
+\begin{itemize}
+\item Two seeds of the mosaic student; the main comparison is seed 0 against seed 0.
+\item The mosaics are incomplete (median 75\% coverage), so this is not exactly the full-photo strategy.
+\item Context and resolution change together here. A run with mosaics labelled in tiles would separate them.
+\item The threshold 0.20 was chosen for crop maps in E6b and not re-tuned for mosaic maps; that was fixed in advance to avoid selecting with GT.
+\end{itemize}
+
+\section{Next steps}
+\begin{enumerate}
+\item Optional, about 2.5\,h: a combined label (mosaic map for detection, crop map for the outline), trained with the same recipe and compared with E11b's crop-label student.
+\item Close the E11 item ``full-photo labels plus a matched YOLO'': the train photos are not released, and the closest test (this run) does not improve the student.
+\end{enumerate}
+
+\section*{Files}
+\begin{itemize}
+\item Notebook: \texttt{label\_distill\_notebooks/}\allowbreak\texttt{E11c\_mosaic\_context\_labels.ipynb}, built by \texttt{scripts/build\_label\_distill\_notebooks.py}.
+\item Executed copy: \texttt{e11c-mosaic-context-labels-runned.ipynb} in \texttt{label\_distill\_notebooks/runned/}.
+\item Code: \texttt{scripts/e11\_mosaic.py}; tests: \texttt{tests/test\_e11\_mosaic.py}.
+\item Results: \texttt{results/e11c/}, including the table, the paired comparisons, the val map check, the train label comparison, the mosaic layouts and the SHA-256 of the two \texttt{best.pt} files.
+\end{itemize}
+\end{document}

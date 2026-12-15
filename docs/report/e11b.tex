@@ -1,0 +1,159 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: Experiment 11b}\\\large SAM\,3 text pseudo-labels: label generation separated from the GT audit, empty labels,
+small components, and seeds 1--2}
+\author{Shahin Alakbarov}\date{15 December 2026}
+\begin{document}\maketitle\sloppy
+
+\section*{Summary}
+Experiment 11 trained YOLOv11n-seg on SAM\,3 text ``crack'' labels with no train masks and no boxes (seed 0: test F1 0.690 on crops, 0.691 on photos).
+This run covers four items on the E11 card: separate label generation from the GT audit, study empty labels and small components, repeat seeds, and
+compare with paired intervals.
+\begin{itemize}
+\item \textbf{The labels are reproducible and built without GT.} The generator receives only images and SAM\,3 maps (\texttt{gt\_read: false}).
+All 1896 label files are byte-identical to E11's, and SAM\,3 text again gives F1 0.728 on the val crops.
+\item \textbf{E11 is stable across seeds.} Test F1 on crops is 0.690 / 0.696 / 0.687 (range 0.009). On photos it is 0.691 / 0.688 / 0.690 (range 0.003).
+\item \textbf{Against 25\% of the GT masks (R1, three seeds each, pooled):} E11 is $-0.029$ F1 on test crops (95\% CI $[-0.044, -0.016]$) and $-0.018$ on test photos
+$[-0.030, -0.008]$. Against all GT (R0): $-0.040$ and $-0.017$. Against zero-shot SAM\,2 labels with GT boxes (R3): $+0.246$ and $+0.264$.
+\item \textbf{E11's weak point is precision, not thin cracks.} E11 finds more thin cracks than every GT-trained student: thin-crack recall is $+0.055$ (crops) and $+0.087$ (photos)
+over R1, and $+0.11$ and $+0.13$ over R0. It loses on precision ($-0.030$ and $-0.038$ against R1). This corrects the E11 report, which named thin-crack recall as the weak point.
+\item \textbf{Empty labels are teacher misses.} SAM\,3 found nothing on 192 train crops (10\%), but all 192 contain GT cracks (8.3\% of all GT crack pixels).
+Dropping those crops instead of keeping them as background gives $+0.012$ F1 on test crops $[+0.003, +0.022]$ and $+0.008$ on photos $[-0.000, +0.017]$, mostly through recall.
+This is one seed, and the gain is only about twice the seed-to-seed difference, so it is promising but not settled.
+\item \textbf{The small-component filter does not matter.} On the val crops, label F1 changes by at most 0.007 between minimum areas of 0 and 200\,px. 200\,px cleared the
+pre-set margin, but its student gains nothing in F1 ($+0.003$ and $+0.000$). It only trades recall for precision ($\pm0.02$).
+\end{itemize}
+
+\section{Setup}
+\begin{itemize}
+\item \textbf{Teacher maps:} frozen SAM\,3 (code \texttt{31cb7e6}, checkpoint revision \texttt{3c879f3}), prompt ``crack'', confidence 0.05, on the 348 val and 1896 train crops
+(two T4s, 3.4\,s per crop). The val maps are scored first as a check against E10 (0.728).
+\item \textbf{Generation} (\texttt{scripts/e11\_labels.py generate}): threshold 0.20 (from E6b), connected components smaller than the minimum area are dropped, and the
+rest become YOLO polygons. The command has no GT argument. It writes a per-crop manifest and the SHA-256 of the label set.
+\item \textbf{Audit} (\texttt{e11\_labels.py audit}): the labels are rasterised and scored against GT afterwards, with the shared evaluator's counts. On the train crops this is
+reported only. On the val crops it is the filter study, the one selection made with GT.
+\item \textbf{Filter rule, set before the run:} keep 50\,px (E11's value) unless another minimum area gains at least 0.005 val label F1. If so, train it as a second variant.
+\item \textbf{Students} (\texttt{scripts/train\_student.py}): the E11 recipe unchanged. YOLOv11n-seg, 150 epochs, 512\,px, batch 16, deterministic, no KD loss, best epoch on
+val GT. Two runs at a time, one per T4, 1.8--2.0\,h each. The four new students were seeds 1 and 2 of E11, ``drop empty'' (seed 0) and ``min area 200'' (seed 0).
+\item \textbf{Evaluation:} the shared protocol (\texttt{crack\_eval.py}) for the new students, E11 seed 0, R0, R1 (three seeds) and R3, all in the same notebook.
+Thresholds come from the val crops (for crops) and val photos (for photos), with photos tiled at the crop scale. Paired 95\% intervals resample parent photos (1000 bootstraps).
+To pool seeds, each image's counts are summed over the three seeds and then the same bootstrap is applied.
+\end{itemize}
+
+\section{Labels}
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Variant & Train images & Empty labels & Instances & Dropped comp. & Label F1 & P & R & Thin R.\\
+\midrule
+min 50\,px, keep empty (= E11) & 1896 & 192 & 10\,446 & 8\,578 & 0.678 & 0.714 & 0.646 & 0.641\\
+min 50\,px, drop empty & 1704 & -- & 10\,446 & 8\,578 & 0.678 & 0.714 & 0.646 & 0.641\\
+min 200\,px, keep empty & 1896 & 206 & 6\,318 & 12\,706 & 0.683 & 0.726 & 0.645 & 0.635\\
+\bottomrule
+\end{tabular}\end{center}
+Label F1, P, R and thin-crack recall come from the train audit against GT, which is reported only. The 192 empty-label crops all contain GT cracks and hold 8.3\% of the GT crack pixels
+(8.8\% for the 206 at 200\,px). Of SAM\,3's 19\,024 components on the train crops, 45\% are smaller than 50\,px.
+
+\paragraph{Filter study on the 348 val crops} (labels made the same way from the val maps):
+\begin{center}\footnotesize
+\begin{tabular}{lccccccc}
+\toprule
+Min. area (px) & 0 & 25 & 50 & 100 & 200\\
+\midrule
+Label F1 & 0.7279 & 0.7282 & 0.7284 & 0.7296 & \textbf{0.7349}\\
+Precision / recall & 0.711 / 0.746 & 0.711 / 0.746 & 0.712 / 0.746 & 0.715 / 0.745 & 0.726 / 0.744\\
+Thin recall & 0.589 & 0.588 & 0.584 & 0.583 & 0.580\\
+Instances & 2866 & 2192 & 2037 & 1761 & 1215\\
+\bottomrule
+\end{tabular}\end{center}
+200\,px gains 0.0065 over 50\,px, just above the 0.005 margin, so it was trained.
+
+\section{Students}
+\begin{center}\scriptsize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{llcccccc}
+\multicolumn{8}{l}{F1 unless stated}\\
+\toprule
+Run & Train labels & Val crops & Test crops & Test photos & Thin R. crops & clDice crops & Val mAP50\\
+\midrule
+E11 seed 0 & SAM\,3 text, min 50, keep & 0.776 & 0.690 & 0.691 & 0.604 & 0.767 & 0.436\\
+E11 seed 1 & same & 0.779 & 0.696 & 0.688 & 0.626 & 0.776 & 0.425\\
+E11 seed 2 & same & 0.770 & 0.687 & 0.690 & 0.598 & 0.760 & 0.431\\
+Drop empty, seed 0 & SAM\,3 text, min 50, drop & 0.777 & \textbf{0.702} & \textbf{0.699} & 0.629 & 0.777 & 0.426\\
+Min 200, seed 0 & SAM\,3 text, min 200, keep & 0.774 & 0.693 & 0.692 & 0.611 & 0.774 & 0.444\\
+\midrule
+R0 seed 0 & GT, all crops & 0.804 & 0.731 & 0.707 & 0.500 & 0.797 & 0.540\\
+R1 seeds 0 / 1 / 2 & GT, 25\% of crops & 0.788--0.791 & 0.712--0.724 & 0.705--0.712 & 0.531--0.577 & 0.791--0.802 & 0.450\,(s0)\\
+R3 seed 0 & SAM\,2 zero-shot, GT boxes & 0.618 & 0.445 & 0.426 & 0.267 & 0.557 & 0.335\\
+\bottomrule
+\end{tabular}\end{center}
+R3 now also has test F1 under the shared protocol (it was missing in the E11 report). Val mAP50 is Ultralytics on the val crops (E11 seed 0, R0, R1 and R3 from their own runs).
+
+\paragraph{Paired differences} (B $-$ A, same images, each model at its own val threshold, 95\% CI over parent photos):
+\begin{center}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Test crops (1124, 148 photos)} & \multicolumn{2}{c}{Test photos (200)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+B $-$ A & F1 & Thin recall & F1 & Thin recall\\
+\midrule
+E11 (3 seeds) $-$ R1 (3 seeds) & $-0.029$ $[-0.044, -0.016]$ & $+0.055$ $[+0.020, +0.082]$ & $-0.018$ $[-0.030, -0.008]$ & $+0.087$ $[+0.047, +0.115]$\\
+E11 (3 seeds) $-$ R0 & $-0.040$ $[-0.056, -0.026]$ & $+0.110$ $[+0.050, +0.148]$ & $-0.017$ $[-0.032, -0.005]$ & $+0.134$ $[+0.080, +0.169]$\\
+E11 (3 seeds) $-$ R3 & $+0.246$ $[+0.219, +0.271]$ & $+0.342$ & $+0.264$ $[+0.239, +0.288]$ & $+0.347$\\
+\midrule
+Drop empty $-$ E11 seed 0 & $+0.012$ $[+0.003, +0.022]$ & $+0.026$ $[+0.004, +0.041]$ & $+0.008$ $[-0.000, +0.017]$ & $+0.033$ $[-0.005, +0.060]$\\
+Min 200 $-$ E11 seed 0 & $+0.003$ $[-0.003, +0.009]$ & $+0.008$ $[-0.020, +0.028]$ & $+0.000$ $[-0.008, +0.008]$ & $+0.021$ $[-0.020, +0.048]$\\
+\midrule
+E11 seed 1 $-$ seed 0 & $+0.006$ $[-0.003, +0.014]$ & $+0.022$ $[-0.003, +0.039]$ & $-0.003$ $[-0.011, +0.004]$ & $+0.021$ $[-0.028, +0.053]$\\
+E11 seed 2 $-$ seed 0 & $-0.003$ $[-0.013, +0.006]$ & $-0.006$ $[-0.033, +0.013]$ & $-0.001$ $[-0.010, +0.008]$ & $+0.048$ $[+0.007, +0.078]$\\
+\bottomrule
+\end{tabular}\end{center}
+Other metrics for the same pairs:
+\begin{itemize}
+\item E11 against R1, pooled: precision $-0.030$ $[-0.040, -0.019]$ on crops and $-0.038$ $[-0.049, -0.026]$ on photos. Recall $-0.028$ on crops, $+0.004$ on photos.
+clDice $-0.028$ and $-0.021$. Thin-crack precision equal ($+0.003$, $+0.001$).
+\item Drop empty: recall $+0.019$ $[+0.003, +0.037]$ and clDice $+0.010$ on crops. Precision is unchanged.
+\item Min 200: precision $+0.021$ / $+0.024$, recall $-0.017$ / $-0.024$, boundary F $+0.014$ / $+0.008$.
+\end{itemize}
+The full tables are in \texttt{results/e11b/}.
+
+\section{What I take from this}
+\begin{enumerate}
+\item \textbf{The E11 result is solid.} Three seeds agree within 0.01. The cost of having no annotation at all is now measured with paired intervals:
+about 0.03 F1 on crops and 0.02 on photos against 25\% GT masks, and 0.04 and 0.02 against all GT masks. On photos, the scale that matters
+for deployment, E11 is 0.02 from the fully supervised student.
+\item \textbf{The students learn different errors.} GT-trained students are precise but miss thin cracks. The SAM\,3-trained student finds more thin cracks and draws more false pixels
+around them. A student trained on both label sources could keep the two strengths; R2 and R5b in the budgeted experiments already point that way.
+\item \textbf{Empty labels should be dropped, not kept as background.} They are not background. Each one is a crop where the teacher missed a real crack, and keeping
+them teaches the student to miss it too. The measured gain is small and one seed. It agrees with the audit, and dropping costs nothing (10\% less training time).
+\item \textbf{Component filtering is not worth tuning.} The label quality is flat in the minimum area, and the one value the rule allowed changes only the precision/recall balance.
+\end{enumerate}
+
+\paragraph{Limits.}
+\begin{itemize}
+\item ``Drop empty'' and ``min 200'' are single seeds, and their intervals cover image sampling only. Seed-to-seed differences of E11 reach 0.006 F1 on crops.
+\item R0 and R3 have one seed.
+\item All labels are made on the crops. The full-photo context strategy (+0.06 label F1 in E11a) cannot be used for training: the official Crack500 release (the Google Drive archive linked from \texttt{github.com/fyangneil/pavement-crack-detection}) has full photos only for val (50) and test (200). Its \texttt{train.txt} lists the 1896 train crops and no train photos. I checked the archive's file index on 15 December 2026.
+\item The val GT was used for the filter study, for the student thresholds and for the best epoch, as in E11. The train GT was used only for the audit.
+\item External sets for E11 are in the X1 report (seed 0).
+\end{itemize}
+
+\section{Next steps}
+\begin{enumerate}
+\item Seeds 1 and 2 of ``drop empty''. If the gain holds, make it the default for the SAM\,3 text labels.
+\item Full-photo labels are not possible with the released data (see Limits). A partial alternative: stitch each train photo's crops back together at their offsets (encoded in the crop names) and label the mosaic, which gives SAM\,3 some of the missing context.
+\item A student trained on 25\% GT + SAM\,3 text labels for the rest, to test whether the two error types combine.
+\end{enumerate}
+
+\section*{Files}
+\begin{itemize}
+\item Notebook: \texttt{label\_distill\_notebooks/}\allowbreak\texttt{E11b\_labels\_filters\_seeds.ipynb}, built by \texttt{scripts/build\_label\_distill\_notebooks.py}.
+\item Executed copy: \texttt{e11b-labels-filters-seeds-runned.ipynb} in \texttt{label\_distill\_notebooks/runned/}.
+\item Code: \texttt{scripts/e11\_labels.py}, \texttt{scripts/train\_student.py}; tests: \texttt{tests/test\_e11\_labels.py}.
+\item Results: \texttt{results/e11b/}, including the table, the paired comparisons, the label metadata and audits, the filter study,
+the seed-pooled comparisons (\texttt{e11b\_pooled.json} from Kaggle; \texttt{e11b\_pooled\_vs\_R1\_3seeds.json} computed locally from the per-image counts)
+and the SHA-256 of the four new \texttt{best.pt} files.
+\end{itemize}
+\end{document}

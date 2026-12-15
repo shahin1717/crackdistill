@@ -1,0 +1,159 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
+\hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\title{\textbf{CrackDistill: Experiment X1}\\\large Cross-dataset generalization: every Crack500 model on CFD, DeepCrack and GAPs384}
+\author{Shahin Alakbarov}\date{15 December 2026}
+\begin{document}\maketitle\sloppy
+
+\section*{Summary}
+All 21 models were trained or selected on Crack500 and then run, unchanged, on three independent crack datasets. Each threshold was chosen on the
+Crack500 val crops, never on the external sets. This covers the Trello card ``Cross-Dataset Generalization'' and the item ``external data'' on the E11 card.
+\begin{itemize}
+\item \textbf{Fine-tuned SAM with GT boxes transfers best:} mean external F1 0.745 for SAM\,3 box fine-tuned and 0.729 for SAM\,2.1 fine-tuned. But
+these get a GT box for every crack (oracle prompts), so they are an upper reference, not a deployable model.
+\item \textbf{Without prompts, SAM\,3 text is the best model} (mean 0.598). The best YOLO student reaches 0.550 (R5b) and the median about 0.51.
+\item \textbf{The students hold up on CFD and DeepCrack but fail on GAPs384} (German asphalt: F1 0.11--0.34, against 0.42 for SAM\,3 text and 0.68 for the box models).
+\item \textbf{The Crack500 ranking does not predict transfer.} R0 (all GT masks) is the best student on Crack500 val (0.804) but is in the middle
+externally (0.507), below R1 trained on 25\% of the masks (seed mean 0.528). R2 (25\% GT + SAM\,2 labels) beats R1 on Crack500 val in all three seeds but loses
+to it externally (seed means 0.489 against 0.528), mostly on GAPs384, where every R2 seed is below every R1 seed.
+\item \textbf{One seed is not enough externally.} The three seeds of one recipe differ by up to 0.12 F1 on DeepCrack (R2: 0.617--0.738) and 0.09 on GAPs384 (R4),
+against at most 0.005 on Crack500 val.
+\item \textbf{SAM labels help a lot when GT is scarcest:} R5b (10\% GT + SAM labels) beats R5a (10\% GT only) on all three sets: $+0.077$, $+0.208$, $+0.122$
+(paired 95\% CIs all above zero). E11 (SAM\,3 text labels, no annotation) beats R3 (zero-shot SAM\,2 labels with GT boxes) on all three: $+0.064$, $+0.218$, $+0.136$.
+\item \textbf{Students trained on GT are badly calibrated out of domain.} At the default threshold 0.5, R0 drops to F1 0.31 on CFD and 0.08 on GAPs384 (0.59 and 0.19 at its val threshold 0.15).
+E11 and the SAM models change little between the two thresholds.
+\end{itemize}
+
+\section{Setup}
+\begin{itemize}
+\item \textbf{External test sets} (Kaggle dataset \texttt{crack-ood-eval}, built by \texttt{scripts/prepare\_ood\_datasets.py}):
+CFD, 118 city-asphalt images of 480$\times$320 with thin cracks; DeepCrack, 237 test images of 544$\times$384 from 60 parent photos (concrete, asphalt, stone);
+GAPs384, 509 crops of 540$\times$640 or 540$\times$440 from 286 parent images (German asphalt).
+\item \textbf{Independence} (\texttt{results/integrity/ood\_independence.json}): no external image copies or nearly copies a Crack500 image, or an image of another
+external set, in any rotation. The highest correlation is 0.947, below the 0.95 cut-off. Whether SAM's pre-training data contains these sets cannot be checked and is unknown.
+\item \textbf{Models (21):} YOLOv11n-seg students R0, R1 (3 seeds), R2 (3 seeds), R3, R4 (3 seeds), R5a, R5b, E11 (seed 0);
+SAM\,2.1 Large zero-shot and fine-tuned on 100\% (E7), 25\% (R2's teacher) and 10\% (R5b's teacher) of the train crops; SAM\,3 text ``crack'' zero-shot;
+SAM\,3 box zero-shot and fine-tuned (E8, seed 0). All 21 inputs were found; nothing was skipped.
+\item \textbf{Protocol:} the shared evaluator \texttt{crack\_eval.py}. Every model runs once on the whole image (the images are crop-sized).
+The threshold is chosen on the 348 Crack500 val crops in the same notebook; SAM\,3 text is frozen at 0.20 (from E6b, as in E10 and E11).
+Box models get one GT box per crack component; SAM\,3 text and the students get nothing. Intervals resample parent images (1000 bootstraps).
+\item \textbf{Check:} the val-crop F1 of every model matches its earlier shared-protocol value (for example SAM\,3 text 0.728, SAM\,3 box fine-tuned 0.837, R0 0.804).
+\end{itemize}
+
+\section{Results}
+F1 at the threshold chosen on the Crack500 val crops; the val crop column is in domain, for reference. Sorted by the mean over the three external sets.
+\begin{center}\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llccccc}
+\toprule
+Model & Prompt & Crack500 val & CFD & DeepCrack & GAPs384 & Mean external\\
+\midrule
+SAM\,3 box fine-tuned (E8) & GT boxes & 0.837 & \textbf{0.673} & \textbf{0.885} & 0.676 & \textbf{0.745}\\
+SAM\,2.1 fine-tuned 100\% (E7) & GT boxes & 0.840 & 0.639 & 0.871 & \textbf{0.678} & 0.729\\
+SAM\,2.1 fine-tuned 10\% & GT boxes & 0.824 & 0.584 & 0.853 & 0.638 & 0.691\\
+SAM\,2.1 fine-tuned 25\% & GT boxes & 0.828 & 0.549 & 0.856 & 0.651 & 0.685\\
+\textbf{SAM\,3 text} & \textbf{``crack''} & 0.728 & 0.572 & 0.803 & 0.418 & \textbf{0.598}\\
+\midrule
+R5b: 10\% GT + SAM labels & none & 0.805 & 0.589 & 0.765 & 0.296 & 0.550\\
+R1: 25\% GT only (3 seeds) & none & 0.789 & 0.544 & 0.747 & 0.294 & 0.528\\
+R4: 25\% GT + self-labels (3 seeds) & none & 0.795 & 0.544 & 0.691 & 0.289 & 0.508\\
+R0: all GT & none & 0.804 & 0.593 & 0.736 & 0.193 & 0.507\\
+E11: SAM\,3 text labels, no GT & none & 0.777 & 0.535 & 0.696 & 0.247 & 0.492\\
+R2: 25\% GT + SAM labels (3 seeds) & none & 0.803 & 0.567 & 0.686 & 0.212 & 0.489\\
+R5a: 10\% GT only & none & 0.786 & 0.512 & 0.557 & 0.173 & 0.414\\
+R3: zero-shot SAM\,2 labels & none & 0.618 & 0.471 & 0.478 & 0.111 & 0.353\\
+\midrule
+SAM\,3 box zero-shot & GT boxes & 0.562 & 0.173 & 0.472 & 0.524 & 0.390\\
+SAM\,2.1 zero-shot & GT boxes & 0.538 & 0.162 & 0.474 & 0.527 & 0.388\\
+\bottomrule
+\end{tabular}\end{center}
+For R1, R2 and R4 the row is the mean of the three seeds. Seed ranges (F1):
+\begin{center}\footnotesize
+\begin{tabular}{lccccc}
+\toprule
+Recipe & Crack500 val & CFD & DeepCrack & GAPs384 & Mean external\\
+\midrule
+R1 & 0.786--0.791 & 0.536--0.555 & 0.728--0.775 & 0.286--0.309 & 0.519--0.539\\
+R2 & 0.801--0.805 & 0.552--0.580 & 0.617--0.738 & 0.198--0.222 & 0.456--0.510\\
+R4 & 0.793--0.796 & 0.529--0.556 & 0.658--0.718 & 0.251--0.342 & 0.487--0.532\\
+\bottomrule
+\end{tabular}\end{center}
+The full tables (precision, recall, IoU, clDice, boundary F, thin-crack recall and precision, false positives per megapixel, F1 intervals, time) are in
+\texttt{results/x1/score\_log.txt}. Time per image on a T4: students 20--50\,ms, SAM\,2.1 about 255\,ms, SAM\,3 about 3.0--3.4\,s.
+
+\paragraph{Paired differences} (B $-$ A on the same images, each model at its own val threshold, 95\% CI over parent images; seed 0 where there are seeds):
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+B $-$ A, F1 & CFD & DeepCrack & GAPs384\\
+\midrule
+R5b $-$ R5a (SAM labels, 10\% GT) & $+0.077$ $[+0.055, +0.101]$ & $+0.208$ $[+0.068, +0.351]$ & $+0.122$ $[+0.097, +0.148]$\\
+E11 $-$ R3 (SAM\,3 text vs SAM\,2 zero-shot labels) & $+0.064$ $[+0.019, +0.114]$ & $+0.218$ $[+0.083, +0.320]$ & $+0.136$ $[+0.111, +0.159]$\\
+R2 $-$ R1 (SAM labels, 25\% GT), seed 0 & $+0.033$ $[+0.013, +0.050]$ & $+0.001$ $[-0.034, +0.045]$ & $-0.087$ $[-0.109, -0.064]$\\
+R2 $-$ R0 (25\% GT + SAM vs all GT) & $-0.024$ $[-0.043, -0.007]$ & $+0.002$ $[-0.047, +0.067]$ & $+0.030$ $[+0.007, +0.053]$\\
+E11 $-$ SAM\,3 text (student vs its teacher) & $-0.037$ $[-0.054, -0.020]$ & $-0.108$ $[-0.195, -0.038]$ & $-0.172$ $[-0.198, -0.144]$\\
+SAM\,3 text $-$ R0 & $-0.021$ $[-0.048, +0.007]$ & $+0.068$ $[+0.014, +0.129]$ & $+0.226$ $[+0.199, +0.252]$\\
+SAM\,3 box ft $-$ SAM\,2.1 ft 100\% & $+0.034$ $[+0.026, +0.041]$ & $+0.014$ $[+0.004, +0.024]$ & $-0.002$ $[-0.009, +0.006]$\\
+SAM\,3 box ft $-$ SAM\,3 box zero-shot & $+0.500$ $[+0.459, +0.531]$ & $+0.413$ $[+0.259, +0.507]$ & $+0.152$ $[+0.132, +0.171]$\\
+\bottomrule
+\end{tabular}\end{center}
+Where the F1 differences come from:
+\begin{itemize}
+\item E11 against R3: recall (CFD $+0.33$, GAPs384 $+0.55$) and thin-crack recall (CFD $+0.33$, GAPs384 $+0.58$).
+\item Fine-tuning SAM\,3 box: precision ($+0.48$ on CFD, $+0.56$ on DeepCrack). The zero-shot box masks fill the box, so their recall is already high.
+\item SAM\,3 text against R0: recall and thin-crack recall (thin-crack recall $+0.37$ on CFD, $+0.45$ on GAPs384). R0 keeps the higher precision.
+\end{itemize}
+
+\paragraph{Threshold transfer.} At the default threshold 0.5 instead of the val threshold:
+\begin{center}\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{F1 at val threshold} & \multicolumn{3}{c}{F1 at 0.5}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model (val threshold) & CFD & DeepCrack & GAPs384 & CFD & DeepCrack & GAPs384\\
+\midrule
+R0 (0.15) & 0.593 & 0.736 & 0.193 & 0.311 & 0.747 & 0.075\\
+R2 seed 0 (0.15) & 0.569 & 0.738 & 0.222 & 0.358 & 0.730 & 0.079\\
+E11 (0.30) & 0.535 & 0.696 & 0.247 & 0.526 & 0.730 & 0.241\\
+SAM\,3 text (0.20) & 0.572 & 0.803 & 0.418 & 0.626 & 0.758 & 0.442\\
+SAM\,3 box ft (0.45) & 0.673 & 0.885 & 0.676 & 0.675 & 0.885 & 0.677\\
+\bottomrule
+\end{tabular}\end{center}
+The students trained on GT masks give low probabilities on unfamiliar surfaces, so their result depends on a threshold that was set on Crack500.
+E11 learned from SAM\,3's masks, which are probably wider and more confident than GT, and is far less sensitive. All numbers in this report keep the val threshold;
+tuning on the external sets would be a different, easier protocol.
+
+\section{What I take from this}
+\begin{enumerate}
+\item \textbf{GAPs384 is the real test.} CFD and DeepCrack look enough like Crack500 for the students to keep about 65--98\% of their in-domain F1. On GAPs384
+they keep 18--43\%, while the prompted or fine-tuned SAM models keep about 57--81\%. The size of SAM's pre-training is what transfers. A 2.8M-parameter student
+trained on 1896 crops of one city does not get that.
+\item \textbf{More Crack500 supervision makes the student more Crack500-specific.} R0 (all masks) and R2 (25\% GT + Crack500-tuned SAM labels) are the best students in
+domain and among the weakest on GAPs384. R1 (25\% GT only) transfers better than both. A plausible reason, not tested here: more and denser Crack500 labels fit the
+student to Crack500's crack width and surface.
+\item \textbf{SAM labels help transfer when the GT is very small or absent.} With 10\% GT, adding SAM labels improves all three sets by 0.08--0.21. With no GT, SAM\,3 text
+labels (E11) beat zero-shot SAM\,2 labels with GT boxes (R3) everywhere. With 25\% GT the effect turns negative on GAPs384.
+\item \textbf{E11 is not better than the GT students externally} (0.492; R0 0.507, R1 0.528, R2 0.489). It stays well below its teacher (mean 0.598), so on new data the
+student does not keep what SAM\,3 text knows. On Crack500 the student beat its teacher on crops (E11 report).
+\item \textbf{External claims need seeds.} Seed spread on DeepCrack (up to 0.12) is larger than most of the differences between recipes. The seed-0 paired intervals above are
+conditional on that seed. Only the R1/R2 GAPs384 ordering holds across all seeds.
+\end{enumerate}
+
+\paragraph{Limits.}
+\begin{itemize}
+\item Single seed for R0, R3, R5a, R5b and E11. R1, R2 and R4 have three seeds, but the paired intervals use seed 0 only.
+\item Box models use GT boxes taken from the external set's own masks: oracle information that SAM\,3 text and the students do not get.
+\item Thresholds come from Crack500, which handicaps the poorly calibrated students; this is intended.
+\item The datasets draw crack width differently. I did not measure this, and it lowers the pixel scores of every model when crossing datasets.
+\item SAM's possible exposure to these images during pre-training is unknown.
+\end{itemize}
+
+\section{Files}
+\begin{itemize}
+\item Notebook: \texttt{teacher\_notebooks/X1\_cross\_dataset.ipynb}, built by \texttt{scripts/build\_teacher\_notebooks.py}.
+\item Executed copy: \texttt{teacher\_notebooks/runned/}\allowbreak\texttt{x1-cross-dataset-runned.ipynb}.
+\item Tables: \texttt{results/x1/x1\_f1\_table.csv}, \texttt{score\_log.txt}, \texttt{compare\_log.txt}.
+\item Maps, per-image counts and failure panels: Kaggle output \texttt{x1\_eval.zip} (212\,MB).
+\end{itemize}
+\end{document}
