@@ -231,6 +231,398 @@ shutil.copy("runs/eval/summary.json", "/kaggle/working/results/sam3_label_maps_s
 shutil.copy("runs/eval_student/summary.json", "/kaggle/working/results/e11_student_summary.json")"""
 
 
+E11B_INTRO = """# E11b: SAM 3 text pseudo-labels: generation separate from the GT audit, filter study, seeds 1-2 (Trello: Experiment 11)
+**Questions:** (1) is E11 reproducible over training seeds? (2) do the empty labels and the small-component filter matter?
+
+* **Step 1, maps:** SAM 3 text "crack" on the val and train crops, pinned as in E10/E11 (`sam3@31cb7e6`, revision
+  `3c879f3`, cutoff 0.05). The val crops must reproduce E10 (F1 0.728 at the frozen threshold 0.20) first.
+* **Step 2, generation (no GT):** `scripts/e11_labels.py generate` reads the image list and the maps only; it takes no GT
+  path. Train label sets: `min50_keep` (= E11: components >= 50 px, empty labels kept as background images; checked
+  file by file against E11's manifest when the E11 output is attached), `min50_drop` (crops with an empty label left out)
+  and `min{A}_keep` (see Step 3).
+* **Step 3, audit (after generation):** `e11_labels.py audit` rasterises the polygons as the trainer sees them and scores
+  them against the GT. **Val crops:** the filter study (min area 0 / 25 / 50 / 100 / 200 px); rule fixed in advance: keep
+  50 px unless another value gains >= 0.005 val label F1. **Train crops:** reported only, never used for a choice.
+  `A` = the study's choice if it is not 50, otherwise 0 (no filter), so the filter's effect on the student is measured.
+* **Step 4, students** (A4 recipe as R0-R5b/E11, 150 epochs, one T4 each, two at a time):
+  round 1: `min50_keep` seeds 1 and 2 (E11 repeats); round 2: `min50_drop` seed 0 and `min{A}_keep` seed 0 (vs E11 seed 0).
+* **Step 5, shared protocol** (`crack_eval.py`, thresholds from val, photos tiled): the new students next to E11 seed 0,
+  R0, R1 (3 seeds) and R3; paired differences of every metric with 95% intervals over parent photos; E11 pooled over its
+  3 seeds against R0 / R1 / R3.
+
+**Attach:** `distill-datasetforme`, `crackdistill-students`, and the output of the **E11** notebook (its `best.pt` and
+`results/labels_label_manifest.csv`; optional but needed for the seed-0 comparisons). **Secret:** `HF_TOKEN`.
+**Accelerator:** GPU T4 x2, Internet on. **Time:** ~7 h (maps ~1 h, two training rounds ~2.5 h each, scoring ~30 min).
+**Download:** `e11b_eval.zip`."""
+
+
+def e11b_cells():
+    """Steps 1-5 of E11b (after the shared environment, file and dataset cells)."""
+    from scripts.build_teacher_notebooks import (E10_FROZEN, E10_VAL, GPU_RUN, RUN, SAM3_COMMIT, SAM3_ENV,
+                                                 SAM3_HF_REVISION)
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    assert env != SAM3_ENV
+    thr = E10_FROZEN["valcrop"]
+    files = ["sam2_teacher_finetune", "sam_bakeoff", "crack_eval", "e11_labels", "train_student"]
+    writes = [make_cell("code", f"%%writefile scripts/{f}.py\n{(ROOT / 'scripts' / f'{f}.py').read_text()}") for f in files]
+    setup = "!pip install -q scikit-image\nimport json, sys\nfrom pathlib import Path\nsys.path.insert(0, '.')\n" \
+            "CRACK500 = Path('data/datasets/crack500').resolve()\n" \
+            "assert (CRACK500 / 'traincrop').exists(), '[FATAL] attach distill-datasetforme'\n" + RUN + "\n" + env + "\n" + GPU_RUN
+    step1 = f"""# ── Step 1: SAM 3 text maps of the val and train crops (no GT, no boxes) ──
+assert HF_OK, "[STOP] no access to facebook/sam3: attach the HF_TOKEN secret to this notebook and re-run"
+THR = {thr}
+ARGS = "--model sam3_text --prompt crack --sam3-revision {SAM3_HF_REVISION}"
+predict_all([(PY3, ARGS, "sam3_text_crack", "valcrop", "direct")])
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models sam3_text_crack --freeze valcrop={{THR:.2f}}")
+f1 = json.loads(Path("runs/eval/summary.json").read_text())["sam3_text_crack"]["splits"]["valcrop"]["val_tuned"]["f1"]
+print(f"[Confirm] SAM 3 text on the val crops: F1 {{f1:.3f}}, E10 {E10_VAL['valcrop']:.3f}")
+assert abs(f1 - {E10_VAL['valcrop']}) < 0.01, "[STOP] the label generator does not reproduce E10"
+predict_all([(PY3, ARGS, "sam3_text_crack", "traincrop", "direct")])
+assert not FAILED, FAILED
+MAPS = Path("runs/eval/sam3_text_crack")
+print("[maps]", {{sp: len(list((MAPS / sp).glob("*.png"))) for sp in ("valcrop", "traincrop")}})"""
+    step2 = """# ── Step 2: label generation from the maps only (the generator takes no GT path) ──
+import csv
+from scripts.e11_labels import generate
+LAB = Path("runs/labels")
+gen = {}
+for name, area, empty in (("min50_keep", 50, "keep"), ("min50_drop", 50, "drop")):
+    gen[name] = generate(MAPS / "traincrop", CRACK500 / "traincrop", THR, area, empty, LAB / name)
+    print(f"[generate] {name}: " + json.dumps({k: v for k, v in gen[name].items() if k != "maps_meta"}))
+# E11 reproduction: the min50_keep labels against E11's own label manifest, file by file (when its output is attached)
+old = sorted(Path("/kaggle/input").rglob("labels_label_manifest.csv"))
+if old:
+    with open(old[0], newline="") as f:
+        e11 = {r["stem"]: r["label_sha256"] for r in csv.DictReader(f)}
+    with open(LAB / "min50_keep" / "generate_manifest.csv", newline="") as f:
+        now = {r["stem"]: r["label_sha256"] for r in csv.DictReader(f)}
+    same = sum(e11.get(k) == v for k, v in now.items())
+    print(f"[E11 check] {same} of {len(now)} label files identical to E11's ({old[0]})")
+else:
+    print("[E11 check] E11 output not attached: label files not compared")"""
+    step3 = """# ── Step 3: audit after generation. Val crops: filter study (selection); train crops: reported only ──
+from scripts.e11_labels import audit, study
+st = study(MAPS / "valcrop", CRACK500 / "valcrop", THR, [0, 25, 50, 100, 200], LAB / "val_study")
+print(f"[study] val crops, rule: {st['rule']}")
+for r in st["rows"]:
+    print(f"  min area {r['min_area']:>3}: F1 {r['f1']:.4f}  P {r['precision']:.3f}  R {r['recall']:.3f}  thin R {r['thin_recall']:.3f}  "
+          f"thin P {r['thin_precision']:.3f}  instances {r['instances']}  empty labels {r['empty_label_crops']}")
+A = st["chosen"] if st["chosen"] != 50 else 0
+print(f"[study] chosen {st['chosen']} px -> second variant min{A}_keep")
+gen[f"min{A}_keep"] = generate(MAPS / "traincrop", CRACK500 / "traincrop", THR, A, "keep", LAB / f"min{A}_keep")
+AUD = {}
+for name in gen:
+    AUD[name] = audit(LAB / name, CRACK500 / "traincrop")
+    a = AUD[name]
+    print(f"[audit, train, reported only] {name:<11} F1 {a['f1']:.3f}  P {a['precision']:.3f}  R {a['recall']:.3f}  "
+          f"thin R {a['thin_recall']:.3f}  empty labels {a['empty_label_crops']} (holding {a['gt_pixels_in_empty_label_crops']:.1%} of the GT pixels)")"""
+    step4 = """# ── Step 4: students, two at a time (one T4 each, same recipe as E11) ──
+import subprocess, threading, time
+from scripts.e11_labels import dataset
+DS = {}
+for name in gen:
+    DS[name] = dataset(LAB / name, "data/datasets/crack500_yolo", f"data/datasets/e11_{name}")
+    print(f"[dataset] {name}: {DS[name]}")
+RES = Path("/kaggle/working/results")
+RES.mkdir(parents=True, exist_ok=True)
+def train_pair(jobs):
+    def worker(g, name, data, seed):
+        log = Path(f"runs/logs/train_{name}.log")
+        t0 = time.time()
+        ok = subprocess.run(f"CUDA_VISIBLE_DEVICES={g} python scripts/train_student.py --data {data} --name {name} "
+                            f"--seed {seed} --out {RES} > {log} 2>&1", shell=True).returncode == 0
+        print(f"[gpu{g}] {'done' if ok else 'FAILED'} {name} in {(time.time() - t0) / 3600:.2f} h", flush=True)
+        if not ok:
+            FAILED.append(name)
+            print(log.read_text()[-3000:], flush=True)
+    ts = [threading.Thread(target=worker, args=(g, *j)) for g, j in enumerate(jobs)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+train_pair([("e11_min50_keep_s1", DS["min50_keep"]["yaml"], 1), ("e11_min50_keep_s2", DS["min50_keep"]["yaml"], 2)])
+train_pair([("e11_min50_drop_s0", DS["min50_drop"]["yaml"], 0), (f"e11_min{A}_keep_s0", DS[f"min{A}_keep"]["yaml"], 0)])
+assert not FAILED, FAILED
+for p in sorted(RES.glob("e11_*.json")):
+    print(p.read_text())"""
+    step5 = """# ── Step 5: the students under the shared protocol, paired differences ──
+import pandas as pd
+from scripts.crack_eval import paired_metrics_ci, read_per_image_csv, POOLED
+pd.set_option("display.width", 250)
+inp = Path("/kaggle/input")
+M = {n: json.loads((RES / f"{n}.json").read_text())["best_pt"] for n in
+     ("e11_min50_keep_s1", "e11_min50_keep_s2", "e11_min50_drop_s0", f"e11_min{A}_keep_s0")}
+e11 = sorted(q for q in inp.rglob("best.pt") if "sam3_text_p0_seed0" in str(q))
+if e11:
+    M["e11_min50_keep_s0"] = str(e11[0])
+STU = {q.stem: q for q in inp.rglob("*.pt") if q.stem in ("R0_s0", "R1_s0", "R1_s1", "R1_s2", "R3_s0")}
+M.update({k: str(v) for k, v in sorted(STU.items())})
+print("[models]", json.dumps(M, indent=1))
+SPLITS = ("valcrop", "testcrop", "valdata", "testdata")
+predict_all([("python", f"--model yolo --weights {w}", n, sp, "auto") for n, w in M.items() for sp in SPLITS])
+assert not FAILED, FAILED
+assert run(f"python scripts/crack_eval.py score --crack500 {CRACK500} --out runs/eval --models {' '.join(M)}")
+s = json.loads(Path("runs/eval/summary.json").read_text())
+rows = [{"model": n, **{f"{sp} F1": s[n]["splits"][sp]["val_tuned"]["f1"] for sp in SPLITS},
+         "test crops thin R": s[n]["splits"]["testcrop"]["val_tuned"]["thin_recall"],
+         "test crops clDice": s[n]["splits"]["testcrop"]["val_tuned"]["cldice"],
+         "val mAP50": json.loads((RES / f"{n}.json").read_text())["val_mask_mAP50"] if (RES / f"{n}.json").exists() else None}
+        for n in M]
+df = pd.DataFrame(rows)
+print(df.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+df.to_csv(RES / "e11b_table.csv", index=False)
+seeds = [n for n in ("e11_min50_keep_s0", "e11_min50_keep_s1", "e11_min50_keep_s2") if n in M]
+for sp in ("testcrop", "testdata"):
+    v = [s[n]["splits"][sp]["val_tuned"]["f1"] for n in seeds]
+    print(f"[seeds] E11 {sp}: F1 " + " / ".join(f"{x:.3f}" for x in v) + f"  mean {sum(v) / len(v):.3f}  range {max(v) - min(v):.3f}")
+# paired comparisons (b - a), each model at its own val threshold, 95% CI over parent photos
+PAIRS = [("e11_min50_keep_s0", "e11_min50_drop_s0"), ("e11_min50_keep_s0", f"e11_min{A}_keep_s0"),
+         ("e11_min50_keep_s0", "e11_min50_keep_s1"), ("e11_min50_keep_s0", "e11_min50_keep_s2")]
+for a_, b_ in PAIRS:
+    if a_ in M and b_ in M:
+        run(f"python scripts/crack_eval.py compare --out runs/eval --a {a_} --b {b_} --split testcrop testdata")
+# E11 pooled over its seeds (per-image counts summed over the seeds) against the references
+def rows_of(n, sp):
+    return read_per_image_csv(Path("runs/eval") / n / sp / f"per_image_thr{s[n]['splits'][sp]['val_tuned']['threshold']:.2f}.csv")
+pooled = {}
+for ref in ("R0_s0", "R1_s0", "R3_s0"):
+    if ref not in M:
+        continue
+    for sp in ("testcrop", "testdata"):
+        per = [rows_of(n, sp) for n in seeds]
+        summed = [{k: (sum(r[k] for r in rs) if k not in ("stem", "parent") else rs[0][k]) for k in rs[0]} for rs in zip(*per)]
+        ra = rows_of(ref, sp)
+        assert [r["stem"] for r in ra] == [r["stem"] for r in summed]
+        d = paired_metrics_ci(ra, summed, [r["parent"] for r in ra])     # ratios: summing over seeds pools them
+        pooled[f"{ref}_vs_E11pooled_{sp}"] = d
+        print(f"[pooled] E11 ({len(seeds)} seeds) - {ref} on {sp}: F1 {d['f1']['diff']:+.3f} [{d['f1']['ci95'][0]:+.3f}, {d['f1']['ci95'][1]:+.3f}]  "
+              f"thin R {d['thin_recall']['diff']:+.3f}  clDice {d['cldice']['diff']:+.3f}")
+(RES / "e11b_pooled.json").write_text(json.dumps(pooled, indent=1) + "\\n")
+json.dump({"generate": gen, "audit_train": AUD, "study_val": st, "A": A}, open(RES / "e11b_labels.json", "w"), indent=1)
+import shutil
+for n in M:
+    if n.startswith("e11_") and n != "e11_min50_keep_s0":
+        shutil.copy(M[n], RES / f"{n}_best.pt")
+!zip -qr e11b_eval.zip results runs/labels runs/eval runs/logs -x 'runs/eval/R*/*.png' 'runs/eval/e11_*/*.png' 'runs/labels/*/labels/*' && ls -lh e11b_eval.zip
+print("Failed:", FAILED or "none")"""
+    return writes + [make_cell("code", setup), make_cell("code", step1), make_cell("code", step2),
+                     make_cell("code", step3), make_cell("code", step4), make_cell("code", step5)]
+
+
+def e11b_notebook():
+    """E11b: the shared environment, file and dataset cells of the training notebooks, then e11b_cells()."""
+    nb = generate_training_notebook("sam3_text_p0", "E11b", "E11b", CFG, seed=0, prompt_type="none", arm="sam3_text_p0")
+    cells = []
+    for c in nb["cells"]:
+        cells.append(c)
+        if "".join(c["source"]).startswith("# ── Step 2"):
+            break
+    else:
+        raise AssertionError("Step 2 cell not found")
+    cells[0] = make_cell("markdown", E11B_INTRO)
+    nb["cells"] = cells + e11b_cells()
+    return nb
+
+
+E11C_INTRO = """# E11c: SAM 3 text labels with context, from photo mosaics rebuilt out of the train crops (Trello: Experiment 11)
+**Question:** does labelling with context help the student? E11a showed +0.06 label F1 on val / test crops when SAM 3
+predicts on the full photo and the crop is cut out, but the official Crack500 release has no full train photos (its
+`train.txt` lists the 1896 crops only). Each crop name holds its position in the photo (`<photo>_<x>_<y>`, checked on the
+50 val photos), so each train photo is rebuilt in part from its own crops (median 75% of the crops' bounding box,
+uncovered cells filled with the photo's mean colour) and SAM 3 labels the mosaic.
+
+* **Step 1, mosaics** (`scripts/e11_mosaic.py build`, images only): 250 train and 50 val mosaics.
+* **Step 2, maps:** SAM 3 text "crack" on the mosaics, pinned as in E10/E11 (`sam3@31cb7e6`, revision `3c879f3`,
+  cutoff 0.05), then cut back into one map per crop.
+* **Step 3, val check (reported, no selection):** mosaic maps against crop maps on the 348 val crops at the frozen
+  threshold 0.20, paired over photos. The crop maps must reproduce E10's F1 0.728 first.
+* **Step 4, labels (no GT):** `e11_labels.py generate`, settings fixed from E11b: 50 px components, crops with an empty
+  label dropped. The crop-map labels must equal E11b's `min50_drop` set (same SHA-256). Train audit of both, paired
+  (reported only).
+* **Step 5, students** (E11 recipe, one T4 each): mosaic labels, seeds 0 and 1.
+* **Step 6, shared protocol:** the two new students next to E11b's `min50_drop` seed 0 (crop labels, same recipe and
+  seed: **the main comparison, only the labels differ**), R0 and R1 (3 seeds); paired differences with 95% intervals.
+
+**Attach:** `distill-datasetforme`, `crackdistill-students`, and the output of the **E11b** notebook (its
+`runs/eval/sam3_text_crack/` crop maps and `results/e11_min50_drop_s0_best.pt`). **Secret:** `HF_TOKEN`.
+**Accelerator:** GPU T4 x2, Internet on. **Time:** ~3 h (setup ~15 min, maps ~15 min, training ~2 h, scoring ~20 min).
+**Download:** `e11c_eval.zip`."""
+
+E11B_DROP_SHA = "e14340d1d87c29834d5a7208e9ebaf0b39a3a696f19bf4df568a5f7e2dbdbfe0"   # E11b min50_drop labels
+
+
+def e11c_cells():
+    """Steps 1-6 of E11c (after the shared environment, file and dataset cells)."""
+    from scripts.build_teacher_notebooks import E10_FROZEN, E10_VAL, GPU_RUN, RUN, SAM3_COMMIT, SAM3_ENV, SAM3_HF_REVISION
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    assert env != SAM3_ENV
+    thr = E10_FROZEN["valcrop"]
+    files = ["sam2_teacher_finetune", "sam_bakeoff", "crack_eval", "e11_labels", "e11_mosaic", "train_student"]
+    writes = [make_cell("code", f"%%writefile scripts/{f}.py\n{(ROOT / 'scripts' / f'{f}.py').read_text()}") for f in files]
+    setup = "!pip install -q scikit-image\nimport json, sys, subprocess\nfrom pathlib import Path\nsys.path.insert(0, '.')\n" \
+            "CRACK500 = Path('data/datasets/crack500').resolve()\n" \
+            "assert (CRACK500 / 'traincrop').exists(), '[FATAL] attach distill-datasetforme'\n" + RUN + "\n" + env + "\n" + GPU_RUN
+    step1 = f"""# ── Step 1: inputs from E11b, then the mosaics (images only, no masks) ──
+assert HF_OK, "[STOP] no access to facebook/sam3: attach the HF_TOKEN secret to this notebook and re-run"
+THR = {thr}
+REV = "{SAM3_HF_REVISION}"
+inp = Path("/kaggle/input")
+def find_dir(tail):
+    hits = sorted(d for d in inp.rglob(tail.split("/")[-1]) if d.is_dir() and d.as_posix().endswith(tail))
+    return hits[0] if hits else None
+CROPMAPS = {{sp: find_dir(f"runs/eval/sam3_text_crack/{{sp}}") for sp in ("valcrop", "traincrop")}}
+DROP0 = sorted(inp.rglob("e11_min50_drop_s0_best.pt"))
+if not (DROP0 and all(CROPMAPS.values())):          # fall back to the E11b archive if the output folders are not there
+    zips = sorted(inp.rglob("e11b_eval.zip"))
+    if zips:
+        !unzip -q -o "{{zips[0]}}" 'runs/eval/sam3_text_crack/*' 'results/e11_min50_drop_s0_best.pt' -d e11b_in
+        CROPMAPS = {{sp: Path(f"e11b_in/runs/eval/sam3_text_crack/{{sp}}") for sp in ("valcrop", "traincrop")}}
+        DROP0 = [Path("e11b_in/results/e11_min50_drop_s0_best.pt")]
+        print(f"[E11b] taken from {{zips[0]}}")
+assert DROP0 and all(CROPMAPS.values()), "[FATAL] attach the output of the E11b notebook (crop maps + e11_min50_drop_s0_best.pt)"
+for sp, n in (("valcrop", 348), ("traincrop", 1896)):
+    got = len(list(CROPMAPS[sp].glob("*.png")))
+    assert got == n, f"[FATAL] {{CROPMAPS[sp]}}: {{got}} crop maps, expected {{n}}"
+print("[E11b] crop maps", {{k: str(v) for k, v in CROPMAPS.items()}}, "\\n[E11b] drop seed 0:", DROP0[0])
+from scripts.e11_mosaic import build, cut, compare, labels
+MOS, MOSMAPS, CUT = Path("runs/mosaic"), Path("runs/mosaic_maps"), Path("runs/eval/sam3_text_mosaic")
+for sp in ("valcrop", "traincrop"):
+    m = build(CRACK500 / sp, MOS / sp)
+    cov = sorted(v["coverage"] for v in m["layout"].values())
+    print(f"[mosaic] {{sp}}: {{m['photos']}} photos from {{m['crops']}} crops, coverage of the bounding box median {{cov[len(cov) // 2]:.2f}}, min {{cov[0]:.2f}}")
+assert json.loads((MOS / "traincrop" / "layout.json").read_text())["crops"] == 1896"""
+    step2 = """# ── Step 2: SAM 3 text maps of the mosaics (one process per GPU), cut back into one map per crop ──
+def mosaic_predict(sp):
+    def worker(g):
+        log = Path(f"runs/logs/mosaic_{sp}_gpu{g}.log")
+        cmd = (f"CUDA_VISIBLE_DEVICES={g} {PY3} scripts/e11_mosaic.py predict --mosaics {MOS / sp} --out {MOSMAPS / sp} "
+               f"--sam3-revision {REV} --shard {g}/{NGPU} > {log} 2>&1")
+        t0 = time.time()
+        ok = subprocess.run(cmd, shell=True).returncode == 0
+        print(f"[gpu{g}] {'done' if ok else 'FAILED'} mosaics/{sp} in {(time.time() - t0) / 60:.1f} min", flush=True)
+        if not ok:
+            FAILED.append(cmd)
+            print(log.read_text()[-3000:], flush=True)
+    ts = [threading.Thread(target=worker, args=(g,)) for g in range(NGPU)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+for sp in ("valcrop", "traincrop"):
+    mosaic_predict(sp)
+    assert not FAILED, FAILED
+    c = cut(MOS / sp, MOSMAPS / sp, CUT / sp)
+    print(f"[cut] {sp}: {c['crops']} crop maps from {c['mosaics']} mosaics, {c['ms_per_mosaic']:.0f} ms per mosaic, "
+          f"revision {c['hf_revision']}")"""
+    step3 = f"""# ── Step 3: val check, mosaic maps vs crop maps on the same 348 val crops, frozen threshold (reported, no selection) ──
+RES = Path("/kaggle/working/results")
+RES.mkdir(parents=True, exist_ok=True)
+vc = compare(CROPMAPS["valcrop"], CUT / "valcrop", CRACK500 / "valcrop", THR, RES / "e11c_val_maps.json")
+print(f"[val maps] crop F1 {{vc['a']['f1']:.3f}} (E10 {E10_VAL['valcrop']:.3f})   mosaic F1 {{vc['b']['f1']:.3f}}")
+assert abs(vc["a"]["f1"] - {E10_VAL['valcrop']}) < 0.01, "[STOP] the crop maps do not reproduce E10"
+for k, v in vc["paired_b_minus_a"].items():
+    print(f"  {{k:<15}} {{vc['b'][k]:.3f}} - {{vc['a'][k]:.3f}} = {{v['diff']:+.3f}} [{{v['ci95'][0]:+.3f}}, {{v['ci95'][1]:+.3f}}]")
+print("  (E11a, full val photos instead of mosaics: F1 +0.058 [+0.030, +0.090])")"""
+    step4 = f"""# ── Step 4: labels from the maps only (settings fixed from E11b: 50 px, empty crops dropped); train audit reported only ──
+from scripts.e11_labels import generate, audit, dataset
+LAB = Path("runs/labels")
+gen = {{"crop_min50_drop": generate(CROPMAPS["traincrop"], CRACK500 / "traincrop", THR, 50, "drop", LAB / "crop_min50_drop"),
+       "mosaic_min50_drop": generate(CUT / "traincrop", CRACK500 / "traincrop", THR, 50, "drop", LAB / "mosaic_min50_drop")}}
+for n, g in gen.items():
+    print(f"[generate] {{n}}: " + json.dumps({{k: v for k, v in g.items() if k != "maps_meta"}}))
+assert gen["crop_min50_drop"]["labels_sha256"] == "{E11B_DROP_SHA}", "[STOP] the crop labels differ from E11b's min50_drop"
+AUD = {{n: audit(LAB / n, CRACK500 / "traincrop") for n in gen}}
+for n, a in AUD.items():
+    print(f"[audit, train, reported only] {{n:<17}} F1 {{a['f1']:.3f}}  P {{a['precision']:.3f}}  R {{a['recall']:.3f}}  thin R {{a['thin_recall']:.3f}}  "
+          f"empty labels {{a['empty_label_crops']}} (holding {{a['gt_pixels_in_empty_label_crops']:.1%}} of the GT pixels)")
+tl = labels(LAB / "crop_min50_drop", LAB / "mosaic_min50_drop", CRACK500 / "traincrop", RES / "e11c_train_labels.json")
+for k, v in tl["paired_b_minus_a"].items():
+    print(f"  train labels, mosaic - crop {{k:<15}} {{v['diff']:+.3f}} [{{v['ci95'][0]:+.3f}}, {{v['ci95'][1]:+.3f}}]")"""
+    step5 = """# ── Step 5: students on the mosaic labels, seeds 0 and 1 (one T4 each, E11 recipe) ──
+DS = dataset(LAB / "mosaic_min50_drop", "data/datasets/crack500_yolo", "data/datasets/e11c_mosaic_min50_drop")
+print(f"[dataset] {DS}")
+def train_pair(jobs):
+    def worker(g, name, data, seed):
+        log = Path(f"runs/logs/train_{name}.log")
+        t0 = time.time()
+        ok = subprocess.run(f"CUDA_VISIBLE_DEVICES={g} python scripts/train_student.py --data {data} --name {name} "
+                            f"--seed {seed} --out {RES} > {log} 2>&1", shell=True).returncode == 0
+        print(f"[gpu{g}] {'done' if ok else 'FAILED'} {name} in {(time.time() - t0) / 3600:.2f} h", flush=True)
+        if not ok:
+            FAILED.append(name)
+            print(log.read_text()[-3000:], flush=True)
+    ts = [threading.Thread(target=worker, args=(g, *j)) for g, j in enumerate(jobs)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+train_pair([("e11c_mosaic_drop_s0", DS["yaml"], 0), ("e11c_mosaic_drop_s1", DS["yaml"], 1)])
+assert not FAILED, FAILED
+for p in sorted(RES.glob("e11c_mosaic_drop_s*.json")):
+    print(p.read_text())"""
+    step6 = """# ── Step 6: shared protocol; main comparison: mosaic labels vs crop labels, same recipe and seed ──
+import pandas as pd, shutil
+from scripts.crack_eval import paired_metrics_ci, read_per_image_csv
+pd.set_option("display.width", 250)
+M = {n: json.loads((RES / f"{n}.json").read_text())["best_pt"] for n in ("e11c_mosaic_drop_s0", "e11c_mosaic_drop_s1")}
+M["e11_min50_drop_s0"] = str(DROP0[0])
+STU = {q.stem: q for q in inp.rglob("*.pt") if q.stem in ("R0_s0", "R1_s0", "R1_s1", "R1_s2")}
+M.update({k: str(v) for k, v in sorted(STU.items())})
+print("[models]", json.dumps(M, indent=1))
+SPLITS = ("valcrop", "testcrop", "valdata", "testdata")
+predict_all([("python", f"--model yolo --weights {w}", n, sp, "auto") for n, w in M.items() for sp in SPLITS])
+assert not FAILED, FAILED
+assert run(f"python scripts/crack_eval.py score --crack500 {CRACK500} --out runs/eval --models {' '.join(M)}")
+s = json.loads(Path("runs/eval/summary.json").read_text())
+rows = [{"model": n, **{f"{sp} F1": s[n]["splits"][sp]["val_tuned"]["f1"] for sp in SPLITS},
+         "test crops thin R": s[n]["splits"]["testcrop"]["val_tuned"]["thin_recall"],
+         "test crops P": s[n]["splits"]["testcrop"]["val_tuned"]["precision"],
+         "val mAP50": json.loads((RES / f"{n}.json").read_text())["val_mask_mAP50"] if (RES / f"{n}.json").exists() else None}
+        for n in M]
+df = pd.DataFrame(rows)
+print(df.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+df.to_csv(RES / "e11c_table.csv", index=False)
+for a_, b_ in (("e11_min50_drop_s0", "e11c_mosaic_drop_s0"), ("e11c_mosaic_drop_s0", "e11c_mosaic_drop_s1")):
+    run(f"python scripts/crack_eval.py compare --out runs/eval --a {a_} --b {b_} --split testcrop testdata")
+def rows_of(n, sp):
+    return read_per_image_csv(Path("runs/eval") / n / sp / f"per_image_thr{s[n]['splits'][sp]['val_tuned']['threshold']:.2f}.csv")
+def pooled_rows(names, sp):
+    per = [rows_of(n, sp) for n in names]
+    assert all([r["stem"] for r in p] == [r["stem"] for r in per[0]] for p in per)
+    return [{k: (sum(r[k] for r in rs) if k not in ("stem", "parent") else rs[0][k]) for k in rs[0]} for rs in zip(*per)]
+MOSAIC = ["e11c_mosaic_drop_s0", "e11c_mosaic_drop_s1"]
+REFS = {"R0_s0": ["R0_s0"], "R1_3seeds": [n for n in ("R1_s0", "R1_s1", "R1_s2") if n in M]}
+pooled = {}
+for ref, names in REFS.items():
+    if not names or not all(n in M for n in names):
+        continue
+    for sp in ("testcrop", "testdata"):
+        ra, rb = pooled_rows(names, sp), pooled_rows(MOSAIC, sp)
+        d = paired_metrics_ci(ra, rb, [r["parent"] for r in ra])
+        pooled[f"{ref}_vs_mosaic2seeds_{sp}"] = d
+        print(f"[pooled] mosaic (2 seeds) - {ref} on {sp}: F1 {d['f1']['diff']:+.3f} [{d['f1']['ci95'][0]:+.3f}, {d['f1']['ci95'][1]:+.3f}]  "
+              f"P {d['precision']['diff']:+.3f}  thin R {d['thin_recall']['diff']:+.3f}")
+(RES / "e11c_pooled.json").write_text(json.dumps(pooled, indent=1) + "\\n")
+json.dump({"generate": gen, "audit_train": AUD}, open(RES / "e11c_labels.json", "w"), indent=1)
+for n in MOSAIC:
+    shutil.copy(M[n], RES / f"{n}_best.pt")
+!zip -qr e11c_eval.zip results runs/labels runs/eval runs/logs runs/mosaic/*/layout.json -x 'runs/eval/R*/*.png' 'runs/eval/e11*/*.png' 'runs/labels/*/labels/*' && ls -lh e11c_eval.zip
+print("Failed:", FAILED or "none")"""
+    return writes + [make_cell("code", setup), make_cell("code", step1), make_cell("code", step2), make_cell("code", step3),
+                     make_cell("code", step4), make_cell("code", step5), make_cell("code", step6)]
+
+
+def e11c_notebook():
+    """E11c: the shared environment, file and dataset cells of the training notebooks, then e11c_cells()."""
+    nb = generate_training_notebook("sam3_text_p0", "E11c", "E11c", CFG, seed=0, prompt_type="none", arm="sam3_text_p0")
+    cells = []
+    for c in nb["cells"]:
+        cells.append(c)
+        if "".join(c["source"]).startswith("# ── Step 2"):
+            break
+    else:
+        raise AssertionError("Step 2 cell not found")
+    cells[0] = make_cell("markdown", E11C_INTRO)
+    nb["cells"] = cells + e11c_cells()
+    return nb
+
+
 README = f"""# Budgeted label distillation notebooks
 
 Plan: `docs/report/plan.pdf`. Built by `scripts/build_label_distill_notebooks.py`; do not edit by hand.
@@ -247,6 +639,8 @@ YOLOv11n-seg to the fully labelled model (A4: val mask mAP50 0.540)?
 | `R5a_baseline_p10_seed0` | GT masks on 201 crops only | `distill-datasetforme` | ~1 h |
 | `R5b_sam_labels_p10_seed0` | GT on 201 + SAM masks on 1695 | `distill-datasetforme` | ~4 h |
 | `E11_sam3_text_labels_p0_seed0` | SAM 3 text "crack" masks on all 1896 (no GT masks, no boxes) | `distill-datasetforme` + secret `HF_TOKEN`, GPU T4 x2 | ~5 h |
+| `E11b_labels_filters_seeds` | E11 labels again (generation separate from the GT audit), val filter study, E11 seeds 1-2, empty-drop and filter variants | `distill-datasetforme`, `crackdistill-students`, E11 output + secret `HF_TOKEN`, GPU T4 x2 | ~7 h |
+| `E11c_mosaic_context_labels` | SAM 3 text labels from photo mosaics rebuilt out of the train crops (context), empty crops dropped, seeds 0-1, vs E11b's crop-label student | `distill-datasetforme`, `crackdistill-students`, E11b output + secret `HF_TOKEN`, GPU T4 x2 | ~3 h |
 
 **Order:** R1, R2 and R3 first (independent, run in parallel). R4 after R1 (it needs R1's `best.pt`: attach the R1
 notebook output, or upload the file as a dataset). R5a/R5b last.
@@ -276,6 +670,12 @@ def main():
             path = OUT / f"{name}_seed{seed}.ipynb"
             path.write_text(json.dumps(notebook(arm, title, fraction, source, seed), indent=1, ensure_ascii=False) + "\n")
             print(f"wrote {path.relative_to(ROOT)}")
+    path = OUT / "E11b_labels_filters_seeds.ipynb"
+    path.write_text(json.dumps(e11b_notebook(), indent=1, ensure_ascii=False) + "\n")
+    print(f"wrote {path.relative_to(ROOT)}")
+    path = OUT / "E11c_mosaic_context_labels.ipynb"
+    path.write_text(json.dumps(e11c_notebook(), indent=1, ensure_ascii=False) + "\n")
+    print(f"wrote {path.relative_to(ROOT)}")
     (OUT / "README.md").write_text(README)
 
 
