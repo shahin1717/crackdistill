@@ -58,7 +58,12 @@ def binary_mask_to_yolo_instances(mask_path: str, img_w: int, img_h: int) -> lis
         return []
 
     # Threshold (Crack500 masks are 0/255)
-    binary = (mask > 127).astype(np.uint8)
+    return mask_array_to_yolo_instances(mask > 127, img_w, img_h)
+
+
+def mask_array_to_yolo_instances(mask, img_w: int, img_h: int, min_area: int = MIN_AREA) -> list[str]:
+    """Same conversion from a boolean array; instances under `min_area` px are dropped (0 keeps every one)."""
+    binary = np.asarray(mask).astype(np.uint8)
 
     # Separate touching cracks into individual instances
     num_labels, labels_map = cv2.connectedComponents(binary)
@@ -67,7 +72,7 @@ def binary_mask_to_yolo_instances(mask_path: str, img_w: int, img_h: int) -> lis
     for label_id in range(1, num_labels):      # 0 = background
         instance = (labels_map == label_id).astype(np.uint8)
 
-        if instance.sum() < MIN_AREA:
+        if instance.sum() < min_area:
             continue
 
         # Find contours for this instance
