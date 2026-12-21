@@ -16,10 +16,14 @@ labels the mosaic. It is the closest test of the open E11 item ``full-photo labe
 ($+0.062$, 95\% CI $[+0.041, +0.084]$). Crops where SAM\,3 found nothing drop from 192 to 24.
 \item \textbf{But the labels are too wide.} Recall rises by 0.24 and precision falls by 0.08. The labels cover 39\% more pixels than the GT (crop labels: 9\% fewer),
 and boundary F falls from 0.33 to 0.21. A mosaic is about four times larger than a crop, and SAM\,3 shrinks every input to 1008\,px, so it sees each crack at about a quarter of the resolution in each direction.
-\item \textbf{The student does not improve.} Same images, recipe and seed as E11b's crop-label student, only the labels differ: test F1 $-0.012$ on crops
+\item \textbf{No gain is demonstrated for the student.} Against E11b's crop-label student (same recipe and seed) test F1 is $-0.012$ on crops
 $[-0.025, +0.003]$ and $-0.011$ on photos $[-0.024, +0.004]$. The student learns the wide masks: precision $-0.097$, recall $+0.130$, boundary F $-0.15$.
+This compares two \emph{pipelines}, not labels alone: dropping the empty-label crops leaves 1704 training crops with crop labels and 1872 with mosaic labels
+(1695 shared, 9 only in the crop set, 177 only in the mosaic set).
 \item \textbf{The result is stable.} The two seeds agree within 0.002 F1. Against R1 (25\% GT, three seeds) the mosaic student is $-0.029$ on crops and $-0.019$ on photos, the same gap as E11.
-\item \textbf{Decision:} keep crop labels as the default. Context helps SAM\,3 find cracks but costs resolution, and the student gains nothing from the trade.
+\item \textbf{Decision:} keep crop labels as the default. Context helps SAM\,3 find cracks but costs resolution, and no gain for the student was shown.
+\item \textbf{What ``no GT'' means here:} no train GT masks or boxes are used to make or select the training labels. But the Crack500 crops are curated (the dataset authors cut them
+where cracks are, so every train crop contains a crack), and the val GT was used for SAM\,3's threshold (E6b), the student's best epoch and its thresholds.
 \end{itemize}
 
 \section{Setup}
@@ -33,7 +37,9 @@ Each mosaic map is cut back into one map per crop. A CPU dry run checked the cut
 \item \textbf{Labels} (\texttt{e11\_labels.py generate}, no GT read): threshold 0.20, components $\geq$ 50\,px, empty crops dropped, all fixed from E11b before the run.
 As a control, the crop-map labels were regenerated and are byte-identical to E11b's \texttt{min50\_drop} set.
 \item \textbf{Students:} the E11 recipe (YOLOv11n-seg, 150 epochs, 512\,px, batch 16, deterministic, no KD), seeds 0 and 1, one T4 each, about 2\,h.
-\item \textbf{Main comparison:} the mosaic student, seed 0, against E11b's \texttt{min50\_drop} student, seed 0. The training images, recipe and seed are the same, so only the labels differ.
+\item \textbf{Main comparison:} the mosaic student, seed 0, against E11b's \texttt{min50\_drop} student, seed 0: same recipe and seed, both with empty-label crops dropped.
+Because each label set has its own empty crops, the training sets differ: 1704 crops (crop labels) against 1872 (mosaic labels). The comparison is between the two
+label pipelines as they would be used, not a controlled label-only test.
 Shared protocol (\texttt{crack\_eval.py}): thresholds from val, photos tiled, paired 95\% intervals over parent photos.
 \end{itemize}
 
@@ -91,7 +97,7 @@ R1 seeds 0--2 & GT, 25\% of crops & 0.788--0.791 & 0.712--0.724 & 0.705--0.712 &
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 B $-$ A & F1 & Precision / recall & F1 & Precision / recall\\
 \midrule
-Mosaic s0 $-$ E11b drop s0 (labels only) & $-0.012$ $[-0.025, +0.003]$ & $-0.097$ / $+0.130$ & $-0.011$ $[-0.024, +0.004]$ & $-0.087$ / $+0.101$\\
+Mosaic s0 $-$ E11b drop s0 (pipelines) & $-0.012$ $[-0.025, +0.003]$ & $-0.097$ / $+0.130$ & $-0.011$ $[-0.024, +0.004]$ & $-0.087$ / $+0.101$\\
 Mosaic s1 $-$ mosaic s0 (seed) & $+0.001$ $[-0.003, +0.006]$ & $-0.004$ / $+0.013$ & $+0.002$ $[-0.003, +0.007]$ & $-0.010$ / $+0.028$\\
 Mosaic (2 seeds) $-$ R1 (3 seeds) & $-0.029$ $[-0.040, -0.016]$ & $-0.132$ / -- & $-0.019$ $[-0.030, -0.008]$ & $-0.125$ / --\\
 Mosaic (2 seeds) $-$ R0 & $-0.040$ $[-0.050, -0.029]$ & $-0.123$ / -- & $-0.019$ $[-0.032, -0.006]$ & $-0.107$ / --\\
@@ -105,7 +111,7 @@ and loses boundary F ($-0.152$) and thin-crack precision ($-0.029$). Against R1 
 \item \textbf{Context and resolution pull in opposite directions.} Around a crop, SAM\,3 recognises cracks it misses on the crop alone (empty labels 192 $\to$ 24, recall $+0.24$).
 But SAM\,3 shrinks every input to 1008\,px, so on a 2560\,px mosaic each crack gets a quarter of the pixels, and the masks come out wider than the cracks.
 E11a's $+0.06$ on full photos had the same resolution loss; this run shows what that loss costs once a student trains on it.
-\item \textbf{Label F1 is not a reliable guide to label value.} The labels gain 0.06 F1, yet the student does not gain. Pixel F1 rewards the extra recall, and the student pays for the
+\item \textbf{Label F1 is not a reliable guide to label value.} The labels gain 0.06 F1, yet no gain for the student was shown (with the caveat above on the training sets). Pixel F1 rewards the extra recall, and the student pays for the
 wider masks in precision and boundary accuracy. Label quality for training should be judged by boundary and width as well, not by F1 alone.
 \item \textbf{The resolution trade also explains part of E11a.} Getting the real train photos would probably give the same trade-off unless SAM\,3 sees them in tiles. So the missing
 photos are probably not the main source of the remaining gap to GT.
@@ -115,7 +121,10 @@ for the exact outline. This is a cheap follow-up because both maps already exist
 
 \paragraph{Limits.}
 \begin{itemize}
+\item Not a label-only comparison: the two students trained on 1704 and 1872 crops. Training both on the same crops (for example the 1695 they share, or all 1896)
+would isolate the labels.
 \item Two seeds of the mosaic student; the main comparison is seed 0 against seed 0.
+\item ``No GT'' covers the training labels only: the crops themselves are curated around cracks, and the val GT selected the threshold, the best epoch and the student thresholds.
 \item The mosaics are incomplete (median 75\% coverage), so this is not exactly the full-photo strategy.
 \item Context and resolution change together here. A run with mosaics labelled in tiles would separate them.
 \item The threshold 0.20 was chosen for crop maps in E6b and not re-tuned for mosaic maps; that was fixed in advance to avoid selecting with GT.

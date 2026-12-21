@@ -15,15 +15,15 @@ Crack500 val crops, never on the external sets. This covers the Trello card ``Cr
 these get a GT box for every crack (oracle prompts), so they are an upper reference, not a deployable model.
 \item \textbf{Without prompts, SAM\,3 text is the best model} (mean 0.598). The best YOLO student reaches 0.550 (R5b) and the median about 0.51.
 \item \textbf{The students hold up on CFD and DeepCrack but fail on GAPs384} (German asphalt: F1 0.11--0.34, against 0.42 for SAM\,3 text and 0.68 for the box models).
-\item \textbf{The Crack500 ranking does not predict transfer.} R0 (all GT masks) is the best student on Crack500 val (0.804) but is in the middle
-externally (0.507), below R1 trained on 25\% of the masks (seed mean 0.528). R2 (25\% GT + SAM\,2 labels) beats R1 on Crack500 val in all three seeds but loses
+\item \textbf{The Crack500 ranking does not predict transfer.} R0 (all GT masks, one seed) is the best student on Crack500 val (0.804) but is in the middle
+externally (0.507), below R1 trained on 25\% of the masks (seed mean 0.528); with one R0 seed and seed spreads up to 0.12, this ordering is suggestive only. R2 (25\% GT + SAM\,2 labels) beats R1 on Crack500 val in all three seeds but loses
 to it externally (seed means 0.489 against 0.528), mostly on GAPs384, where every R2 seed is below every R1 seed.
 \item \textbf{One seed is not enough externally.} The three seeds of one recipe differ by up to 0.12 F1 on DeepCrack (R2: 0.617--0.738) and 0.09 on GAPs384 (R4),
 against at most 0.005 on Crack500 val.
 \item \textbf{SAM labels help a lot when GT is scarcest:} R5b (10\% GT + SAM labels) beats R5a (10\% GT only) on all three sets: $+0.077$, $+0.208$, $+0.122$
-(paired 95\% CIs all above zero). E11 (SAM\,3 text labels, no annotation) beats R3 (zero-shot SAM\,2 labels with GT boxes) on all three: $+0.064$, $+0.218$, $+0.136$.
-\item \textbf{Students trained on GT are badly calibrated out of domain.} At the default threshold 0.5, R0 drops to F1 0.31 on CFD and 0.08 on GAPs384 (0.59 and 0.19 at its val threshold 0.15).
-E11 and the SAM models change little between the two thresholds.
+(paired 95\% CIs all above zero, but one seed each; the intervals cover image sampling, not training seeds). E11 (SAM\,3 text labels, no annotation) beats R3 (zero-shot SAM\,2 labels with GT boxes) on all three: $+0.064$, $+0.218$, $+0.136$.
+\item \textbf{The GT-trained students tested are sensitive to the threshold out of domain.} At the default threshold 0.5, R0 drops to F1 0.31 on CFD and 0.08 on GAPs384 (0.59 and 0.19 at its val threshold 0.15),
+and R2 seed 0 behaves the same. E11 and the SAM models change little between the two thresholds. This is shown for two thresholds and one seed per model, not as a full calibration study.
 \end{itemize}
 
 \section{Setup}
@@ -31,8 +31,11 @@ E11 and the SAM models change little between the two thresholds.
 \item \textbf{External test sets} (Kaggle dataset \texttt{crack-ood-eval}, built by \texttt{scripts/prepare\_ood\_datasets.py}):
 CFD, 118 city-asphalt images of 480$\times$320 with thin cracks; DeepCrack, 237 test images of 544$\times$384 from 60 parent photos (concrete, asphalt, stone);
 GAPs384, 509 crops of 540$\times$640 or 540$\times$440 from 286 parent images (German asphalt).
-\item \textbf{Independence} (\texttt{results/integrity/ood\_independence.json}): no external image copies or nearly copies a Crack500 image, or an image of another
-external set, in any rotation. The highest correlation is 0.947, below the 0.95 cut-off. Whether SAM's pre-training data contains these sets cannot be checked and is unknown.
+\item \textbf{Independence} (\texttt{results/integrity/ood\_independence.json}): every external image was compared with every Crack500 image and every image of the other
+external sets, in 8 orientations, by the correlation of 16$\times$16 grayscale fingerprints (a copy correlates above 0.98 at any resolution).
+12 GAPs384 crops were first flagged above 0.95 (maximum 0.955), all against two smooth Crack500 test photos (IMG\_5752, IMG\_5758). At 64$\times$64 the same pairs fall
+to 0.83--0.87, so they are similar-looking smooth asphalt, not copies. No other pair exceeds 0.95 (CFD max 0.947, DeepCrack 0.937). So no copies or near-copies were found.
+This check cannot exclude these datasets from SAM's pre-training data, which is not published image by image; that exposure stays unknown.
 \item \textbf{Models (21):} YOLOv11n-seg students R0, R1 (3 seeds), R2 (3 seeds), R3, R4 (3 seeds), R5a, R5b, E11 (seed 0);
 SAM\,2.1 Large zero-shot and fine-tuned on 100\% (E7), 25\% (R2's teacher) and 10\% (R5b's teacher) of the train crops; SAM\,3 text ``crack'' zero-shot;
 SAM\,3 box zero-shot and fine-tuned (E8, seed 0). All 21 inputs were found; nothing was skipped.
@@ -130,7 +133,7 @@ tuning on the external sets would be a different, easier protocol.
 they keep 18--43\%, while the prompted or fine-tuned SAM models keep about 57--81\%. The size of SAM's pre-training is what transfers. A 2.8M-parameter student
 trained on 1896 crops of one city does not get that.
 \item \textbf{More Crack500 supervision makes the student more Crack500-specific.} R0 (all masks) and R2 (25\% GT + Crack500-tuned SAM labels) are the best students in
-domain and among the weakest on GAPs384. R1 (25\% GT only) transfers better than both. A plausible reason, not tested here: more and denser Crack500 labels fit the
+domain and among the weakest on GAPs384. R1 (25\% GT only) transfers better than both (R0 has one seed, R2 and R1 three). A plausible reason, not tested here: more and denser Crack500 labels fit the
 student to Crack500's crack width and surface.
 \item \textbf{SAM labels help transfer when the GT is very small or absent.} With 10\% GT, adding SAM labels improves all three sets by 0.08--0.21. With no GT, SAM\,3 text
 labels (E11) beat zero-shot SAM\,2 labels with GT boxes (R3) everywhere. With 25\% GT the effect turns negative on GAPs384.
