@@ -1428,6 +1428,83 @@ print("Failed commands:", FAILED or "none")"""),
     ])
 
 
+
+SM1_INTRO = """# SM1: clean re-score of the main models on the Crack500 test sets (Trello: Segmentation Metrics)
+**Question:** does the overlap in the official split (5 test photos also in train / val, rotated by 90 degrees; report
+metrics_checks) change any result or conclusion? Then freeze the evaluation protocol.
+
+* **Maps:** every main model on the val and test crops and photos, under the shared protocol (`crack_eval.py`): YOLO
+  students R0-R5b and E11 (tiled at the crop scale on photos), SAM 2.1 zero-shot and fine-tuned 100 / 25 / 10%, SAM 3
+  text "crack", SAM 3 box zero-shot and fine-tuned (direct on the whole photo; box models get GT boxes, an oracle prompt).
+* **Thresholds:** chosen on the val crops (for crops) and val photos (for photos), never on test; SAM 3 text frozen at
+  0.20 / 0.40 as in E10. The val split shares no photo with train or test.
+* **Clean sets** (fixed in advance from `results/integrity/crack500_split_overlap.json`): *clean* drops the 5 photos whose
+  pixels are in train / val (test crops 1093, photos 195); *strict* also drops the photo that shares only its name
+  (1087 / 194). Nothing is predicted twice: `scripts/clean_rescore.py` leaves the excluded images out of the sums.
+* **Output:** standard / clean / strict for every model, paired differences of the main comparisons on each with 95%
+  intervals over parent photos and whether any conclusion changes, and `protocol_v1.json` (metric version, evaluator
+  hash, split manifests, excluded stems, thresholds, checkpoint SHA-256).
+
+**Attach:** `distill-datasetforme`, `crackdistill-students`, and the outputs of **E7**, **E8** (fixed run), **E11**,
+**R2 seed 0** and **R5b** (as for X1). **Secret:** `HF_TOKEN`. **Accelerator:** GPU T4 x2, Internet on.
+**Time:** ~3.5 h (SAM 3 ~50 min per model). **Download:** `sm1_eval.zip`."""
+
+SM1_PAIRS = [("yolo_R0_s0", "yolo_R1_s0"), ("yolo_R1_s0", "yolo_R2_s0"), ("yolo_R2_s0", "yolo_R4_s0"), ("yolo_R5a_s0", "yolo_R5b_s0"),
+             ("yolo_R0_s0", "yolo_E11_s0"), ("yolo_R1_s0", "yolo_E11_s0"), ("yolo_R3_s0", "yolo_E11_s0"),
+             ("sam3_text", "yolo_E11_s0"), ("yolo_R0_s0", "sam3_text"), ("sam2_zeroshot", "sam2_ft100"),
+             ("sam2_ft25", "sam2_ft100"), ("sam2_ft100", "sam3_box_ft"), ("sam3_box_zs", "sam3_box_ft"), ("sam3_text", "sam3_box_zs")]
+
+
+def sm1():
+    """SM1: every main model on val / test, scored standard and on the clean test sets, then the frozen protocol."""
+    base = x1()["cells"]
+    find = lambda start: next(i for i, c in enumerate(base) if "".join(c["source"]).lstrip().startswith(start))
+    link_i = next(i for i, c in enumerate(base) if "OOD_SETS = " in "".join(c["source"]))
+    link_src = "".join(base[link_i]["source"]).split("# ── The external test sets ──")[0]
+    models_i = find("# ── Models from the attached inputs ──")
+    overlap = (ROOT / "results/integrity/crack500_split_overlap.json").read_text()
+    pairs = " ".join(f"{a}:{b}" for a, b in SM1_PAIRS)
+    cells = [make_cell("markdown", SM1_INTRO)] + base[1:link_i] + [
+        make_cell("code", f"%%writefile scripts/clean_rescore.py\n{(ROOT / 'scripts' / 'clean_rescore.py').read_text()}"),
+        make_cell("code", f"%%writefile crack500_split_overlap.json\n{overlap}"),
+        make_cell("code", link_src),
+    ] + base[link_i + 1:models_i + 1] + [
+        make_cell("code", GPU_RUN + """
+# ── Maps: every model on the val and test crops and photos (YOLO tiled on photos, SAM direct) ──
+SPLITS = ("valcrop", "testcrop", "valdata", "testdata")
+order = sorted(M, key=lambda n: (M[n][0] != "python", n))          # fast models first
+predict_all([(M[n][0], M[n][1], n, sp, "auto") for n in order for sp in SPLITS])
+assert not FAILED, FAILED"""),
+        make_cell("code", f"""# ── Score: thresholds from validation only (SAM 3 text frozen as in E10) ──
+import pandas as pd
+pd.set_option("display.width", 250)
+others = [n for n in M if n != "sam3_text"]
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models {{' '.join(others)}}")
+if "sam3_text" in M:
+    assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models sam3_text --freeze valcrop=0.20 valdata=0.40")
+s = json.loads(Path("runs/eval/summary.json").read_text())
+rows = []
+for n, (_, _, prompt) in M.items():
+    for sp in SPLITS:
+        e = s[n]["splits"][sp]["val_tuned"]
+        rows.append({{"model": n, "prompt": prompt, "split": sp, "thr": e["threshold"], **{{k: e[k] for k in
+                     ("f1", "precision", "recall", "iou", "cldice", "boundary_f", "thin_recall", "thin_precision")}},
+                     "F1 95% CI": "{{:.3f}}-{{:.3f}}".format(*e["ci95"]["f1"]), "ms/img": s[n]["splits"][sp]["meta"]["ms_per_image"]}})
+df = pd.DataFrame(rows)
+df.to_csv("runs/eval/sm1_standard_table.csv", index=False)
+print(df.pivot(index="model", columns="split", values="f1")[list(SPLITS)].to_string(float_format=lambda x: f"{{x:.3f}}"))"""),
+        make_cell("code", f"""# ── Clean re-score, paired comparisons, frozen protocol ──
+pairs = " ".join(p for p in "{pairs}".split() if all(x in M for x in p.split(":")))
+assert run(f"python scripts/clean_rescore.py --out runs/eval --overlap crack500_split_overlap.json --models {{' '.join(M)}} "
+           f"--pairs {{pairs}} --report runs/eval/clean_rescore.json --protocol runs/eval/protocol_v1.json")
+cr = json.loads(Path("runs/eval/clean_rescore.json").read_text())
+changed = {{k: v["conclusion_changed"] for k, v in cr["pairs"].items() if v["conclusion_changed"]}}
+print("[conclusions] changed on the clean / strict sets:", json.dumps(changed, indent=1) if changed else "none")
+!cd runs && zip -qr ../sm1_eval.zip eval logs -x 'eval/*/*/*.png' && ls -lh ../sm1_eval.zip
+print("Failed commands:", FAILED or "none")"""),
+    ]
+    return make_nb(cells)
+
 def main():
     OUT.mkdir(exist_ok=True)
     for name, nb in [("T0_sam_bakeoff.ipynb", t0()), ("T1_sam2_teacher_finetune.ipynb", t1()), ("T2_sam3_zeroshot.ipynb", t2()),
@@ -1435,7 +1512,7 @@ def main():
                      ("DT1_sam2_direct_vs_tiled.ipynb", dt1()), ("DT2_sam3_direct_vs_tiled.ipynb", dt2()),
                      ("DT3_sam3_box_direct_vs_tiled.ipynb", dt3()), ("RS_rescore_archives.ipynb", rs()),
                      ("E11a_context_comparison.ipynb", e11a()), ("E8_sam3_box_finetune.ipynb", e8()),
-                     ("E8b_sam3_box_debug.ipynb", e8b()), ("E8_sam3_box_finetune_seed1.ipynb", e8(seed=1)), ("E8c_sam3_box_ft_direct_vs_tiled.ipynb", e8c()), ("X1_cross_dataset.ipynb", x1()), ("E9_students_shared_protocol.ipynb", e9())]:
+                     ("E8b_sam3_box_debug.ipynb", e8b()), ("E8_sam3_box_finetune_seed1.ipynb", e8(seed=1)), ("E8c_sam3_box_ft_direct_vs_tiled.ipynb", e8c()), ("X1_cross_dataset.ipynb", x1()), ("SM1_clean_rescore.ipynb", sm1()), ("E9_students_shared_protocol.ipynb", e9())]:
         (OUT / name).write_text(json.dumps(nb, indent=1) + "\n")
         print(f"wrote {OUT / name}")
 
