@@ -13,16 +13,18 @@ Experiment 11 trained YOLOv11n-seg on SAM\,3 text ``crack'' labels with no train
 This run covers four items on the E11 card: separate label generation from the GT audit, study empty labels and small components, repeat seeds, and
 compare with paired intervals.
 \begin{itemize}
-\item \textbf{The labels are reproducible and built without GT.} The generator receives only images and SAM\,3 maps (\texttt{gt\_read: false}).
-All 1896 label files are byte-identical to E11's, and SAM\,3 text again gives F1 0.728 on the val crops.
+\item \textbf{The labels are reproducible and made without train GT.} The generator receives only images and SAM\,3 maps (\texttt{gt\_read: false}).
+All 1896 label files are byte-identical to E11's, and SAM\,3 text again gives F1 0.728 on the val crops. ``Without GT'' covers the training labels only: the Crack500 crops are
+curated (cut where cracks are, so every crop contains one), and the val GT chose SAM\,3's threshold (E6b), the filter, the best epoch and the student thresholds.
 \item \textbf{E11 is stable across seeds.} Test F1 on crops is 0.690 / 0.696 / 0.687 (range 0.009). On photos it is 0.691 / 0.688 / 0.690 (range 0.003).
 \item \textbf{Against 25\% of the GT masks (R1, three seeds each, pooled):} E11 is $-0.029$ F1 on test crops (95\% CI $[-0.044, -0.016]$) and $-0.018$ on test photos
 $[-0.030, -0.008]$. Against all GT (R0): $-0.040$ and $-0.017$. Against zero-shot SAM\,2 labels with GT boxes (R3): $+0.246$ and $+0.264$.
 \item \textbf{E11's weak point is precision, not thin cracks.} E11 finds more thin cracks than every GT-trained student: thin-crack recall is $+0.055$ (crops) and $+0.087$ (photos)
 over R1, and $+0.11$ and $+0.13$ over R0. It loses on precision ($-0.030$ and $-0.038$ against R1). This corrects the E11 report, which named thin-crack recall as the weak point.
-\item \textbf{Empty labels are teacher misses.} SAM\,3 found nothing on 192 train crops (10\%), but all 192 contain GT cracks (8.3\% of all GT crack pixels).
-Dropping those crops instead of keeping them as background gives $+0.012$ F1 on test crops $[+0.003, +0.022]$ and $+0.008$ on photos $[-0.000, +0.017]$, mostly through recall.
-This is one seed, and the gain is only about twice the seed-to-seed difference, so it is promising but not settled.
+\item \textbf{Empty labels are teacher misses.} SAM\,3 found nothing on 192 train crops (10\%). Since every Crack500 crop is cut around a crack, all 192 contain GT cracks
+(8.3\% of all GT crack pixels); on curated crops an empty label can only be a miss, and the audit confirms it. Dropping those crops instead of keeping them as background gives $+0.012$ F1 on test crops
+$[+0.003, +0.022]$ and $+0.008$ on photos $[-0.000, +0.017]$, mostly through recall. This changes both the labels seen and the training set (1704 instead of 1896 crops).
+It is one seed, and the gain is only about twice the seed-to-seed difference, so no gain is established yet.
 \item \textbf{The small-component filter does not matter.} On the val crops, label F1 changes by at most 0.007 between minimum areas of 0 and 200\,px. 200\,px cleared the
 pre-set margin, but its student gains nothing in F1 ($+0.003$ and $+0.000$). It only trades recall for precision ($\pm0.02$).
 \end{itemize}
@@ -126,8 +128,9 @@ about 0.03 F1 on crops and 0.02 on photos against 25\% GT masks, and 0.04 and 0.
 for deployment, E11 is 0.02 from the fully supervised student.
 \item \textbf{The students learn different errors.} GT-trained students are precise but miss thin cracks. The SAM\,3-trained student finds more thin cracks and draws more false pixels
 around them. A student trained on both label sources could keep the two strengths; R2 and R5b in the budgeted experiments already point that way.
-\item \textbf{Empty labels should be dropped, not kept as background.} They are not background. Each one is a crop where the teacher missed a real crack, and keeping
-them teaches the student to miss it too. The measured gain is small and one seed. It agrees with the audit, and dropping costs nothing (10\% less training time).
+\item \textbf{Dropping empty labels is the better default on Crack500, pending seeds.} On these curated crops an empty label is never background but a crack the teacher missed,
+and keeping it teaches the student to miss it too. The measured gain is small and one seed; dropping also costs nothing (10\% less training time). On uncurated data
+(photos without cracks), empty labels can be true background and the rule would need checking again.
 \item \textbf{Component filtering is not worth tuning.} The label quality is flat in the minimum area, and the one value the rule allowed changes only the precision/recall balance.
 \end{enumerate}
 
