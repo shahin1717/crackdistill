@@ -141,9 +141,38 @@ def test_all_empty_and_disjoint_masks():
     assert s["f1"] != s["f1"] and s["miou"] == 1.0                                       # pooled F1 undefined
     gt, pred = np.zeros((64, 64), bool), np.zeros((64, 64), bool)
     gt[5:8, 5:30], pred[50:53, 30:60] = True, True                                       # far apart
-    s = summarize([image_counts(pred, gt)])
-    assert s["f1"] == 0 and s["iou"] == 0 and s["boundary_f"] != s["boundary_f"] or s["boundary_f"] == 0
-    assert s["thin_recall"] == 0
+    assert np.isnan(m["cldice"]) and np.isnan(m["boundary_f"])
+    assert np.isnan(s["cldice"]) and np.isnan(s["boundary_f"])
+    for p, g in ((pred, gt), (np.zeros_like(gt), gt), (pred, np.zeros_like(gt))):
+        counts = image_counts(p, g)
+        m, s = per_image_metrics(counts), summarize([counts])
+        assert s["f1"] == 0 and s["iou"] == 0
+        assert m["cldice"] == m["boundary_f"] == s["cldice"] == s["boundary_f"] == 0
+    assert summarize([image_counts(pred, gt)])["thin_recall"] == 0
+
+
+def test_structural_paired_intervals_keep_zero_overlap_and_omit_only_undefined():
+    from scripts.crack_eval import paired_metrics_ci, paired_diff_ci
+    gt = _crack()
+    disjoint = np.roll(gt, 20, axis=0)
+    a, b = image_counts(disjoint, gt), image_counts(gt, gt)
+    metrics = ["f1", "cldice", "boundary_f"]
+    result = paired_metrics_ci([a]*3, [b]*3, ["a", "b", "c"], metrics=metrics, n_boot=100)
+    for metric in metrics:
+        d = result[metric]
+        assert d["a"] == 0 and d["b"] == 1 and d["diff"] == 1
+        assert d["ci95"] == [1, 1] and d["nan_resamples"] == 0
+    empty = image_counts(np.zeros_like(gt), np.zeros_like(gt))
+    result = paired_metrics_ci([empty], [empty], ["a"], metrics=metrics, n_boot=100)
+    for metric in metrics:
+        d = result[metric]
+        assert np.isnan(d["diff"]) and np.isnan(d["ci95"]).all() and d["nan_resamples"] == 100
+    legacy = paired_diff_ci([[0, 0, 0]], [[0, 0, 0]], ["a"], n_boot=100)
+    assert np.isnan(legacy["diff"]) and np.isnan(legacy["ci95"]).all()
+    partial = paired_metrics_ci([empty, a], [empty, b], ["a", "b"], metrics=metrics, n_boot=100)
+    for metric in metrics:
+        assert partial[metric]["ci95"] == [1, 1]
+        assert 0 < partial[metric]["nan_resamples"] < 100
 
 
 def _fake_split(tmp_path, n=3, split="valcrop"):
