@@ -1,31 +1,39 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=1.9cm]{geometry}
+\usepackage[margin=1.65cm]{geometry}
 \usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
 \hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
 \setlist{itemsep=1pt,topsep=3pt}
-\title{\textbf{CrackDistill: Segmentation Metrics}\\\large Clean re-score of the Crack500 test sets and the frozen evaluation protocol}
-\author{Shahin Alakbarov}\date{22 December 2026}
-\begin{document}\maketitle\sloppy
+\title{\textbf{CrackDistill: Segmentation Metrics}\\\large Clean re-score of the Crack500 test sets and evaluation protocol}
+\author{Shahin Alakbarov}\date{22 December 2026\\\small Audit correction: 24 December 2026}
+\begin{document}\maketitle\vspace{-0.7cm}\sloppy
+
+\section*{Audit note}
+The numerical tables below are the original, observed metric-version-1 results. The audit found that completely unmatched,
+nonempty structures incorrectly returned undefined clDice and boundary F rather than zero. The evaluator now implements
+metric version 2: one empty structural support or no matching structure gives zero; both supports empty remain undefined.
+Undefined bootstrap intervals must not be interpreted as no difference. Recompute the affected statistics from the
+saved per-image counts in \texttt{sm1\_eval.zip} before freezing protocol v2. No model retraining or inference is required;
+the F1 definition and validation thresholds are unchanged for these nonempty test sets.
 
 \section*{Summary}
 The previous Segmentation Metrics report found that five Crack500 test photos (31 test crops) also appear, rotated by 90 degrees, in the
-train or val crops. This run re-scores all 21 models without them, recomputes the paired comparisons, and freezes the evaluation protocol.
+train or val crops. This run re-scores all 21 model runs without them, recomputes the paired comparisons, and records the version-1 protocol.
 \begin{itemize}
 \item \textbf{The overlap changes F1 by at most 0.006.} Removing the 31 crops / 5 photos moves test F1 by $-0.002$ to $+0.002$ on crops and
 $-0.005$ to $+0.006$ on photos, for every model.
-\item \textbf{Training on the overlap photos did not make them easier.} On the 5 overlap photos the YOLO students score \emph{lower}
+\item \textbf{No material F1 inflation is observed.} On the 5 overlap photos the YOLO students score \emph{lower}
 than on the other 195 (R0: 0.542 vs 0.714), mostly through false positives, so removing them raises their F1 slightly. All SAM models score
-higher on these photos, and the zero-shot ones, never trained on Crack500, gain as much as the fine-tuned ones (SAM\,2: $+0.17$ both). So the
-differences come from the photos themselves, not from having trained on them.
-\item \textbf{One F1 conclusion changes.} SAM\,3 text vs R0 on test photos was ``no difference'' ($-0.014$, 95\% CI $[-0.031, +0.003]$)
+higher on these photos, including zero-shot models that were not fine-tuned on Crack500 in this project (SAM\,2: $+0.17$ both).
+The five-photo subset is too small to establish whether training exposure helped; the clean-test sensitivity analysis is the relevant evidence.
+\item \textbf{One F1 conclusion changes.} SAM\,3 text vs R0 on test photos was ``no statistically detectable difference'' ($-0.014$, 95\% CI $[-0.031, +0.003]$)
 and becomes ``R0 better'' ($-0.020$ $[-0.036, -0.004]$). The other 27 F1 comparisons keep their sign and significance. Over all 8 metrics,
 9 of 224 verdicts change; all were borderline (an interval end within 0.008 of zero) in either the standard or the clean result.
-\item \textbf{Leaving out the name-only photo changes nothing.} The strict set (also without 20160328\_154454, which shares only its name
+\item \textbf{The strict sensitivity check gives essentially the same conclusions.} The strict set (also without 20160328\_154454, which shares only its name
 with a train photo) agrees with the clean set on every verdict but one, and that one is also borderline.
-\item \textbf{The protocol is frozen} as \texttt{protocol\_v1.json}: metric version, evaluator hash, threshold rule, excluded images,
+\item \textbf{The historical protocol} is recorded as \texttt{protocol\_v1.json}: metric version, evaluator hash, threshold rule, excluded images,
 per-model thresholds, image-list hashes and checkpoint hashes.
-\item \textbf{Proposal:} report the clean sets as the main Crack500 test result from now on, and give the standard sets next to them so that
-the numbers can be compared with published ones.
+\item \textbf{Primary benchmark:} use the clean sets as the main Crack500 test result, with the standard sets alongside for comparison
+with published work and the strict sets as a sensitivity check.
 \end{itemize}
 
 \section{Setup}
@@ -38,9 +46,10 @@ as in E10. Excluding test images does not change any threshold.
 \item \textbf{Test sets:} \emph{standard} = official (1124 crops, 200 photos); \emph{clean} = without the 5 overlap photos and their
 31 crops (1093 / 195); \emph{strict} = also without the name-only photo (1087 / 194).
 \item \textbf{Intervals:} 95\% percentile bootstrap over parent photos, 1000 resamples, paired for differences. A verdict is $+$ or $-$ when
-the interval excludes zero, otherwise 0.
-\item \textbf{Reproduction:} the evaluator file hash equals the repository's. Every model's standard F1 equals the X1 / E11b values within 0.002
-(e.g.\ SAM\,3 text val crops 0.728, R0 val crops 0.804, E11 test 0.689 / 0.691). The notebook ran with no failed command.
+the interval excludes zero, 0 when a defined interval includes zero, and undefined when the interval is unavailable. These
+are nominal, unadjusted intervals for exploratory comparisons, and do not account for training-seed variability.
+\item \textbf{Reproduction:} the run used the repository's version-1 evaluator. Main standard F1 values closely reproduce X1 / E11b
+(e.g.\ SAM\,3 text val crops 0.728, R0 val crops 0.804, E11 test 0.689 / 0.691). The notebook ran with no failed inference or scoring command.
 \end{itemize}
 
 \section{Test F1, standard and clean}
@@ -76,10 +85,10 @@ SAM\,3 box ft & 0.774 & 0.774 & $-$0.001 & 0.741 & 0.741 & $-$0.000\\
 \bottomrule
 \end{tabular}\end{center}
 The changes are rounded from unrounded values, so they can differ by 0.001 from the difference of the shown columns. Thin recall and clDice
-change by at most 0.003 and 0.005. The ranking of the models does not change on either set.
+change by at most 0.003 and 0.005. Some closely scoring YOLO model runs exchange positions; the main comparative conclusions remain unchanged.
 
 \section{Were the overlap photos easier for the trained models?}
-If training on rotated copies of these photos had helped, the models trained on Crack500 would score higher on them than the zero-shot ones. They do not.
+These descriptive comparisons assess the sensitivity to removing overlap photos; they do not isolate the causal effect of training exposure.
 \begin{center}\footnotesize
 \begin{tabular}{lcccc}
 \toprule
@@ -101,8 +110,8 @@ SAM\,2 zero-shot & 0.517 & 0.466 & 0.316 (0.20 / 0.76) & 0.145\\
 On the five photos the YOLO students find the cracks (recall 0.77--0.88) but also mark a lot of non-crack texture (precision 0.39--0.52).
 On the photos, every SAM model does better than on the rest, zero-shot SAM\,2 by as much as fine-tuned SAM\,2 ($+0.17$). On the crops the picture is mixed
 (SAM\,3 text is lower, the others higher). Five photos are few, so these subset values are noisy.
-What the data shows is that these photos are harder for the YOLO students and easier for SAM on the whole photo, and that training on
-rotated copies gave no visible advantage. All values are in \texttt{results/sm1/overlap\_subset\_f1.csv}.
+The subset is harder for YOLO students and easier for SAM on the whole photo. The small change on the clean test sets does not
+establish that training on rotated copies had no effect. All values are in \texttt{results/sm1/overlap\_subset\_f1.csv}.
 
 \section{Paired comparisons, standard and clean}
 F1 difference $a - b$ with its 95\% interval; both models at their own val threshold, on the same images.
@@ -154,10 +163,10 @@ SAM\,3 box zero-shot $-$ SAM\,3 text & crops & $-0.133$ $[-0.167, -0.096]$ & $-0
  & photos & $-0.515$ $[-0.553, -0.457]$ & $-0.519$ $[-0.558, -0.461]$\\
 \bottomrule
 \end{tabular}\end{center}
-E11 is compared here as one seed. The three-seed E11 vs R1 result in the E11b report ($-0.029$ crops, $-0.018$ photos) is unchanged in kind.
+E11 is compared here as one seed. The previous three-seed E11 vs R1 result from E11b ($-0.029$ crops, $-0.018$ photos) is consistent in direction with this seed-0 comparison; it was not re-estimated on the clean split for all three seeds.
 
 \section{Verdicts that change}
-Of 14 comparisons $\times$ 2 test sets $\times$ 8 metrics (224 verdicts), 9 change on the clean set and 8 on the strict set.
+Version 1: 9 of 224 verdicts (14 comparisons $\times$ 2 test sets $\times$ 8 metrics) change on clean; 8 on strict. Structural-metric verdicts remain provisional pending the version-2 re-score.
 \begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lllll}
 \toprule
@@ -180,17 +189,19 @@ better than SAM\,3 text in F1, IoU and clDice, and SAM\,3 text's precision advan
 badly on the overlap photos and SAM\,3 text does well on them. R0 is one seed, so this should be read as ``R0 is at least as good as SAM\,3 text
 on photos'', not as a firm ranking.
 
-\section{Frozen protocol (\texttt{protocol\_v1.json})}
+\section{Historical protocol (\texttt{protocol\_v1.json})}
 \begin{itemize}
 \item \textbf{Metrics, version 1:} pooled F1, IoU, precision, recall, clDice, boundary F, thin recall, thin precision.
-\item \textbf{Evaluator:} \texttt{crack\_eval.py}, SHA-256 \texttt{9c69867e\ldots}, equal to the repository file.
+\item \textbf{Evaluator:} \texttt{crack\_eval.py}, SHA-256 \texttt{9c69867e\ldots}, at the original run.
 \item \textbf{Threshold rule:} chosen on val crops for crops and val photos for photos, never on test.
 \item \textbf{Intervals:} 95\% percentile bootstrap over parent photos, 1000 resamples, seed 0.
 \item \textbf{Photos:} YOLO tiled at crop scale, SAM models on the whole photo.
 \item \textbf{Excluded images:} the clean list (31 crops, 5 photos) and the strict list (37, 6), by name.
 \item \textbf{Per model:} the threshold for each split, the SHA-256 of each split's image list, the number of images, and the SHA-256 of every checkpoint file.
 \end{itemize}
-A future result counts as comparable when it uses the same evaluator hash, image-list hashes and threshold rule.
+Future comparisons must use a consistent metric version, evaluator, image and GT contents, clean image lists, thresholds selected
+without the test set, and distinguish GT-box oracle results from autonomous results. The v2 protocol is generated only after
+re-scoring the counts, so the historical v1 results are not silently relabelled.
 
 \section{Limits}
 \begin{itemize}
@@ -203,9 +214,9 @@ thresholds would otherwise change and the comparison would no longer show only t
 
 \section{Next steps}
 \begin{enumerate}
-\item Rauf to approve protocol v1 and the clean sets as the main test result. Later reports then give clean and standard numbers side by side.
-\item E8 text-mode fine-tuning of SAM\,3, then E12 logit distillation, both scored under protocol v1.
+\item Use the clean sets as the main benchmark. Retain the standard and strict results for comparison and sensitivity.
+\item Retrieve \texttt{sm1\_eval.zip}, run the CPU-only version-2 re-score documented in \texttt{results/sm1/README.md},
+and freeze protocol v2 with the new results.
+\item E8 text-mode fine-tuning of SAM\,3, then E12 logit distillation, scored under the corrected protocol.
 \end{enumerate}
-Files: \texttt{results/\allowbreak sm1/} (\texttt{clean\_rescore.json}, \texttt{protocol\_v1.json}, \texttt{sm1\_standard\_table.csv},
-\texttt{overlap\_subset\_f1.csv}, \texttt{summary\_kaggle.json}); notebook \texttt{teacher\_notebooks/\allowbreak SM1\_clean\_rescore.ipynb}.
 \end{document}
