@@ -16,6 +16,7 @@ Is the teacher better than the student? KD is worth running only if it is. Built
 | `RS_rescore_archives.ipynb` | Trello "Segmentation Metrics" acceptance: re-score the saved E6 / E6b / E7 / E10 maps with the current checks (no inference), compare with each notebook's own summary, recover the E6 overlays | `distill-datasetforme` + the E6, E6b, E7, E10 outputs; CPU only | ~1 h | `rs_rescore.zip` |
 | `E11a_context_comparison.ipynb` | Trello Experiment 11, step 1: SAM 3 text on the crop vs on the parent photo (direct / tiled), scored on the same val / test crops from saved maps; checks the crop-to-photo geometry and whether the train photos exist | `distill-datasetforme` + E10 output + DT2 output; CPU only | ~15 min | `e11a_context.json` |
 | `E8_sam3_box_finetune.ipynb` | Trello Experiment 8: SAM 3 box mode fine-tuned with the SAM 2.1 recipe (frozen backbone, cached features): smoke test, cache, 10 epochs, then zero-shot vs fine-tuned under the shared protocol | `distill-datasetforme` + secret `HF_TOKEN`; GPU T4 x2 | ~4 h | `e8_eval.zip` |
+| `E8t_sam3_text_finetune.ipynb` | Trello Experiment 8, text mode: SAM 3 concept detector fine-tuned with prompt "crack" (frozen ViT + text encoder, Meta's loss with masks), smoke-test gate, ViT cache, seeds 0 and 1 in parallel, protocol v1 check and scoring | `distill-datasetforme` + secret `HF_TOKEN`; GPU T4 x2 | ~11.5 h (sized automatically) | `e8t_eval.zip` |
 
 **Gate:** fine-tuned teacher val pixel F1 > 0.80 (the student is ~0.73). If it fails, KD on this teacher is not worth running.
 

@@ -1506,6 +1506,214 @@ print("Failed commands:", FAILED or "none")"""),
     ]
     return make_nb(cells)
 
+
+# Test F1 (crops, photos) of the references under protocol v1, standard test sets (SM1, 2026-12-21)
+SM1_REF = {"SAM 3 text 'crack', zero-shot (E10)": (0.631, 0.695), "SAM 3 box ft (GT boxes, E8)": (0.774, 0.741),
+           "SAM 2.1 L ft 100% (GT boxes, E7)": (0.777, 0.575), "YOLO R0, 100% GT": (0.732, 0.708),
+           "YOLO E11, SAM 3 text labels": (0.689, 0.691),
+           "E8t run 1, 1 epoch (bf16), seed 0": (0.740, 0.715), "E8t run 1, 1 epoch (bf16), seed 1": (0.743, 0.702)}
+E8T_SEEDS = (0, 1)
+E8T_INTRO = f"""# E8t: fine-tuning SAM 3's text (concept) mode, prompt "crack" (Trello: Experiment 8)
+SAM 3 text is the only teacher that needs neither GT masks nor GT boxes at test time (zero-shot test F1 0.631 crops,
+0.695 photos). This run fine-tunes its detector on the 1896 train crops.
+
+**Run 2.** Run 1 (2026-12-23) stopped after one epoch: in epoch 2 about 1% of the steps gave non-finite gradients
+under bfloat16 autocast (finite loss), so its results (test F1 0.740 / 0.743 crops) are one-epoch checkpoints. Run 2
+trains the detector in **float32** (a T4 has no bfloat16 units, so it costs memory, not much time); validation and
+prediction keep `crack_eval.py`'s bfloat16 autocast. Steps that still give a non-finite gradient are skipped and logged
+with the modules involved; more than 1% stops the run.
+
+**What is trained** (read in Meta's code at `sam3@{SAM3_COMMIT[:7]}`): the fusion encoder and decoder, the score head
+and the segmentation head. **Frozen:** the ViT and its neck (the ViT cannot run with gradients at this commit), the
+text encoder (one fixed prompt) and the geometry encoder (no boxes). **Loss:** Meta's own detector loss imported from
+`sam3/train/loss`: Hungarian matching, box L1 + GIoU, classification with presence loss, and the mask loss (focal + Dice)
+that Meta's example config ships commented out; one-to-many queries with weight 2. **Optimiser:** Meta's transformer
+settings (AdamW 8e-5, weight decay 0.1, clip 0.1, batch 1, inverse-square-root schedule), float32 training.
+**Targets:** GT components >= 50 px as boxes + masks.
+
+**Steps**
+1. **Smoke test (gate):** the cached-ViT path must give the same zero-shot val F1 as `crack_eval.py` (within 0.005),
+   and 40 steps on 8 crops must lower the loss and raise F1. Also measures seconds per step.
+2. **Cache** the frozen ViT output once per crop on both GPUs (1-2 flip variants, by free disk), then verify it.
+3. **Train seeds 0 and 1 in parallel** (one per GPU). The number of epochs is set from the measured speed to fit the
+   session (at most 20, Meta's setting). Best epoch by val-crop F1 over the threshold grid.
+4. **Check:** the shared protocol must reproduce training's val F1 at 0.5 within 0.02 (the E8 lesson).
+5. **Shared protocol v1:** both seeds on val / test crops and photos (direct), thresholds from val; `crack_eval.py` is
+   unchanged (the weights are loaded through `sam3_text_finetune.py predict`), so the evaluator hash of protocol v1 holds.
+   Paired comparisons with the SM1 per-image results are done afterwards.
+
+**Attach:** `distill-datasetforme`. **Secret:** `HF_TOKEN` (tick it, then restart). **Accelerator:** GPU T4 x2,
+Internet on. **Time:** the notebook sizes training to finish in ~11.5 h. **Download:** `e8t_eval.zip`."""
+
+
+def e8t():
+    """E8t: SAM 3 text-mode fine-tuning (frozen ViT + text encoder, Meta's loss with masks), two seeds, protocol v1."""
+    env = SAM3_ENV.replace("git+https://github.com/facebookresearch/sam3.git'",
+                           f"git+https://github.com/facebookresearch/sam3.git@{SAM3_COMMIT}'")
+    env += 'assert run(f"uv pip install -q --python {PY3} torchmetrics"), "[FATAL] torchmetrics (imported by Meta\'s loss)"\n'
+    files = EVAL_FILES + ["sam3_text_finetune"]
+    ref = {k: list(v) for k, v in SM1_REF.items()}
+    return make_nb([
+        make_cell("markdown", E8T_INTRO),
+        make_cell("code", "import time\nSTART = time.time()          # the session budget counts from here\n"
+                          "!mkdir -p scripts checkpoints runs\n!pip install -q scikit-image\n"
+                          "!nvidia-smi --query-gpu=name,memory.total --format=csv"),
+        *[make_cell("code", f"%%writefile scripts/{f}.py\n{(ROOT / 'scripts' / f'{f}.py').read_text()}") for f in files],
+        make_cell("code", LINK + PHOTO_CHECK),
+        make_cell("code", RUN + "\n" + env),
+        make_cell("code", GPU_RUN + f"""
+REV = "{SAM3_HF_REVISION}"
+assert HF_OK, "[STOP] no access to facebook/sam3: attach the HF_TOKEN secret to this notebook and re-run"
+FT = f"{{PY3}} scripts/sam3_text_finetune.py"
+SEEDS = {E8T_SEEDS!r}
+# ── Step 1: smoke test (gate) ──
+assert run(f"CUDA_VISIBLE_DEVICES=0 {{FT}} smoke --crack500 {{CRACK500}} --revision {{REV}} --n 8 --steps 40 "
+           f"--out runs/sam3_text_ft"), "[STOP] smoke test failed: see the output above"
+SMOKE = json.loads(Path("runs/sam3_text_ft/smoke.json").read_text())
+print(json.dumps({{k: v for k, v in SMOKE.items() if k != "loss_curve"}}, indent=1))"""),
+        make_cell("code", """# ── Step 2: cache the frozen ViT output (both GPUs), then verify it ──
+import shutil
+CACHE = Path("/tmp/sam3_trunk")
+CACHE.mkdir(parents=True, exist_ok=True)
+free = shutil.disk_usage(CACHE).free / 2**30
+PER_VARIANT, VAL = 1896 * 10.6 / 1024, 348 * 10.6 / 1024          # GB (1024 x 72 x 72, 2 bytes)
+VARIANTS = 2 if free > 2 * PER_VARIANT + VAL + 8 else 1 if free > PER_VARIANT + VAL + 4 else 0
+print(f"[cache] {free:.0f} GB free -> {VARIANTS} flip variant(s): {['none', 'h'][:VARIANTS]}")
+assert VARIANTS, "[STOP] not enough local disk for the cache"
+
+def on_gpus(cmd, tag):
+    def worker(g):
+        log = Path(f"runs/logs/{tag}_gpu{g}.log")
+        c = f"CUDA_VISIBLE_DEVICES={g} {cmd} --shard {g}/{NGPU} > {log} 2>&1"
+        ok = subprocess.run(c, shell=True).returncode == 0
+        print(f"[gpu{g}] {'done' if ok else 'FAILED'}: {tag}", flush=True)
+        if not ok:
+            FAILED.append(c)
+            print(log.read_text()[-3000:])
+    ts = [threading.Thread(target=worker, args=(g,)) for g in range(NGPU)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+t0 = time.time()
+for split in ("valcrop", "traincrop"):
+    on_gpus(f"{FT} cache --crack500 {CRACK500} --revision {REV} --split {split} --variants {VARIANTS} --cache-dir {CACHE}",
+            f"cache_{split}")
+assert not FAILED, FAILED
+print(f"[cache] {len(list(CACHE.glob('*.npz')))} files in {(time.time() - t0) / 60:.0f} min, "
+      f"{shutil.disk_usage(CACHE).free / 2**30:.0f} GB left")
+assert run(f"CUDA_VISIBLE_DEVICES=0 {FT} verify --crack500 {CRACK500} --revision {REV} --cache-dir {CACHE} "
+           f"--variants {VARIANTS} --n 16 --out runs/sam3_text_ft"), "[STOP] cache failed verification"
+"""),
+        make_cell("code", """# ── Step 3: train seeds in parallel (one GPU each); epochs sized to the session ──
+import sys
+sys.path.insert(0, ".")
+from scripts.sam3_text_finetune import budget_epochs
+elapsed_h = (time.time() - START) / 3600
+PREDICT_H = 0.3 + 1.0 * len(SEEDS) / NGPU * 2              # run 1: 1722 maps per seed at 3.4 s/image, 2.1 h for 2 seeds
+BUDGET_H = min(7.0, 11.4 - elapsed_h - PREDICT_H)
+EPOCHS = budget_epochs(BUDGET_H, 1896, SMOKE["s_per_step"] * 1.1, 348, SMOKE["s_per_val"] * 1.1)
+print(f"[train] {elapsed_h:.1f} h used, training budget {BUDGET_H:.1f} h -> {EPOCHS} epochs "
+      f"({SMOKE['s_per_step']:.2f} s/step, {SMOKE['s_per_val']:.2f} s/val image in the smoke test)")
+assert EPOCHS >= 2, "[STOP] not enough session time left for 2 epochs"
+DEADLINE = START + (11.4 - PREDICT_H) * 3600     # training stops between epochs before this (the estimate can be off)
+
+def train(seed, g):
+    log = Path(f"runs/logs/train_s{seed}.log")
+    c = (f"CUDA_VISIBLE_DEVICES={g} {FT} train --crack500 {CRACK500} --revision {REV} --cache-dir {CACHE} "
+         f"--variants {VARIANTS} --epochs {EPOCHS} --seed {seed} --deadline {DEADLINE} "
+         f"--out runs/sam3_text_ft_s{seed} > {log} 2>&1")
+    ok = subprocess.run(c, shell=True).returncode == 0
+    print(f"[gpu{g}] seed {seed} {'done' if ok else 'FAILED'}", flush=True)
+    if not ok:
+        # a seed that crashed after saving a best epoch is still evaluated (recorded as incomplete in the zip)
+        TRAIN_FAILED.append(c)
+        print(log.read_text()[-4000:])
+TRAIN_FAILED = []
+ts = [threading.Thread(target=train, args=(s, i % NGPU)) for i, s in enumerate(SEEDS)]
+[t.start() for t in ts]
+[t.join() for t in ts]
+for s in SEEDS:
+    for line in Path(f"runs/logs/train_s{s}.log").read_text().splitlines():
+        if line.startswith(("[epoch", "[train] best")):
+            print(f"s{s}", line[:400])
+W = {s: Path(f"runs/sam3_text_ft_s{s}/sam3_text_ft.pt") for s in SEEDS}
+W = {s: w for s, w in W.items() if w.exists()}
+assert W, "[STOP] no seed beat zero-shot on val: nothing saved"
+if TRAIN_FAILED:
+    Path("runs/logs/train_failed.txt").write_text("\\n".join(TRAIN_FAILED) + "\\n")
+    print(f"[WARN] {len(TRAIN_FAILED)} training run(s) stopped early; their best saved epoch is evaluated")
+from scripts.crack_eval import sha256
+for s, w in W.items():
+    print(f"[E8t] seed {s}: {w} ({w.stat().st_size / 1e6:.0f} MB) sha256 {sha256(w)}")
+shutil.rmtree(CACHE, ignore_errors=True)
+print(f"[time] {(time.time() - START) / 3600:.1f} h used")"""),
+        make_cell("code", f"""# ── Steps 4-5: shared protocol v1 (crack_eval.py unchanged; weights loaded by sam3_text_finetune.py predict) ──
+def predict_ft(jobs):
+    \"\"\"jobs: (name, weights, split). Each job runs as NGPU shards in parallel, then is merged.\"\"\"
+    def worker(g):
+        for name, w, split in jobs:
+            log = Path(f"runs/logs/{{name}}_{{split}}_gpu{{g}}.log")
+            cmd = (f"CUDA_VISIBLE_DEVICES={{g}} {{FT}} predict --model sam3_text --prompt crack --sam3-revision {{REV}} "
+                   f"--weights {{w}} --name {{name}} --split {{split}} --mode direct --shard {{g}}/{{NGPU}} "
+                   f"--crack500 {{CRACK500}} --out runs/eval > {{log}} 2>&1")
+            t0 = time.time()
+            ok = subprocess.run(cmd, shell=True).returncode == 0
+            print(f"[gpu{{g}}] {{'done' if ok else 'FAILED'}} {{name}}/{{split}} in {{(time.time() - t0) / 60:.1f}} min", flush=True)
+            if not ok:
+                FAILED.append(cmd)
+                print(log.read_text()[-3000:], flush=True)
+    ts = [threading.Thread(target=worker, args=(g,)) for g in range(NGPU)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    for name, _, split in jobs:
+        run(f"python scripts/crack_eval.py merge --out runs/eval --name {{name}} --split {{split}}")
+
+NAMES = {{s: f"sam3_text_ft_s{{s}}" for s in W}}
+# Check first on the val crops: the shared protocol must reproduce training's val F1 at 0.5
+predict_ft([(NAMES[s], W[s], "valcrop") for s in W])
+assert not FAILED, FAILED
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models {{' '.join(NAMES.values())}}")
+s_ = json.loads(Path("runs/eval/summary.json").read_text())
+for s in W:
+    import torch
+    best = torch.load(W[s], map_location="cpu", weights_only=False)["val"]
+    shared = s_[NAMES[s]]["splits"]["valcrop"]["fixed_0.5"]["f1"]
+    print(f"[Check] seed {{s}}: val-crop F1 at 0.5, training {{best['f1_at_0.5']:.3f}}, shared protocol {{shared:.3f}}")
+    assert abs(best["f1_at_0.5"] - shared) <= 0.02, "[STOP] the shared protocol does not reproduce training's val F1"
+predict_ft([(NAMES[s], W[s], sp) for s in W for sp in ("valdata", "testcrop", "testdata")])
+assert not FAILED, FAILED
+assert run(f"python scripts/crack_eval.py score --crack500 {{CRACK500}} --out runs/eval --models {{' '.join(NAMES.values())}}")
+import pandas as pd
+pd.set_option("display.width", 250)
+s_ = json.loads(Path("runs/eval/summary.json").read_text())
+SPLITS = ("valcrop", "testcrop", "valdata", "testdata")
+cols = ["threshold", "f1", "precision", "recall", "iou", "cldice", "boundary_f", "thin_recall", "thin_precision"]
+rows = [{{"model": n, "split": sp, **{{k: s_[n]["splits"][sp]["val_tuned"][k] for k in cols}},
+         "F1 95% CI": "{{:.3f}}-{{:.3f}}".format(*s_[n]["splits"][sp]["val_tuned"]["ci95"]["f1"]),
+         "ms/img": s_[n]["splits"][sp]["meta"]["ms_per_image"]}} for n in NAMES.values() for sp in SPLITS]
+df = pd.DataFrame(rows)
+print(df.to_string(index=False, float_format=lambda x: f"{{x:.3f}}"))
+df.to_csv("runs/eval/e8t_table.csv", index=False)
+REF = {ref!r}
+print("\\nTest F1, threshold from val, protocol v1 standard test sets:")
+for n in NAMES.values():
+    print(f"  {{n:<40}} crops {{s_[n]['splits']['testcrop']['val_tuned']['f1']:.3f}}   photos {{s_[n]['splits']['testdata']['val_tuned']['f1']:.3f}}")
+for k, (c, p_) in REF.items():
+    print(f"  {{k:<40}} crops {{c:.3f}}   photos {{p_:.3f}}   (SM1)")
+run(f"python scripts/crack_eval.py examples --crack500 {{CRACK500}} --out runs/eval --models {{' '.join(NAMES.values())}} --split testcrop --n 10")
+for s in W:
+    d = Path(f"runs/eval/train_s{{s}}"); d.mkdir(exist_ok=True)
+    for f in Path(f"runs/sam3_text_ft_s{{s}}").glob("*.json"):
+        shutil.copy(f, d / f.name)
+    (d / "weights.sha256").write_text(f"{{sha256(W[s])}}  sam3_text_ft.pt\\n")
+for f in ("smoke.json", "cache_check.json"):
+    if Path(f"runs/sam3_text_ft/{{f}}").exists():
+        shutil.copy(f"runs/sam3_text_ft/{{f}}", f"runs/eval/{{f}}")
+!cd runs && zip -qr ../e8t_eval.zip eval logs -x 'eval/*/*/*.png' && ls -lh ../e8t_eval.zip
+print(f"[time] {{(time.time() - START) / 3600:.1f}} h used")
+print("Failed commands:", FAILED or "none")"""),
+    ])
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     for name, nb in [("T0_sam_bakeoff.ipynb", t0()), ("T1_sam2_teacher_finetune.ipynb", t1()), ("T2_sam3_zeroshot.ipynb", t2()),
@@ -1513,7 +1721,7 @@ def main():
                      ("DT1_sam2_direct_vs_tiled.ipynb", dt1()), ("DT2_sam3_direct_vs_tiled.ipynb", dt2()),
                      ("DT3_sam3_box_direct_vs_tiled.ipynb", dt3()), ("RS_rescore_archives.ipynb", rs()),
                      ("E11a_context_comparison.ipynb", e11a()), ("E8_sam3_box_finetune.ipynb", e8()),
-                     ("E8b_sam3_box_debug.ipynb", e8b()), ("E8_sam3_box_finetune_seed1.ipynb", e8(seed=1)), ("E8c_sam3_box_ft_direct_vs_tiled.ipynb", e8c()), ("X1_cross_dataset.ipynb", x1()), ("SM1_clean_rescore.ipynb", sm1()), ("E9_students_shared_protocol.ipynb", e9())]:
+                     ("E8b_sam3_box_debug.ipynb", e8b()), ("E8_sam3_box_finetune_seed1.ipynb", e8(seed=1)), ("E8c_sam3_box_ft_direct_vs_tiled.ipynb", e8c()), ("X1_cross_dataset.ipynb", x1()), ("SM1_clean_rescore.ipynb", sm1()), ("E8t_sam3_text_finetune.ipynb", e8t()), ("E9_students_shared_protocol.ipynb", e9())]:
         (OUT / name).write_text(json.dumps(nb, indent=1) + "\n")
         print(f"wrote {OUT / name}")
 
