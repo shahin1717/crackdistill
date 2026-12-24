@@ -1,0 +1,79 @@
+{
+ "recipe": "sam3_text_finetune: frozen ViT + neck + text encoder + geometry encoder; Meta's detector loss with masks",
+ "trained": [
+  "transformer",
+  "dot_prod_scoring",
+  "segmentation_head"
+ ],
+ "prompt": "crack",
+ "loss": {
+  "matcher": {
+   "cost_class": 2.0,
+   "cost_bbox": 5.0,
+   "cost_giou": 2.0,
+   "focal": true,
+   "alpha": 0.25,
+   "gamma": 2.0,
+   "stable": false
+  },
+  "o2m_matcher": {
+   "alpha": 0.3,
+   "threshold": 0.4,
+   "topk": 4
+  },
+  "o2m_weight": 2.0,
+  "boxes": {
+   "loss_bbox": 5.0,
+   "loss_giou": 2.0
+  },
+  "ce": {
+   "weight_dict": {
+    "loss_ce": 20.0,
+    "presence_loss": 20.0
+   },
+   "pos_weight": 10.0,
+   "alpha": 0.25,
+   "gamma": 2,
+   "use_presence": true,
+   "pos_focal": false,
+   "pad_n_queries": 200,
+   "pad_scale_pos": 1.0,
+   "weak_loss": false
+  },
+  "masks": {
+   "weight_dict": {
+    "loss_mask": 200.0,
+    "loss_dice": 10.0
+   },
+   "focal_alpha": 0.25,
+   "focal_gamma": 2.0
+  },
+  "normalization": "local"
+ },
+ "optimiser": {
+  "lr": 8e-05,
+  "weight_decay": 0.1,
+  "clip": 0.1,
+  "warmup": 20,
+  "timescale": 20,
+  "cooldown": 20
+ },
+ "batch": 1,
+ "flip_variants": [
+  "none",
+  "h"
+ ],
+ "epochs": 7,
+ "seed": 1,
+ "train_crops": 1896,
+ "trainable_params": 24529462,
+ "checkpoint": "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt",
+ "checkpoint_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+ "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+ "autocast": "bfloat16, weight-cast cache off per forward (validation; training too if bf16)",
+ "train_precision": "fp32",
+ "confidence": 0.05,
+ "sam3_version": "0.1.0",
+ "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+ "sam3_url": "https://github.com/facebookresearch/sam3.git"
+}
