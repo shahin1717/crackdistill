@@ -1511,17 +1511,21 @@ print("Failed commands:", FAILED or "none")"""),
 SM1_REF = {"SAM 3 text 'crack', zero-shot (E10)": (0.631, 0.695), "SAM 3 box ft (GT boxes, E8)": (0.774, 0.741),
            "SAM 2.1 L ft 100% (GT boxes, E7)": (0.777, 0.575), "YOLO R0, 100% GT": (0.732, 0.708),
            "YOLO E11, SAM 3 text labels": (0.689, 0.691),
-           "E8t run 1, 1 epoch (bf16), seed 0": (0.740, 0.715), "E8t run 1, 1 epoch (bf16), seed 1": (0.743, 0.702)}
+           "E8t run 1, 1 epoch (bf16), seed 0": (0.740, 0.715), "E8t run 1, 1 epoch (bf16), seed 1": (0.743, 0.702),
+           "E8t run 2, 1 epoch (fp32), seed 0": (0.740, 0.720), "E8t run 2, 1 epoch (fp32), seed 1": (0.738, 0.702)}
 E8T_SEEDS = (0, 1)
 E8T_INTRO = f"""# E8t: fine-tuning SAM 3's text (concept) mode, prompt "crack" (Trello: Experiment 8)
 SAM 3 text is the only teacher that needs neither GT masks nor GT boxes at test time (zero-shot test F1 0.631 crops,
 0.695 photos). This run fine-tunes its detector on the 1896 train crops.
 
-**Run 2.** Run 1 (2026-12-23) stopped after one epoch: in epoch 2 about 1% of the steps gave non-finite gradients
-under bfloat16 autocast (finite loss), so its results (test F1 0.740 / 0.743 crops) are one-epoch checkpoints. Run 2
-trains the detector in **float32** (a T4 has no bfloat16 units, so it costs memory, not much time); validation and
-prediction keep `crack_eval.py`'s bfloat16 autocast. Steps that still give a non-finite gradient are skipped and logged
-with the modules involved; more than 1% stops the run.
+**Run 3.** Runs 1 (bfloat16) and 2 (float32) both stopped in epoch 2 on non-finite gradients in every trained module,
+so their results are one-epoch checkpoints. Cause, found from run 2's logs: the presence loss is a focal loss with
+gamma = 0, and Meta's Triton backward computes (1 - p_t) ** (gamma - 1), which is inf * 0 = NaN once the presence logit
+saturates. Every Crack500 crop has a crack, so the presence target is always 1 and the logit saturates in epoch 2.
+Run 3 computes that one loss with the same formula in plain PyTorch (`focal_gamma0`, identical value, finite gradient);
+the smoke test shows Meta's kernel giving NaN and the patched loss not. Training stays in float32 (faster on a T4 than
+bfloat16: 1.37 vs 2.1 s per step); validation and prediction keep `crack_eval.py`'s bfloat16 autocast. The evaluator is
+metric version 2 (protocol v2, clean test sets primary).
 
 **What is trained** (read in Meta's code at `sam3@{SAM3_COMMIT[:7]}`): the fusion encoder and decoder, the score head
 and the segmentation head. **Frozen:** the ViT and its neck (the ViT cannot run with gradients at this commit), the

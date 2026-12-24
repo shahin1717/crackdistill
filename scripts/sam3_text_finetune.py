@@ -305,8 +305,42 @@ class TextModel:
             getattr(self.sam3, name).load_state_dict(state[name])
 
 
+def focal_gamma0(inputs, targets, num_boxes, alpha, reduce=True):
+    """Meta's sigmoid_focal_loss for gamma = 0 (alpha-weighted BCE), same value and reduction, finite gradient.
+
+    Meta's Triton backward (sam3/train/loss/sigmoid_focal_loss.py, _inner_focal_loss_bwd) computes
+    tmp = (1 - p_t) ** (gamma - 1) and then tmp * (1 - p_t) and gamma * tmp. With gamma = 0 (the presence loss) and a
+    saturated logit (sigmoid exactly 1 in float32 above ~17) that is inf * 0 = NaN. Every Crack500 crop has a crack,
+    so the presence target is always 1 and its logit saturates in epoch 2: runs 1 (bfloat16) and 2 (float32) both
+    stopped there on non-finite gradients in every trained module.
+    """
+    import torch.nn.functional as F
+    t = targets.to(inputs.dtype)
+    loss = F.binary_cross_entropy_with_logits(inputs, t, reduction="none")
+    if alpha >= 0:
+        loss = (alpha * t + (1 - alpha) * (1 - t)) * loss
+    return loss if not reduce else loss.mean(1).sum() / num_boxes
+
+
+def patch_focal_gamma0():
+    """Route Meta's sigmoid_focal_loss to focal_gamma0 when gamma == 0; every other call is unchanged."""
+    import sam3.train.loss.loss_fns as lf
+    if getattr(lf.sigmoid_focal_loss, "gamma0_safe", False):
+        return
+    orig = lf.sigmoid_focal_loss
+
+    def safe(inputs, targets, num_boxes, alpha=0.25, gamma=2, loss_on_multimask=False, reduce=True, triton=True):
+        if gamma == 0 and not loss_on_multimask:
+            return focal_gamma0(inputs, targets, num_boxes, alpha, reduce)
+        return orig(inputs, targets, num_boxes, alpha, gamma, loss_on_multimask, reduce, triton)
+
+    safe.gamma0_safe, safe.orig = True, orig
+    lf.sigmoid_focal_loss = safe
+
+
 def build_loss():
-    """Meta's matcher and loss wrapper with LOSS_CFG."""
+    """Meta's matcher and loss wrapper with LOSS_CFG (presence focal loss patched, see focal_gamma0)."""
+    patch_focal_gamma0()
     from sam3.train.loss.loss_fns import Boxes, IABCEMdetr, Masks
     from sam3.train.loss.sam3_loss import Sam3LossWrapper
     from sam3.train.matcher import BinaryHungarianMatcherV2, BinaryOneToManyMatcher
@@ -416,6 +450,22 @@ def cmd_smoke(a):
           f"ok={eq['ok']}", flush=True)
     del ref
 
+    # (1b) the presence-loss fix: at a saturated logit Meta's Triton backward is non-finite, the patched one is not
+    patch_focal_gamma0()
+    import sam3.train.loss.loss_fns as lf
+    grads = {}
+    for name, fn in (("meta_triton", lf.sigmoid_focal_loss.orig), ("patched", lf.sigmoid_focal_loss)):
+        x = torch.tensor([[30.0], [5.0]], device="cuda", requires_grad=True)
+        y = torch.ones_like(x)
+        v = fn(x, y, num_boxes=2, alpha=0.5, gamma=0.0)
+        v.backward()
+        grads[name] = {"loss": float(v), "grad": [float(g) for g in x.grad.view(-1)]}
+    res["presence_fix"] = {**grads, "ok": bool(all(math.isfinite(g) for g in grads["patched"]["grad"])
+                                              and abs(grads["patched"]["loss"] - grads["meta_triton"]["loss"]) < 1e-5)}
+    print(f"[smoke] presence loss at logits (30, 5), gamma 0: Meta's Triton grad {grads['meta_triton']['grad']}, "
+          f"patched grad {grads['patched']['grad']}; same loss {grads['patched']['loss']:.6f} vs "
+          f"{grads['meta_triton']['loss']:.6f}; ok={res['presence_fix']['ok']}", flush=True)
+
     # (2) overfit a few train crops: the loss falls and F1 on them rises
     items = []
     for img_p, m_p in pairs(root / "traincrop"):
@@ -470,7 +520,7 @@ def cmd_smoke(a):
     res["loss_before"], res["loss_after"] = float(np.mean(l0)), float(np.mean(l1))
     res["loss_curve"] = losses
     res["ok"] = bool(res["loss_after"] < res["loss_before"] and res["after"]["f1"] > res["before"]["f1"]
-                     and res["equivalence"]["ok"])
+                     and res["equivalence"]["ok"] and res["presence_fix"]["ok"])
     (out / "smoke.json").write_text(json.dumps(res, indent=1) + "\n")
     print(f"[smoke] {res['params_with_grad']:,} of {res['trainable_params']:,} trained parameters get gradients; "
           f"without: {len(res['params_without_grad'])} tensors {res['params_without_grad'][:8]}", flush=True)

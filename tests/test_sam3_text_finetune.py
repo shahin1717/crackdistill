@@ -87,3 +87,23 @@ def test_check_weights():
     bad = dict(good, config={"recipe": "sam3_box"})
     with pytest.raises(ValueError):
         st.check_weights(bad)
+
+
+def test_focal_gamma0_matches_meta_formula_and_stays_finite():
+    torch = pytest.importorskip("torch")
+    import torch.nn.functional as F
+    x = torch.tensor([[30.0], [5.0], [-3.0]], dtype=torch.float32, requires_grad=True)
+    y = torch.tensor([[1.0], [1.0], [0.0]])
+    v = st.focal_gamma0(x, y, num_boxes=3, alpha=0.5)
+    # Meta's non-Triton formula with gamma = 0
+    p = x.detach().sigmoid()
+    ce = F.binary_cross_entropy_with_logits(x.detach(), y, reduction="none")
+    p_t = p * y + (1 - p) * (1 - y)
+    ref = ((0.5 * y + 0.5 * (1 - y)) * ce * (1 - p_t) ** 0).mean(1).sum() / 3
+    assert math.isclose(float(v), float(ref), rel_tol=1e-6)
+    v.backward()
+    assert torch.isfinite(x.grad).all()
+    # the Triton backward formula at the saturated logit is inf * 0
+    sig = torch.sigmoid(torch.tensor(30.0))
+    tmp = (1 - sig) ** (0.0 - 1)
+    assert sig == 1.0 and math.isnan(float(tmp * (1 - sig)))
