@@ -3,7 +3,7 @@
 \usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
 \hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
 \setlist{itemsep=1pt,topsep=3pt}
-\title{\textbf{CrackDistill: E8t}\\\large Fine-tuning SAM\,3's text (concept) mode on Crack500, run 1}
+\title{\textbf{CrackDistill: E8t}\\\large Fine-tuning SAM\,3's text (concept) mode on Crack500, runs 1 and 2}
 \author{Shahin Alakbarov}\date{24 December 2026}
 \begin{document}\maketitle\sloppy
 
@@ -23,9 +23,10 @@ SAM\,2.1 L and $0.03$ to $0.04$ below SAM\,3 box. Those two models are given a G
 given only the word ``crack''.
 \item \textbf{Fine-tuning loses thin cracks.} Thin-crack recall falls against zero-shot (clean photos: $-0.063$ and $-0.113$, both
 significant) and is far below R0 and SAM\,3 box on photos ($-0.19$ to $-0.36$). F1 rises through larger cracks, not thin ones.
-\item \textbf{These are one-epoch checkpoints.} Training stopped early in epoch 2 for both seeds: about 1\% of the steps gave non-finite
-gradients under bfloat16. Val F1 had risen from 0.728 to 0.811 / 0.812 in that one epoch. \textbf{We are rerunning} with the detector
-trained in float32 (run 2, running on Kaggle).
+\item \textbf{These are one-epoch checkpoints, and the cause of the early stop is found.} Training stopped in epoch 2 for both seeds on
+non-finite gradients, in bfloat16 (run 1) and again in float32 (run 2). Run 2's logs trace it to Meta's Triton backward of the presence
+loss, which gives $\infty\cdot 0$ once the presence logit saturates (Section~\ref{sec:cause}). Run 2 reproduces run 1 (clean test crops
+0.740 / 0.738, photos 0.719 / 0.701). \textbf{Run 3}, with that one loss computed in plain PyTorch, is ready.
 \item \textbf{Standard and clean agree on every F1 conclusion}, and the shared evaluator reproduces training's val F1 exactly (0.769 / 0.783
 at 0.5) for both seeds.
 \end{itemize}
@@ -59,7 +60,7 @@ $4.9\cdot10^{-4}$).
 0.769 (seed 0) and 0.783 / 0.783 (seed 1).
 \end{itemize}
 
-\section{Training}
+\section{Training (run 1)}
 \begin{center}\footnotesize
 \begin{tabular}{lccccl}
 \toprule
@@ -74,8 +75,7 @@ Seed & epoch 0 (zero-shot) & epoch 1 & F1 at 0.5, ep.\ 1 & train loss, ep.\ 1 & 
 The notebook set 4 epochs from the measured speed. In epoch 2 some steps produced a non-finite gradient although the loss was finite. A first
 attempt (not reported) crashed on the first such step, because clipping spread the NaN into every weight. This run skipped those steps, as
 PyTorch's gradient scaler does, and stopped once they passed 1\% (20 steps minimum). Crops from photos of one day (20160328) are 38\% of the
-train crops but 66\% of the skipped steps (38 of 58). Still, only one crop was skipped twice (once in each seed), and none in epoch 1 but one,
-so the cause looks like the model's numeric state in bfloat16 after one epoch rather than single broken labels. The learning-rate schedule was planned
+train crops but 66\% of the skipped steps (38 of 58). Only one crop was skipped twice (once in each seed). The cause is in Section~\ref{sec:cause}; it is not bfloat16. The learning-rate schedule was planned
 for 4 epochs, so the saved models are part-way through it.
 
 \section{Test results}
@@ -129,26 +129,46 @@ E11 (seed 1, crops) becomes significant.
 clDice ($+0.10$) and boundary F ($+0.04$ to $+0.05$). Thin recall falls ($-0.07$, interval touching zero on standard). On photos the seeds pick
 different operating points (thresholds 0.45 and 0.50): seed 0 gains recall, seed 1 gains precision, and both lose thin recall.
 
+\section{Run 2 and the cause of the early stop}\label{sec:cause}
+Run 2 trained the detector in float32 and logged, for every skipped step, the loss parts and the modules with non-finite gradients. It
+stopped at the same place (epoch 2; 28 and 32 skipped steps for seeds 0 and 1), so precision was not the cause. On every skipped step all
+trained modules had non-finite gradients, while the loss itself was ordinary (42--147) and the presence loss was about $10^{-7}$, against
+$2$--$8\cdot10^{-4}$ on average in epoch 1: the presence logit had saturated.
+
+The presence loss is Meta's sigmoid focal loss with $\gamma = 0$, computed by a Triton kernel with a hand-written backward
+(\texttt{sam3/train/loss/sigmoid\_focal\_loss.py}). The backward forms $t = (1-p_t)^{\gamma-1}$ and then $t\,(1-p_t)$ and $\gamma\,t$.
+For $\gamma = 0$ and a saturated logit ($\sigma(x) = 1$ exactly in float32 above $x \approx 17$) this is $\infty \cdot 0 = $ NaN, and the NaN
+reaches every module through the shared decoder. Every Crack500 crop contains a crack, so the presence target is always 1 and its logit keeps
+growing until it saturates, which happens in epoch 2. Meta's training data has negative prompts, which keep the logit bounded.
+
+\textbf{Fix (run 3):} for $\gamma = 0$ only, the same loss ($\alpha$-weighted binary cross-entropy, same reduction) is computed in plain
+PyTorch, which has a finite gradient; all other losses are unchanged. A unit test checks the value against Meta's formula, and the smoke test
+of run 3 evaluates Meta's kernel and the patched loss at a saturated logit before training.
+
+Run 2's test results agree with run 1 within 0.005 (clean test F1, seeds 0 / 1: crops 0.740 / 0.738, photos 0.719 / 0.701;
+the shared evaluator again reproduces training's val F1 at 0.5, 0.776 / 0.775). Against zero-shot the crop gain is $+0.107$ $[+0.086,
++0.128]$ and $+0.105$ $[+0.082, +0.129]$, and the photo gain is again significant for seed 0 only ($+0.026$ $[+0.014, +0.037]$). Against R0
+both seeds show no difference on clean crops or photos.
+
 \section{Limits}
 \begin{itemize}
 \item One epoch only, part-way through the learning-rate schedule. The rerun will show how much more training gives; it may also change the
 comparison with R0, which is borderline now.
 \item Two seeds. On crops they agree within 0.003; on photos they differ by 0.013 and one of them gains nothing over zero-shot.
-\item Training targets drop components under 50 pixels (as in E8 box mode). This may be one reason for the thin-crack loss; run 2 keeps the
-rule so that only the precision changes.
+\item Training targets drop components under 50 pixels (as in E8 box mode). This may be one reason for the thin-crack loss; run 3 keeps the
+rule so that only the loss fix changes.
 \item The model selection and thresholds use the val split, which contains one overlap photo (SM1); test is untouched.
 \end{itemize}
 
 \section{Next steps}
 \begin{enumerate}
-\item \textbf{Run 2 (running):} the same notebook, with the detector trained in float32 (a T4 has no bfloat16 units, so this costs memory, not
-much time). Validation and prediction keep \texttt{crack\_eval.py}'s bfloat16, the protocol's precision. Steps that still give a non-finite
-gradient are skipped and logged with the modules involved. The notebook sizes training to the session (expected 4--5 epochs).
-\item If run 2 still loses thin cracks: lower the 50-pixel minimum for targets, then compare with run 2.
+\item \textbf{Run 3 (ready):} the presence-loss fix, float32 training (1.37\,s per step, faster than bfloat16 on a T4), the version-2
+evaluator. The notebook sizes training to the session (expected about 8 epochs).
+\item If run 3 still loses thin cracks: lower the 50-pixel minimum for targets, then compare with run 3.
 \item E12 logit distillation, scored under protocol~v2, once Rauf chooses the teacher. The fine-tuned SAM\,3 text model is a candidate
 teacher that needs no boxes.
 \end{enumerate}
-Files: \texttt{results/\allowbreak e8t/} (\texttt{e8t\_table.csv}, \texttt{clean\_rescore.json}, \texttt{summary\_kaggle.json},
+Files: \texttt{results/\allowbreak e8t/} (run 2 in \texttt{run2/}; \texttt{e8t\_table.csv}, \texttt{clean\_rescore.json}, \texttt{summary\_kaggle.json},
 \texttt{smoke.json}, \texttt{cache\_check.json}, \texttt{train\_s0/}, \texttt{train\_s1/} with histories and skipped steps, per-image results);
 code \texttt{scripts/\allowbreak sam3\_text\_finetune.py}; notebook \texttt{teacher\_notebooks/\allowbreak E8t\_sam3\_text\_finetune.ipynb}.
 \end{document}
