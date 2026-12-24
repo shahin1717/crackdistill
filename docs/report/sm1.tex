@@ -15,6 +15,12 @@ Undefined bootstrap intervals must not be interpreted as no difference. Recomput
 saved per-image counts in \texttt{sm1\_eval.zip} before freezing protocol v2. No model retraining or inference is required;
 the F1 definition and validation thresholds are unchanged for these nonempty test sets.
 
+\textbf{Version-2 re-score (24 December 2026).} Run as documented in \texttt{results/sm1/README.md} on the original
+\texttt{sm1\_eval.zip}: every per-image count file matched its recorded image manifest, and every pooled metric, interval and
+paired difference of the 21 model runs and 14 comparisons on the standard, clean and strict sets equals the version-1 value
+exactly (0 undefined bootstrap resamples). The edge case occurs on single images, never on a pooled test set, so the tables and
+verdicts below hold under version 2 and protocol v2 is frozen (\texttt{protocol\_v2.json}, evaluator SHA-256 \texttt{34a07b1e\ldots}).
+
 \section*{Summary}
 The previous Segmentation Metrics report found that five Crack500 test photos (31 test crops) also appear, rotated by 90 degrees, in the
 train or val crops. This run re-scores all 21 model runs without them, recomputes the paired comparisons, and records the version-1 protocol.
@@ -215,8 +221,8 @@ thresholds would otherwise change and the comparison would no longer show only t
 \section{Next steps}
 \begin{enumerate}
 \item Use the clean sets as the main benchmark. Retain the standard and strict results for comparison and sensitivity.
-\item Retrieve \texttt{sm1\_eval.zip}, run the CPU-only version-2 re-score documented in \texttt{results/sm1/README.md},
-and freeze protocol v2 with the new results.
+\item Done: the CPU-only version-2 re-score (\texttt{clean\_rescore\_v2.json}, \texttt{sm1\_standard\_table\_v2.csv},
+\texttt{protocol\_v2.json}); all values unchanged, protocol v2 frozen.
 \item E8 text-mode fine-tuning of SAM\,3, then E12 logit distillation, scored under the corrected protocol.
 \end{enumerate}
 \end{document}
