@@ -1437,13 +1437,12 @@ metrics_checks) change any result or conclusion? Then freeze the evaluation prot
   students R0-R5b and E11 (tiled at the crop scale on photos), SAM 2.1 zero-shot and fine-tuned 100 / 25 / 10%, SAM 3
   text "crack", SAM 3 box zero-shot and fine-tuned (direct on the whole photo; box models get GT boxes, an oracle prompt).
 * **Thresholds:** chosen on the val crops (for crops) and val photos (for photos), never on test; SAM 3 text frozen at
-  0.20 / 0.40 as in E10. One photo overlaps the official validation and test splits; the clean/strict test sets exclude it.
-  Keep the original validation thresholds fixed to isolate the effect of excluding test images.
+  0.20 / 0.40 as in E10. The val split shares no photo with train or test.
 * **Clean sets** (fixed in advance from `results/integrity/crack500_split_overlap.json`): *clean* drops the 5 photos whose
   pixels are in train / val (test crops 1093, photos 195); *strict* also drops the photo that shares only its name
   (1087 / 194). Nothing is predicted twice: `scripts/clean_rescore.py` leaves the excluded images out of the sums.
 * **Output:** standard / clean / strict for every model, paired differences of the main comparisons on each with 95%
-  intervals over parent photos and whether any conclusion changes, and `protocol_v2.json` (metric version, evaluator
+  intervals over parent photos and whether any conclusion changes, and `protocol_v1.json` (metric version, evaluator
   hash, split manifests, excluded stems, thresholds, checkpoint SHA-256).
 
 **Attach:** `distill-datasetforme`, `crackdistill-students`, and the outputs of **E7**, **E8** (fixed run), **E11**,
@@ -1492,13 +1491,13 @@ for n, (_, _, prompt) in M.items():
                      ("f1", "precision", "recall", "iou", "cldice", "boundary_f", "thin_recall", "thin_precision")}},
                      "F1 95% CI": "{{:.3f}}-{{:.3f}}".format(*e["ci95"]["f1"]), "ms/img": s[n]["splits"][sp]["meta"]["ms_per_image"]}})
 df = pd.DataFrame(rows)
-df.to_csv("runs/eval/sm1_standard_table_v2.csv", index=False)
+df.to_csv("runs/eval/sm1_standard_table.csv", index=False)
 print(df.pivot(index="model", columns="split", values="f1")[list(SPLITS)].to_string(float_format=lambda x: f"{{x:.3f}}"))"""),
         make_cell("code", f"""# ── Clean re-score, paired comparisons, frozen protocol ──
 pairs = " ".join(p for p in "{pairs}".split() if all(x in M for x in p.split(":")))
 assert run(f"python scripts/clean_rescore.py --out runs/eval --overlap crack500_split_overlap.json --models {{' '.join(M)}} "
-           f"--pairs {{pairs}} --report runs/eval/clean_rescore_v2.json --protocol runs/eval/protocol_v2.json")
-cr = json.loads(Path("runs/eval/clean_rescore_v2.json").read_text())
+           f"--pairs {{pairs}} --report runs/eval/clean_rescore.json --protocol runs/eval/protocol_v1.json")
+cr = json.loads(Path("runs/eval/clean_rescore.json").read_text())
 changed = {{k: v["conclusion_changed"] for k, v in cr["pairs"].items() if v["conclusion_changed"]}}
 print("[conclusions] changed on the clean / strict sets:", json.dumps(changed, indent=1) if changed else "none")
 !cd runs && zip -qr ../sm1_eval.zip eval logs -x 'eval/*/*/*.png' && ls -lh ../sm1_eval.zip

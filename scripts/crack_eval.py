@@ -62,12 +62,9 @@ Definitions and policies
               pixels lies within BOUNDARY_TOL px (L2 distance transform with a 3 x 3 mask).
   clDice      skeleton precision (prediction skeleton inside the GT) and skeleton sensitivity (GT skeleton inside
               the prediction), pooled over the split, then their harmonic mean.
-  Empty masks a ratio with a zero denominator is NaN (e.g. precision with no predicted pixels). Per-image Dice and
-              IoU are 1.0 when both masks are empty, and 0.0 when only one is empty; pooled F1 and IoU are NaN when
-              both foreground totals are zero. clDice and boundary F are 0 when there is structure but no matching
-              structure (including one empty support), and NaN only when both respective supports are empty.
-              Boundary F still allows the documented pixel tolerance. Undefined ratios are left out of macro means
-              and undefined bootstrap resamples are excluded and counted in paired comparisons.
+  Empty masks a ratio with a zero denominator is NaN (e.g. precision of an empty prediction); per image, Dice and
+              IoU are 1.0 when prediction and GT are both empty and 0.0 when only one is; NaN per-image values are
+              left out of macro means. Pooled metrics are NaN only when the whole split has no positive pixel.
   Negatives   a box-prompted model gets no prompt on an image without GT components, so its map there is empty by
               construction. It is not an autonomous negative control: its crack-free false-positive density is
               reported as NaN with a note.
@@ -147,7 +144,7 @@ THRESHOLDS = [round(0.05 * i, 2) for i in range(1, 20)]   # 0.05 ... 0.95, the g
 BOUNDARY_TOL = 2          # px
 MIN_AREA = 50             # same as sam2_teacher_finetune.instances
 THIN_PX = 4               # a GT pixel is thin if the local crack width is <= 4 px
-METRIC_VERSION = 2        # structural zero-overlap / empty-mask policy and undefined intervals
+METRIC_VERSION = 1        # bump when a metric definition changes
 TILE_SCALE, TILE, STRIDE = 0.8, 512, 256   # tiled photos: x0.8 (the crops' scale), 512 px tiles, 50% overlap
 TILE_PAD = 114            # grey padding of the last row / column of tiles (Ultralytics' letterbox value)
 TILE_MIN_BOX = 8          # a GT box clipped to a tile is kept if its longer side is >= 8 px (at tile scale)
@@ -373,10 +370,12 @@ def per_image_metrics(c):
     """
     p, r = ratio(c["tp"], c["tp"] + c["fp"]), ratio(c["tp"], c["tp"] + c["fn"])
     union = c["tp"] + c["fp"] + c["fn"]
+    tprec, tsens = ratio(c["skel_pred_in_gt"], c["skel_pred"]), ratio(c["skel_gt_in_pred"], c["skel_gt"])
+    bp, br = ratio(c["bnd_pred_hit"], c["bnd_pred"]), ratio(c["bnd_gt_hit"], c["bnd_gt"])
     return {"precision": p, "recall": r, "dice": ratio(2 * c["tp"], 2 * c["tp"] + c["fp"] + c["fn"]) if union else 1.0,
             "iou": ratio(c["tp"], union) if union else 1.0,
-            "cldice": float(POOLED["cldice"](c)),
-            "boundary_f": float(POOLED["boundary_f"](c)),
+            "cldice": ratio(2 * tprec * tsens, tprec + tsens) if tprec == tprec and tsens == tsens else float("nan"),
+            "boundary_f": ratio(2 * bp * br, bp + br) if bp == bp and br == br else float("nan"),
             "thin_recall": ratio(c["thin_hit"], c["thin_gt"]),
             "thin_precision": ratio(c.get("thin_zone_tp", 0), c["thin_zone_pred"]) if "thin_zone_pred" in c else float("nan")}
 
@@ -387,6 +386,8 @@ def summarize(rows):
         return {"images": 0}
     s = {k: sum(r[k] for r in rows) for k, v in rows[0].items() if not isinstance(v, str)}
     p, r = ratio(s["tp"], s["tp"] + s["fp"]), ratio(s["tp"], s["tp"] + s["fn"])
+    tprec, tsens = ratio(s["skel_pred_in_gt"], s["skel_pred"]), ratio(s["skel_gt_in_pred"], s["skel_gt"])
+    bp, br = ratio(s["bnd_pred_hit"], s["bnd_pred"]), ratio(s["bnd_gt_hit"], s["bnd_gt"])
     per = [per_image_metrics(r) for r in rows]
     empty = [r for r in rows if r["gt_pixels"] == 0]
     return {
@@ -395,8 +396,8 @@ def summarize(rows):
         "miou": float(np.mean([m["iou"] for m in per])), "mean_dice": float(np.mean([m["dice"] for m in per])),
         "macro_precision": float(np.nanmean([m["precision"] for m in per])) if any(m["precision"] == m["precision"] for m in per) else float("nan"),
         "macro_recall": float(np.nanmean([m["recall"] for m in per])) if any(m["recall"] == m["recall"] for m in per) else float("nan"),
-        "cldice": float(POOLED["cldice"](s)),
-        "boundary_f": float(POOLED["boundary_f"](s)),
+        "cldice": ratio(2 * tprec * tsens, tprec + tsens) if tprec == tprec and tsens == tsens else float("nan"),
+        "boundary_f": ratio(2 * bp * br, bp + br) if bp == bp and br == br else float("nan"),
         "thin_recall": ratio(s["thin_hit"], s["thin_gt"]),
         "thin_precision": ratio(s["thin_zone_tp"], s["thin_zone_pred"]) if "thin_zone_pred" in s else float("nan"),
         "fp_per_mpx": ratio(s["fp"] * 1e6, s["pixels"]),
@@ -447,7 +448,8 @@ def bootstrap_ci(rows, split, n_boot=1000, seed=0):
     with np.errstate(invalid="ignore", divide="ignore"):
         stats = {"f1": 2 * tp / (2 * tp + fp + fn), "iou": tp / (tp + fp + fn), "precision": tp / (tp + fp),
                  "recall": tp / (tp + fn)}
-    return {"parents": len(parents), **{k: percentile_ci(v) for k, v in stats.items()}}
+    return {"parents": len(parents), **{k: [float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))]
+                                         for k, v in stats.items()}}
 
 
 def paired_diff_ci(ca, cb, groups, n_boot=1000, seed=0):
@@ -467,12 +469,12 @@ def paired_diff_ci(ca, cb, groups, n_boot=1000, seed=0):
     for g, a_, b_ in zip(groups, ca, cb):
         ga[idx[g]] += a_
         gb[idx[g]] += b_
-    f1 = lambda c: _r(2 * c[..., 0], 2 * c[..., 0] + c[..., 1] + c[..., 2])
+    f1 = lambda c: 2 * c[..., 0] / np.maximum(2 * c[..., 0] + c[..., 1] + c[..., 2], 1e-12)
     pick = np.random.default_rng(seed).integers(0, len(ids), (n_boot, len(ids)))
     d = f1(gb[pick].sum(1)) - f1(ga[pick].sum(1))
     fa, fb = float(f1(ga.sum(0))), float(f1(gb.sum(0)))
-    return {"f1_a": fa, "f1_b": fb, "diff": fb - fa, "ci95": percentile_ci(d),
-            "groups": len(ids), "nan_resamples": int((~np.isfinite(d)).sum())}
+    return {"f1_a": fa, "f1_b": fb, "diff": fb - fa, "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))],
+            "groups": len(ids)}
 
 
 
@@ -483,22 +485,9 @@ def _r(a, b):
         return np.where(b > 0, a / np.where(b > 0, b, 1), np.nan)
 
 
-def structural_f(pred_hits, pred_total, gt_hits, gt_total):
-    """Harmonic mean of structure precision/recall, shared by every scoring path.
-
-    A missed or spurious structure has score 0, not NaN. Both structural supports
-    empty is genuinely undefined. Counts may be scalars or bootstrap arrays.
-    """
-    p, r = _r(pred_hits, pred_total), _r(gt_hits, gt_total)
-    has_support = (np.asarray(pred_total) > 0) | (np.asarray(gt_total) > 0)
-    return np.where(has_support, np.where((p > 0) & (r > 0), _r(2 * p * r, p + r), 0.0), np.nan)
-
-
-def percentile_ci(values):
-    """95% percentile interval over defined resamples only; no interval if none."""
-    values = np.asarray(values, np.float64)
-    valid = values[np.isfinite(values)]
-    return [float(np.percentile(valid, 2.5)), float(np.percentile(valid, 97.5))] if valid.size else [float("nan")] * 2
+def _hm(x, y):
+    """Harmonic mean 2xy / (x + y), NaN if either is NaN or both are 0."""
+    return _r(2 * x * y, x + y)
 
 
 # Pooled metrics from summed per-image counts (dict of arrays); the same definitions as summarize().
@@ -507,8 +496,8 @@ POOLED = {
     "iou": lambda c: _r(c["tp"], c["tp"] + c["fp"] + c["fn"]),
     "precision": lambda c: _r(c["tp"], c["tp"] + c["fp"]),
     "recall": lambda c: _r(c["tp"], c["tp"] + c["fn"]),
-    "cldice": lambda c: structural_f(c["skel_pred_in_gt"], c["skel_pred"], c["skel_gt_in_pred"], c["skel_gt"]),
-    "boundary_f": lambda c: structural_f(c["bnd_pred_hit"], c["bnd_pred"], c["bnd_gt_hit"], c["bnd_gt"]),
+    "cldice": lambda c: _hm(_r(c["skel_pred_in_gt"], c["skel_pred"]), _r(c["skel_gt_in_pred"], c["skel_gt"])),
+    "boundary_f": lambda c: _hm(_r(c["bnd_pred_hit"], c["bnd_pred"]), _r(c["bnd_gt_hit"], c["bnd_gt"])),
     "thin_recall": lambda c: _r(c["thin_hit"], c["thin_gt"]),
     "thin_precision": lambda c: _r(c["thin_zone_tp"], c["thin_zone_pred"]),
 }
@@ -561,8 +550,8 @@ def paired_metrics_ci(rows_a, rows_b, groups, metrics=None, n_boot=1000, seed=0)
     for m in metrics:
         fa, fb = float(POOLED[m]({k: v.sum() for k, v in ga.items()})), float(POOLED[m]({k: v.sum() for k, v in gb.items()}))
         d = POOLED[m]({k: v[pick].sum(1) for k, v in gb.items()}) - POOLED[m]({k: v[pick].sum(1) for k, v in ga.items()})
-        ok = np.isfinite(d)
-        ci = percentile_ci(d)
+        ok = ~np.isnan(d)
+        ci = [float(np.percentile(d[ok], 2.5)), float(np.percentile(d[ok], 97.5))] if ok.any() else [float("nan")] * 2
         res[m] = {"a": fa, "b": fb, "diff": fb - fa, "ci95": ci, "nan_resamples": int((~ok).sum())}
     return res
 
