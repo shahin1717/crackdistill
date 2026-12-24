@@ -1,0 +1,1446 @@
+{
+ "sam3_text_ft_s0": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valcrop": 0.35,
+   "valdata": 0.45
+  },
+  "frozen": {},
+  "splits": {
+   "testcrop": {
+    "meta": {
+     "name": "sam3_text_ft_s0",
+     "model": "sam3_text",
+     "split": "testcrop",
+     "prompt": "crack",
+     "weights": "runs/sam3_text_ft_s0/sam3_text_ft.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "runs/sam3_text_ft_s0/sam3_text_ft.pt": "d569600bafc7123044f5a58714065b10253a6e17e29fee82b3e1dc3a10a5c017"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of sigmoid(mask logit) x instance score (score > CONFIDENCE)",
+     "precision": "bfloat16 autocast",
+     "preprocessing": "resize to 1008 x 1008, normalise to [-1, 1] (Sam3Processor); masks upsampled bilinearly",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3429.870839220773,
+     "sam3": "concept mode, fine-tuned detector (sam3_text_finetune.py)",
+     "confidence_threshold": 0.05,
+     "autocast": "bfloat16",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "finetune": {
+      "epoch": 1,
+      "val_f1": 0.8111996455044371,
+      "seed": 0,
+      "recipe": "sam3_text_finetune: frozen ViT + neck + text encoder + geometry encoder; Meta's detector loss with masks"
+     },
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 1124,
+     "sha256": "7f44051af7b94cc45caa560c20bc367922c93551c6a61778e9f8611ea5cf299f",
+     "parents_sha256": "50b830301990ce882fd528af6663b952b7369ee5af1c7a74ca82a049ba8076a2",
+     "files_sha256": "8ac99caa3d0a8d932c94645fa37d3edeca45f324dd5727a7b1303bddee3f960d"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.35,
+     "images": 1124,
+     "precision": 0.7246726105715962,
+     "recall": 0.7562966555799369,
+     "f1": 0.740146989261831,
+     "iou": 0.5874867805635249,
+     "miou": 0.5599029494605927,
+     "mean_dice": 0.7022400887695202,
+     "macro_precision": 0.6955352806996723,
+     "macro_recall": 0.751689876607486,
+     "cldice": 0.7787579648111134,
+     "boundary_f": 0.38857729230907284,
+     "thin_recall": 0.5641299441869682,
+     "thin_precision": 0.27036224161399586,
+     "fp_per_mpx": 16063.514790925266,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.7243644999710354,
+       0.7547056308539853
+      ],
+      "iou": [
+       0.56784598788593,
+       0.6060459675736587
+      ],
+      "precision": [
+       0.7055168047744521,
+       0.7428748163847685
+      ],
+      "recall": [
+       0.7329622481689391,
+       0.7769879426246926
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 1124,
+     "precision": 0.822877296696021,
+     "recall": 0.5796501131973713,
+     "f1": 0.6801733995539543,
+     "iou": 0.5153505766015659,
+     "miou": 0.49876053662165337,
+     "mean_dice": 0.6429546991487181,
+     "macro_precision": 0.784922719489088,
+     "macro_recall": 0.5867562807717772,
+     "cldice": 0.7334552761115316,
+     "boundary_f": 0.3525464879391462,
+     "thin_recall": 0.30001431103380705,
+     "thin_precision": 0.28676501536259946,
+     "fp_per_mpx": 6975.027184657967,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6573837269433372,
+       0.6994304596764938
+      ],
+      "iou": [
+       0.4896288986046978,
+       0.5377878214429475
+      ],
+      "precision": [
+       0.8046142273939365,
+       0.8376879564973523
+      ],
+      "recall": [
+       0.5522511974000879,
+       0.6057107949654116
+      ]
+     }
+    }
+   },
+   "testdata": {
+    "meta": {
+     "name": "sam3_text_ft_s0",
+     "model": "sam3_text",
+     "split": "testdata",
+     "prompt": "crack",
+     "weights": "runs/sam3_text_ft_s0/sam3_text_ft.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "runs/sam3_text_ft_s0/sam3_text_ft.pt": "d569600bafc7123044f5a58714065b10253a6e17e29fee82b3e1dc3a10a5c017"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of sigmoid(mask logit) x instance score (score > CONFIDENCE)",
+     "precision": "bfloat16 autocast",
+     "preprocessing": "resize to 1008 x 1008, normalise to [-1, 1] (Sam3Processor); masks upsampled bilinearly",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3499.4171690940857,
+     "sam3": "concept mode, fine-tuned detector (sam3_text_finetune.py)",
+     "confidence_threshold": 0.05,
+     "autocast": "bfloat16",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "finetune": {
+      "epoch": 1,
+      "val_f1": 0.8111996455044371,
+      "seed": 0,
+      "recipe": "sam3_text_finetune: frozen ViT + neck + text encoder + geometry encoder; Meta's detector loss with masks"
+     },
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.45,
+     "images": 200,
+     "precision": 0.7149965384042486,
+     "recall": 0.7145404276554761,
+     "f1": 0.7147684102660864,
+     "iou": 0.5561397774342502,
+     "miou": 0.5537351086932089,
+     "mean_dice": 0.7033314645382869,
+     "macro_precision": 0.6944205450465268,
+     "macro_recall": 0.7507442553027033,
+     "cldice": 0.7887060376219394,
+     "boundary_f": 0.27209964553604366,
+     "thin_recall": 0.3150057273768614,
+     "thin_precision": 0.21431208214271066,
+     "fp_per_mpx": 6835.639536847545,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.693515044758799,
+       0.7331104533470654
+      ],
+      "iou": [
+       0.5308251293759119,
+       0.5786695893976818
+      ],
+      "precision": [
+       0.6870439562797092,
+       0.7380659701450412
+      ],
+      "recall": [
+       0.6849654699220702,
+       0.7413210939550914
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.7070473944995866,
+       "recall": 0.7179474776240258,
+       "f1": 0.71245574755666,
+       "iou": 0.5533446685072383,
+       "miou": 0.5453297963632046,
+       "mean_dice": 0.6954531160423276,
+       "macro_precision": 0.6804422881301934,
+       "macro_recall": 0.7519139880233247,
+       "cldice": 0.7650901531101753,
+       "boundary_f": 0.273571913833212,
+       "thin_recall": 0.2995756040796769,
+       "thin_precision": 0.2165155013192612,
+       "fp_per_mpx": 7912.513343421547,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.7310334092378015,
+       "recall": 0.7079847094059216,
+       "f1": 0.7193244742367061,
+       "iou": 0.5616758185551975,
+       "miou": 0.5776579207093753,
+       "mean_dice": 0.7257544564114018,
+       "macro_precision": 0.7342048147314764,
+       "macro_recall": 0.7474150160209347,
+       "cldice": 0.8417144714500908,
+       "boundary_f": 0.2688766693797875,
+       "thin_recall": 0.42896865520728006,
+       "thin_precision": 0.20362371010319175,
+       "fp_per_mpx": 5262.01605998195,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.7587440496804156,
+     "recall": 0.628835898299493,
+     "f1": 0.6877088368923127,
+     "iou": 0.5240520215526887,
+     "miou": 0.5295728324421936,
+     "mean_dice": 0.6799459436605649,
+     "macro_precision": 0.7325555146351853,
+     "macro_recall": 0.6741084574848337,
+     "cldice": 0.7570362109477774,
+     "boundary_f": 0.26766082381448586,
+     "thin_recall": 0.24625710898092884,
+     "thin_precision": 0.21685808837843099,
+     "fp_per_mpx": 4798.728876269234,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.663881910718657,
+       0.7097651855964394
+      ],
+      "iou": [
+       0.49687368123050835,
+       0.5501054366005818
+      ],
+      "precision": [
+       0.7358392955735202,
+       0.7793558179572986
+      ],
+      "recall": [
+       0.5929285191492287,
+       0.6636071187840342
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.7486716230263155,
+       "recall": 0.6325293479771579,
+       "f1": 0.6857174060886828,
+       "iou": 0.5217427433532247,
+       "miou": 0.5217537220572391,
+       "mean_dice": 0.6725899197810007,
+       "macro_precision": 0.7188798025672531,
+       "macro_recall": 0.6737573472865827,
+       "cldice": 0.7322179611045649,
+       "boundary_f": 0.26783193067483385,
+       "thin_recall": 0.23361170054988933,
+       "thin_precision": 0.21811655180494455,
+       "fp_per_mpx": 5648.118210984422,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.7792675093873366,
+       "recall": 0.6217291004306065,
+       "f1": 0.6916409136338267,
+       "iou": 0.5286323310176145,
+       "miou": 0.5518272235378331,
+       "mean_dice": 0.7008823193177858,
+       "macro_precision": 0.771478695136223,
+       "macro_recall": 0.67510777112601,
+       "cldice": 0.8125310624478479,
+       "boundary_f": 0.26729973274910773,
+       "thin_recall": 0.3396528479946073,
+       "thin_precision": 0.21068311294621858,
+       "fp_per_mpx": 3557.5258774151466,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valcrop": {
+    "meta": {
+     "name": "sam3_text_ft_s0",
+     "model": "sam3_text",
+     "split": "valcrop",
+     "prompt": "crack",
+     "weights": "runs/sam3_text_ft_s0/sam3_text_ft.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "runs/sam3_text_ft_s0/sam3_text_ft.pt": "d569600bafc7123044f5a58714065b10253a6e17e29fee82b3e1dc3a10a5c017"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of sigmoid(mask logit) x instance score (score > CONFIDENCE)",
+     "precision": "bfloat16 autocast",
+     "preprocessing": "resize to 1008 x 1008, normalise to [-1, 1] (Sam3Processor); masks upsampled bilinearly",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3414.229027841283,
+     "sam3": "concept mode, fine-tuned detector (sam3_text_finetune.py)",
+     "confidence_threshold": 0.05,
+     "autocast": "bfloat16",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "finetune": {
+      "epoch": 1,
+      "val_f1": 0.8111996455044371,
+      "seed": 0,
+      "recipe": "sam3_text_finetune: frozen ViT + neck + text encoder + geometry encoder; Meta's detector loss with masks"
+     },
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 348,
+     "sha256": "f4f156c5ce72fc76d745e1cb0acf4d2c4e7f203a7b1865146f6da9811243931b",
+     "parents_sha256": "3ca979687d8948129205a4bad3978c2f06f6a8c54f850cc5e7d611b3f1204b14",
+     "files_sha256": "0ccbb890ccf8c011d1e8c13cf9289cbfc1ee076185fa95eb0ed56e030f076f73"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.35,
+     "images": 348,
+     "precision": 0.8030318558773412,
+     "recall": 0.8196932803084778,
+     "f1": 0.8112770320221714,
+     "iou": 0.6824777966579197,
+     "miou": 0.6445414302268729,
+     "mean_dice": 0.76839313249454,
+     "macro_precision": 0.7629177345274302,
+     "macro_recall": 0.8104807798203978,
+     "cldice": 0.8543211627507744,
+     "boundary_f": 0.44471911444895185,
+     "thin_recall": 0.5675446768865927,
+     "thin_precision": 0.26719566170899955,
+     "fp_per_mpx": 11353.020628539225,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7876869444637848,
+       0.8321538601129987
+      ],
+      "iou": [
+       0.6497388944767116,
+       0.7125543612747388
+      ],
+      "precision": [
+       0.7726188295216988,
+       0.8275327734673353
+      ],
+      "recall": [
+       0.789573888898862,
+       0.8483660778599127
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 348,
+     "precision": 0.887399568068891,
+     "recall": 0.6784993007985634,
+     "f1": 0.7690151623893337,
+     "iou": 0.6247153814518034,
+     "miou": 0.5964851367325003,
+     "mean_dice": 0.7259680150833185,
+     "macro_precision": 0.8468292307336776,
+     "macro_recall": 0.6742653699070802,
+     "cldice": 0.8358954124075039,
+     "boundary_f": 0.4184126672872624,
+     "thin_recall": 0.3764715846531718,
+     "thin_precision": 0.31340337023196785,
+     "fp_per_mpx": 4861.4640776181195,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7391728331249559,
+       0.7977608210723434
+      ],
+      "iou": [
+       0.5862602369360465,
+       0.6635624898400322
+      ],
+      "precision": [
+       0.8641089856987704,
+       0.9066699616622281
+      ],
+      "recall": [
+       0.6391244038978169,
+       0.7177372437297748
+      ]
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "sam3_text_ft_s0",
+     "model": "sam3_text",
+     "split": "valdata",
+     "prompt": "crack",
+     "weights": "runs/sam3_text_ft_s0/sam3_text_ft.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "runs/sam3_text_ft_s0/sam3_text_ft.pt": "d569600bafc7123044f5a58714065b10253a6e17e29fee82b3e1dc3a10a5c017"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of sigmoid(mask logit) x instance score (score > CONFIDENCE)",
+     "precision": "bfloat16 autocast",
+     "preprocessing": "resize to 1008 x 1008, normalise to [-1, 1] (Sam3Processor); masks upsampled bilinearly",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3418.473343849182,
+     "sam3": "concept mode, fine-tuned detector (sam3_text_finetune.py)",
+     "confidence_threshold": 0.05,
+     "autocast": "bfloat16",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "finetune": {
+      "epoch": 1,
+      "val_f1": 0.8111996455044371,
+      "seed": 0,
+      "recipe": "sam3_text_finetune: frozen ViT + neck + text encoder + geometry encoder; Meta's detector loss with masks"
+     },
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.45,
+     "images": 50,
+     "precision": 0.7578935670869092,
+     "recall": 0.8047885736952143,
+     "f1": 0.7806374270884986,
+     "iou": 0.6402012366383788,
+     "miou": 0.6041762257172862,
+     "mean_dice": 0.7431122319128,
+     "macro_precision": 0.7123047765908224,
+     "macro_recall": 0.8200256276563135,
+     "cldice": 0.8580167042451026,
+     "boundary_f": 0.3279543741226717,
+     "thin_recall": 0.5577936746987951,
+     "thin_precision": 0.22165700392743595,
+     "fp_per_mpx": 6305.202147956923,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7510071353285503,
+       0.8058449285724931
+      ],
+      "iou": [
+       0.6012901730337608,
+       0.6748243623523027
+      ],
+      "precision": [
+       0.7066588370875679,
+       0.7952805722036305
+      ],
+      "recall": [
+       0.7665204117267969,
+       0.8398270223238596
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7648827712576683,
+       "recall": 0.8001370047209098,
+       "f1": 0.782112812822522,
+       "iou": 0.6421882265098071,
+       "miou": 0.6074735349782608,
+       "mean_dice": 0.7464377617533332,
+       "macro_precision": 0.7215756482221205,
+       "macro_recall": 0.8108091663645453,
+       "cldice": 0.8570430795573089,
+       "boundary_f": 0.32903899423046706,
+       "thin_recall": 0.5449761231848748,
+       "thin_precision": 0.22189595650966232,
+       "fp_per_mpx": 6366.038942449763,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.6040300895836168,
+       "recall": 0.96043844529507,
+       "f1": 0.7416368015303242,
+       "iou": 0.5893662516769765,
+       "miou": 0.5525183806286841,
+       "mean_dice": 0.6910122644111093,
+       "macro_precision": 0.5670611210338202,
+       "macro_recall": 0.9644168545606809,
+       "cldice": 0.8770811592826944,
+       "boundary_f": 0.3043007207888579,
+       "thin_recall": 0.9201101928374655,
+       "thin_precision": 0.21773142112125163,
+       "fp_per_mpx": 5605.029673842805,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.79361758323471,
+     "recall": 0.7468734681292947,
+     "f1": 0.7695363322416855,
+     "iou": 0.6254035388494189,
+     "miou": 0.5888204372512373,
+     "mean_dice": 0.7283832415586619,
+     "macro_precision": 0.7475800693614647,
+     "macro_recall": 0.7590982655888494,
+     "cldice": 0.8408959947085826,
+     "boundary_f": 0.3315851836128938,
+     "thin_recall": 0.4631965361445783,
+     "thin_precision": 0.22955637449269953,
+     "fp_per_mpx": 4763.515132421432,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7377517457111312,
+       0.7961341917560734
+      ],
+      "iou": [
+       0.584474371910915,
+       0.6613147300117405
+      ],
+      "precision": [
+       0.7461509086833379,
+       0.8295233182776403
+      ],
+      "recall": [
+       0.7028988892906908,
+       0.7873457766996564
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.801718015440227,
+       "recall": 0.740815566091064,
+       "f1": 0.7700645127792417,
+       "iou": 0.6261015482359398,
+       "miou": 0.590148357440412,
+       "mean_dice": 0.7298385915625107,
+       "macro_precision": 0.7577856287139761,
+       "macro_recall": 0.74664177465436,
+       "cldice": 0.8387728497257498,
+       "boundary_f": 0.33084911393302796,
+       "thin_recall": 0.4473248221420914,
+       "thin_precision": 0.23000601322910402,
+       "fp_per_mpx": 4742.278692006501,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.6279798473252308,
+       "recall": 0.9495817757183683,
+       "f1": 0.7559999049520008,
+       "iou": 0.6077169189628002,
+       "miou": 0.5680163542875011,
+       "mean_dice": 0.7055827581650275,
+       "macro_precision": 0.5876929728387901,
+       "macro_recall": 0.954249956895854,
+       "cldice": 0.881242547744002,
+       "boundary_f": 0.34638538946960545,
+       "thin_recall": 0.9118457300275482,
+       "thin_precision": 0.22349763673193787,
+       "fp_per_mpx": 5007.925955684794,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ },
+ "sam3_text_ft_s1": {
+  "metric_version": 1,
+  "evaluator": {
+   "metric_version": 1,
+   "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+  },
+  "thresholds": {
+   "valcrop": 0.35,
+   "valdata": 0.5
+  },
+  "frozen": {},
+  "splits": {
+   "testcrop": {
+    "meta": {
+     "name": "sam3_text_ft_s1",
+     "model": "sam3_text",
+     "split": "testcrop",
+     "prompt": "crack",
+     "weights": "runs/sam3_text_ft_s1/sam3_text_ft.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "runs/sam3_text_ft_s1/sam3_text_ft.pt": "01acad4d1c915b5f63f9e2aea6c14c507d58011feca8aeca82fc7772d098bb8f"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of sigmoid(mask logit) x instance score (score > CONFIDENCE)",
+     "precision": "bfloat16 autocast",
+     "preprocessing": "resize to 1008 x 1008, normalise to [-1, 1] (Sam3Processor); masks upsampled bilinearly",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3434.3043186062173,
+     "sam3": "concept mode, fine-tuned detector (sam3_text_finetune.py)",
+     "confidence_threshold": 0.05,
+     "autocast": "bfloat16",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "finetune": {
+      "epoch": 1,
+      "val_f1": 0.8120189330866353,
+      "seed": 1,
+      "recipe": "sam3_text_finetune: frozen ViT + neck + text encoder + geometry encoder; Meta's detector loss with masks"
+     },
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 1124,
+     "sha256": "7f44051af7b94cc45caa560c20bc367922c93551c6a61778e9f8611ea5cf299f",
+     "parents_sha256": "50b830301990ce882fd528af6663b952b7369ee5af1c7a74ca82a049ba8076a2",
+     "files_sha256": "8ac99caa3d0a8d932c94645fa37d3edeca45f324dd5727a7b1303bddee3f960d"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.35,
+     "images": 1124,
+     "precision": 0.7114816102000676,
+     "recall": 0.7784421864526756,
+     "f1": 0.7434572177574209,
+     "iou": 0.5916688458713334,
+     "miou": 0.5614787921252321,
+     "mean_dice": 0.7027034143688019,
+     "macro_precision": 0.6863389770630619,
+     "macro_recall": 0.7649663608006777,
+     "cldice": 0.7783924455280022,
+     "boundary_f": 0.37687779545267774,
+     "thin_recall": 0.5599687358953753,
+     "thin_precision": 0.2648743504025161,
+     "fp_per_mpx": 17647.24894350534,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.7279607183889184,
+       0.7569932452670042
+      ],
+      "iou": [
+       0.5722784892850883,
+       0.6090017149824549
+      ],
+      "precision": [
+       0.6934509770495904,
+       0.728887885012094
+      ],
+      "recall": [
+       0.7537687788238304,
+       0.7993383712420882
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 1124,
+     "precision": 0.8194011695884368,
+     "recall": 0.6000128614538223,
+     "f1": 0.692752403021341,
+     "iou": 0.5299320531339636,
+     "miou": 0.5072895981470009,
+     "mean_dice": 0.6492797247298281,
+     "macro_precision": 0.7830052190801639,
+     "macro_recall": 0.5976359248608063,
+     "cldice": 0.7417009549252582,
+     "boundary_f": 0.35967412454931286,
+     "thin_recall": 0.30898622838208256,
+     "thin_precision": 0.28618038703888743,
+     "fp_per_mpx": 7392.9835779952555,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 148,
+      "f1": [
+       0.6693917600123034,
+       0.7115947987466269
+      ],
+      "iou": [
+       0.5030720096691365,
+       0.5523066797204953
+      ],
+      "precision": [
+       0.8019531176038999,
+       0.8344998992804943
+      ],
+      "recall": [
+       0.5698054142305854,
+       0.6265012725209208
+      ]
+     }
+    }
+   },
+   "testdata": {
+    "meta": {
+     "name": "sam3_text_ft_s1",
+     "model": "sam3_text",
+     "split": "testdata",
+     "prompt": "crack",
+     "weights": "runs/sam3_text_ft_s1/sam3_text_ft.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "runs/sam3_text_ft_s1/sam3_text_ft.pt": "01acad4d1c915b5f63f9e2aea6c14c507d58011feca8aeca82fc7772d098bb8f"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of sigmoid(mask logit) x instance score (score > CONFIDENCE)",
+     "precision": "bfloat16 autocast",
+     "preprocessing": "resize to 1008 x 1008, normalise to [-1, 1] (Sam3Processor); masks upsampled bilinearly",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3507.43044257164,
+     "sam3": "concept mode, fine-tuned detector (sam3_text_finetune.py)",
+     "confidence_threshold": 0.05,
+     "autocast": "bfloat16",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "finetune": {
+      "epoch": 1,
+      "val_f1": 0.8120189330866353,
+      "seed": 1,
+      "recipe": "sam3_text_finetune: frozen ViT + neck + text encoder + geometry encoder; Meta's detector loss with masks"
+     },
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 200,
+     "sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "parents_sha256": "fca59b321d929e99d35d5e8d61d3355d55a1a8ca65355b88c25a713cdaacf91b",
+     "files_sha256": "95a0e0cc0befa1955e9c4f085741d112f4e8b529ed248dfbf8aa73621aa27280"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.7425656363911147,
+     "recall": 0.6656780694282459,
+     "f1": 0.7020228916542384,
+     "iou": 0.5408592240497588,
+     "miou": 0.5392092748182635,
+     "mean_dice": 0.6896889231328116,
+     "macro_precision": 0.7162172810678209,
+     "macro_recall": 0.7072237119625459,
+     "cldice": 0.7683009369664764,
+     "boundary_f": 0.26568237811770484,
+     "thin_recall": 0.26405216936958664,
+     "thin_precision": 0.21538751557274932,
+     "fp_per_mpx": 5538.626405999768,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6810840293593888,
+       0.7224280456285265
+      ],
+      "iou": [
+       0.5163968326967254,
+       0.5654695558970747
+      ],
+      "precision": [
+       0.7219819490229643,
+       0.7602620282305812
+      ],
+      "recall": [
+       0.632955147057971,
+       0.6982095574990876
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.727724035022431,
+       "recall": 0.6682110776292352,
+       "f1": 0.6966989471814737,
+       "iou": 0.5345648617982688,
+       "miou": 0.5303068697564357,
+       "mean_dice": 0.6808224222446236,
+       "macro_precision": 0.7019373543680192,
+       "macro_recall": 0.705879871844401,
+       "cldice": 0.7408166728791504,
+       "boundary_f": 0.2669956700020677,
+       "thin_recall": 0.25024528258835876,
+       "thin_precision": 0.21809811680951338,
+       "fp_per_mpx": 6650.115691863739,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.7732499660609352,
+       "recall": 0.6608041496904133,
+       "f1": 0.7126185556161174,
+       "iou": 0.5535411114746677,
+       "miou": 0.5645468892250045,
+       "mean_dice": 0.7149243487376543,
+       "macro_precision": 0.7568601493672561,
+       "macro_recall": 0.7110484876834199,
+       "cldice": 0.8303934881308561,
+       "boundary_f": 0.26280631245818076,
+       "thin_recall": 0.3660262891809909,
+       "thin_precision": 0.2026686572734907,
+       "fp_per_mpx": 3914.4197219458138,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.5,
+     "images": 200,
+     "precision": 0.7425656363911147,
+     "recall": 0.6656780694282459,
+     "f1": 0.7020228916542384,
+     "iou": 0.5408592240497588,
+     "miou": 0.5392092748182635,
+     "mean_dice": 0.6896889231328116,
+     "macro_precision": 0.7162172810678209,
+     "macro_recall": 0.7072237119625459,
+     "cldice": 0.7683009369664764,
+     "boundary_f": 0.26568237811770484,
+     "thin_recall": 0.26405216936958664,
+     "thin_precision": 0.21538751557274932,
+     "fp_per_mpx": 5538.626405999768,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 200,
+      "f1": [
+       0.6810840293593888,
+       0.7224280456285265
+      ],
+      "iou": [
+       0.5163968326967254,
+       0.5654695558970747
+      ],
+      "precision": [
+       0.7219819490229643,
+       0.7602620282305812
+      ],
+      "recall": [
+       0.632955147057971,
+       0.6982095574990876
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 148,
+       "precision": 0.727724035022431,
+       "recall": 0.6682110776292352,
+       "f1": 0.6966989471814737,
+       "iou": 0.5345648617982688,
+       "miou": 0.5303068697564357,
+       "mean_dice": 0.6808224222446236,
+       "macro_precision": 0.7019373543680192,
+       "macro_recall": 0.705879871844401,
+       "cldice": 0.7408166728791504,
+       "boundary_f": 0.2669956700020677,
+       "thin_recall": 0.25024528258835876,
+       "thin_precision": 0.21809811680951338,
+       "fp_per_mpx": 6650.115691863739,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 52,
+       "precision": 0.7732499660609352,
+       "recall": 0.6608041496904133,
+       "f1": 0.7126185556161174,
+       "iou": 0.5535411114746677,
+       "miou": 0.5645468892250045,
+       "mean_dice": 0.7149243487376543,
+       "macro_precision": 0.7568601493672561,
+       "macro_recall": 0.7110484876834199,
+       "cldice": 0.8303934881308561,
+       "boundary_f": 0.26280631245818076,
+       "thin_recall": 0.3660262891809909,
+       "thin_precision": 0.2026686572734907,
+       "fp_per_mpx": 3914.4197219458138,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   },
+   "valcrop": {
+    "meta": {
+     "name": "sam3_text_ft_s1",
+     "model": "sam3_text",
+     "split": "valcrop",
+     "prompt": "crack",
+     "weights": "runs/sam3_text_ft_s1/sam3_text_ft.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "runs/sam3_text_ft_s1/sam3_text_ft.pt": "01acad4d1c915b5f63f9e2aea6c14c507d58011feca8aeca82fc7772d098bb8f"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of sigmoid(mask logit) x instance score (score > CONFIDENCE)",
+     "precision": "bfloat16 autocast",
+     "preprocessing": "resize to 1008 x 1008, normalise to [-1, 1] (Sam3Processor); masks upsampled bilinearly",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3441.566532370688,
+     "sam3": "concept mode, fine-tuned detector (sam3_text_finetune.py)",
+     "confidence_threshold": 0.05,
+     "autocast": "bfloat16",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "finetune": {
+      "epoch": 1,
+      "val_f1": 0.8120189330866353,
+      "seed": 1,
+      "recipe": "sam3_text_finetune: frozen ViT + neck + text encoder + geometry encoder; Meta's detector loss with masks"
+     },
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 348,
+     "sha256": "f4f156c5ce72fc76d745e1cb0acf4d2c4e7f203a7b1865146f6da9811243931b",
+     "parents_sha256": "3ca979687d8948129205a4bad3978c2f06f6a8c54f850cc5e7d611b3f1204b14",
+     "files_sha256": "0ccbb890ccf8c011d1e8c13cf9289cbfc1ee076185fa95eb0ed56e030f076f73"
+    },
+    "checks": "ok",
+    "val_tuned": {
+     "threshold": 0.35,
+     "images": 348,
+     "precision": 0.7820278032550162,
+     "recall": 0.844426757916994,
+     "f1": 0.8120303121505322,
+     "iou": 0.6835446396115686,
+     "miou": 0.6409106235608195,
+     "mean_dice": 0.7650846282625097,
+     "macro_precision": 0.7479678945594974,
+     "macro_recall": 0.826174229512791,
+     "cldice": 0.8535252265457812,
+     "boundary_f": 0.4233780768401794,
+     "thin_recall": 0.5865164732785636,
+     "thin_precision": 0.2576840068467664,
+     "fp_per_mpx": 13290.390055443195,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7902942413317985,
+       0.831426367314791
+      ],
+      "iou": [
+       0.65329460247602,
+       0.7114882170441946
+      ],
+      "precision": [
+       0.7546623526207061,
+       0.8051329009059316
+      ],
+      "recall": [
+       0.8121895101219733,
+       0.8734283329515556
+      ]
+     }
+    },
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 348,
+     "precision": 0.8811279561229634,
+     "recall": 0.7038248695196574,
+     "f1": 0.7825592771152954,
+     "iou": 0.642790455752979,
+     "miou": 0.6066277710184828,
+     "mean_dice": 0.732871234638409,
+     "macro_precision": 0.8485561421168832,
+     "macro_recall": 0.6901636743275766,
+     "cldice": 0.8444071868041425,
+     "boundary_f": 0.4350937421157999,
+     "thin_recall": 0.40077919878038454,
+     "thin_precision": 0.3066554338668913,
+     "fp_per_mpx": 5361.696055050225,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7527637053111917,
+       0.8114036471116554
+      ],
+      "iou": [
+       0.6035453818277796,
+       0.6826570239164413
+      ],
+      "precision": [
+       0.857493780414883,
+       0.9005688351317214
+      ],
+      "recall": [
+       0.6631817631594261,
+       0.7438216281986151
+      ]
+     }
+    }
+   },
+   "valdata": {
+    "meta": {
+     "name": "sam3_text_ft_s1",
+     "model": "sam3_text",
+     "split": "valdata",
+     "prompt": "crack",
+     "weights": "runs/sam3_text_ft_s1/sam3_text_ft.pt",
+     "checkpoints": {
+      "/root/.cache/huggingface/hub/models--facebook--sam3/snapshots/3c879f39826c281e95690f02c7821c4de09afae7/sam3.pt": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+      "runs/sam3_text_ft_s1/sam3_text_ft.pt": "01acad4d1c915b5f63f9e2aea6c14c507d58011feca8aeca82fc7772d098bb8f"
+     },
+     "exclude_list": null,
+     "max": null,
+     "map_type": "max over instances of sigmoid(mask logit) x instance score (score > CONFIDENCE)",
+     "precision": "bfloat16 autocast",
+     "preprocessing": "resize to 1008 x 1008, normalise to [-1, 1] (Sam3Processor); masks upsampled bilinearly",
+     "mode": "direct",
+     "tiling": null,
+     "seed": 0,
+     "ms_per_image": 3449.3578004837036,
+     "sam3": "concept mode, fine-tuned detector (sam3_text_finetune.py)",
+     "confidence_threshold": 0.05,
+     "autocast": "bfloat16",
+     "hf_repo": "facebook/sam3",
+     "hf_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+     "sam3_version": "0.1.0",
+     "sam3_commit": "31cb7e624e4fe95301b1be1d4e809111593d2e45",
+     "sam3_url": "https://github.com/facebookresearch/sam3.git",
+     "finetune": {
+      "epoch": 1,
+      "val_f1": 0.8120189330866353,
+      "seed": 1,
+      "recipe": "sam3_text_finetune: frozen ViT + neck + text encoder + geometry encoder; Meta's detector loss with masks"
+     },
+     "environment": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "opencv": "4.11.0",
+      "torch": "2.12.1",
+      "torchvision": "0.27.1",
+      "scikit-image": "0.26.0",
+      "sam3": "0.1.0",
+      "gpu": "Tesla T4"
+     },
+     "evaluator": {
+      "metric_version": 1,
+      "file_sha256": "9c69867eb07a0d58166dc45b600c7f6d458a8623a90a279d37b287e6d5296050"
+     },
+     "shards": {
+      "n": 2,
+      "gpus": [
+       "Tesla T4"
+      ]
+     }
+    },
+    "manifest": {
+     "n": 50,
+     "sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "parents_sha256": "affd13ea0eeac26a43a9cd27bdbfb2bc2f49db9f14b3f03be0907277bd45180d",
+     "files_sha256": "a56b441b95ec2a57bf28c09fff433f578564bcd811bcf11a2e2abedeed0271bf"
+    },
+    "checks": "ok",
+    "fixed_0.5": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.7679456678339243,
+     "recall": 0.7920639787153332,
+     "f1": 0.7798183843891197,
+     "iou": 0.6391002572176158,
+     "miou": 0.5987989812193446,
+     "mean_dice": 0.7375144877561063,
+     "macro_precision": 0.7253578492058697,
+     "macro_recall": 0.7968880838981908,
+     "cldice": 0.8520694701338555,
+     "boundary_f": 0.32410402889521667,
+     "thin_recall": 0.5131777108433735,
+     "thin_precision": 0.2257743912539341,
+     "fp_per_mpx": 5870.006115705962,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7494509734176614,
+       0.8056900837031326
+      ],
+      "iou": [
+       0.599297554535838,
+       0.6746072132130468
+      ],
+      "precision": [
+       0.7196001962959048,
+       0.8039803597287858
+      ],
+      "recall": [
+       0.7503794605731972,
+       0.8287360005832404
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7766770379644083,
+       "recall": 0.7868590976464132,
+       "f1": 0.7817349140019882,
+       "iou": 0.6416788291700778,
+       "miou": 0.6025001576922443,
+       "mean_dice": 0.7411542865880859,
+       "macro_precision": 0.7363811435065227,
+       "macro_recall": 0.7858922083691289,
+       "cldice": 0.8513285528374234,
+       "boundary_f": 0.325639813704765,
+       "thin_recall": 0.4988792515349381,
+       "thin_precision": 0.22665485941996902,
+       "fp_per_mpx": 5856.056303560875,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.5878590333168391,
+       "recall": 0.966228669069311,
+       "f1": 0.730983522345596,
+       "iou": 0.5760236649540713,
+       "miou": 0.5408138831439159,
+       "mean_dice": 0.680490972721762,
+       "macro_precision": 0.5526595718289704,
+       "macro_recall": 0.9691568005201606,
+       "cldice": 0.8637160189710283,
+       "boundary_f": 0.29118441365694403,
+       "thin_recall": 0.9173553719008265,
+       "thin_precision": 0.21305182341650672,
+       "fp_per_mpx": 6030.554917865524,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    },
+    "val_tuned": {
+     "threshold": 0.5,
+     "images": 50,
+     "precision": 0.7679456678339243,
+     "recall": 0.7920639787153332,
+     "f1": 0.7798183843891197,
+     "iou": 0.6391002572176158,
+     "miou": 0.5987989812193446,
+     "mean_dice": 0.7375144877561063,
+     "macro_precision": 0.7253578492058697,
+     "macro_recall": 0.7968880838981908,
+     "cldice": 0.8520694701338555,
+     "boundary_f": 0.32410402889521667,
+     "thin_recall": 0.5131777108433735,
+     "thin_precision": 0.2257743912539341,
+     "fp_per_mpx": 5870.006115705962,
+     "crack_free_images": 0,
+     "fp_per_mpx_crack_free": NaN,
+     "ci95": {
+      "parents": 50,
+      "f1": [
+       0.7494509734176614,
+       0.8056900837031326
+      ],
+      "iou": [
+       0.599297554535838,
+       0.6746072132130468
+      ],
+      "precision": [
+       0.7196001962959048,
+       0.8039803597287858
+      ],
+      "recall": [
+       0.7503794605731972,
+       0.8287360005832404
+      ]
+     },
+     "subgroups": {
+      "crop_source": {
+       "images": 47,
+       "precision": 0.7766770379644083,
+       "recall": 0.7868590976464132,
+       "f1": 0.7817349140019882,
+       "iou": 0.6416788291700778,
+       "miou": 0.6025001576922443,
+       "mean_dice": 0.7411542865880859,
+       "macro_precision": 0.7363811435065227,
+       "macro_recall": 0.7858922083691289,
+       "cldice": 0.8513285528374234,
+       "boundary_f": 0.325639813704765,
+       "thin_recall": 0.4988792515349381,
+       "thin_precision": 0.22665485941996902,
+       "fp_per_mpx": 5856.056303560875,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      },
+      "other_cameras": {
+       "images": 3,
+       "precision": 0.5878590333168391,
+       "recall": 0.966228669069311,
+       "f1": 0.730983522345596,
+       "iou": 0.5760236649540713,
+       "miou": 0.5408138831439159,
+       "mean_dice": 0.680490972721762,
+       "macro_precision": 0.5526595718289704,
+       "macro_recall": 0.9691568005201606,
+       "cldice": 0.8637160189710283,
+       "boundary_f": 0.29118441365694403,
+       "thin_recall": 0.9173553719008265,
+       "thin_precision": 0.21305182341650672,
+       "fp_per_mpx": 6030.554917865524,
+       "crack_free_images": 0,
+       "fp_per_mpx_crack_free": NaN
+      }
+     }
+    }
+   }
+  }
+ }
+}

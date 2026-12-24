@@ -1,0 +1,8 @@
+{
+ "expected": 4140,
+ "problems": [],
+ "recomputed": 16,
+ "max_recompute_diff": 0.062469482421875,
+ "max_recompute_rel_diff": 0.00048804294783622026,
+ "max_frac_beyond_bf16_rounding": 0.0
+}
