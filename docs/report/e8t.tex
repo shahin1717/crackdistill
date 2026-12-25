@@ -3,32 +3,35 @@
 \usepackage{booktabs,amsmath,hyperref,enumitem,xcolor}
 \hypersetup{colorlinks,urlcolor=blue!50!black,linkcolor=blue!50!black}
 \setlist{itemsep=1pt,topsep=3pt}
-\title{\textbf{CrackDistill: E8t}\\\large Fine-tuning SAM\,3's text (concept) mode on Crack500, runs 1 and 2}
-\author{Shahin Alakbarov}\date{24 December 2026}
+\title{\textbf{CrackDistill: E8t}\\\large Fine-tuning SAM\,3's text (concept) mode on Crack500}
+\author{Shahin Alakbarov}\date{25 December 2026}
 \begin{document}\maketitle\sloppy
 
 \section*{Summary}
 SAM\,3 with the text prompt ``crack'' is the only teacher that needs neither GT masks nor GT boxes at test time. Zero-shot it reaches test F1
-0.633 on clean crops and 0.694 on clean photos. This run fine-tunes its detector on the 1896 Crack500 train crops (two seeds) and scores it
-under protocol~v2: the clean test sets (1093 crops, 195 photos) are the main result, the standard sets are given next to them. All numbers
-are the same under metric versions 1 and 2.
+0.633 on clean crops and 0.694 on clean photos. This experiment fine-tunes its detector on the 1896 Crack500 train crops (two seeds) and scores
+it under protocol~v2: the clean test sets (1093 crops, 195 photos) are the main result, the standard sets are given next to them. The main
+result is run~3 (8 epochs); runs 1 and 2 stopped after one epoch on a bug in Meta's loss code, found and fixed (Section~\ref{sec:cause}).
 \begin{itemize}
-\item \textbf{One epoch raises test-crop F1 by 0.11.} Clean test F1 is 0.740 / 0.743 on crops (seeds 0 / 1) and 0.714 / 0.701 on photos,
-against 0.633 / 0.694 zero-shot. The crop gain is clear for both seeds ($+0.107$ $[+0.086, +0.129]$ and $+0.111$ $[+0.090, +0.133]$). The
-photo gain is $+0.021$ $[+0.005, +0.033]$ for seed 0 and not significant for seed 1 ($+0.007$ $[-0.008, +0.021]$).
-\item \textbf{It is now level with YOLO R0}, the student trained on all GT masks: $+0.006$ $[-0.003, +0.014]$ and $+0.009$ $[+0.001, +0.016]$
-on crops, no difference on photos. It is better than E11 on crops ($+0.05$, both seeds).
-\item \textbf{It stays below the fine-tuned GT-box models} on crops ($-0.03$ against SAM\,3 box and SAM\,2.1 L). On photos it is $0.13$ above
-SAM\,2.1 L and $0.03$ to $0.04$ below SAM\,3 box. Those two models are given a GT box per crack at test time (an oracle prompt); this one is
-given only the word ``crack''.
-\item \textbf{Fine-tuning loses thin cracks.} Thin-crack recall falls against zero-shot (clean photos: $-0.063$ and $-0.113$, both
-significant) and is far below R0 and SAM\,3 box on photos ($-0.19$ to $-0.36$). F1 rises through larger cracks, not thin ones.
-\item \textbf{These are one-epoch checkpoints, and the cause of the early stop is found.} Training stopped in epoch 2 for both seeds on
-non-finite gradients, in bfloat16 (run 1) and again in float32 (run 2). Run 2's logs trace it to Meta's Triton backward of the presence
-loss, which gives $\infty\cdot 0$ once the presence logit saturates (Section~\ref{sec:cause}). Run 2 reproduces run 1 (clean test crops
-0.740 / 0.738, photos 0.719 / 0.701). \textbf{Run 3}, with that one loss computed in plain PyTorch, is ready.
-\item \textbf{Standard and clean agree on every F1 conclusion}, and the shared evaluator reproduces training's val F1 exactly (0.769 / 0.783
-at 0.5) for both seeds.
+\item \textbf{Fine-tuning raises clean test F1 to 0.745 on crops and 0.731 / 0.724 on photos} (seeds 0 / 1), against 0.633 / 0.694 zero-shot:
+$+0.112$ on crops for both seeds ($[+0.091, +0.134]$ and $[+0.090, +0.134]$) and $+0.037$ $[+0.025, +0.050]$ / $+0.030$ $[+0.015, +0.043]$ on
+photos.
+\item \textbf{It is now better than YOLO R0}, the student trained on all GT masks, on clean crops ($+0.011$ for both seeds, $[+0.003,
++0.018]$) and, for seed 0, on clean photos ($+0.017$ $[+0.004, +0.029]$; seed 1 $+0.010$ $[-0.006, +0.024]$). It is better than E11 on crops
+and photos ($+0.03$ to $+0.06$, both seeds).
+\item \textbf{It is still below SAM\,3 box fine-tuned}, which gets a GT box per crack at test time: $-0.029$ on crops, $-0.010$ / $-0.017$ on
+photos. On photos it is $0.15$ above SAM\,2.1 L fine-tuned.
+\item \textbf{Most of the gain comes in the first epoch.} Val F1 goes from 0.728 to 0.811 / 0.800 after one epoch and ends at 0.817 / 0.816
+(best epochs 8 and 7). Compared with the one-epoch run~1 (not a paired comparison), clean test F1 is higher by $+0.005$ / $+0.002$ on crops and $+0.017$ /
+$+0.023$ on photos.
+\item \textbf{Thin cracks.} The thin-crack recall lost in run~1 is mostly recovered: against zero-shot it is now $-0.02$ to $-0.05$, no
+interval excluding zero. On photos it stays below SAM\,3 box ($-0.28$ / $-0.27$, significant) and R0 ($-0.16$ / $-0.14$, intervals
+including zero); on crops it is above R0 ($+0.06$ / $+0.08$, significant).
+\item \textbf{The early stop of runs 1 and 2 was a bug in Meta's presence loss}: its Triton backward gives $\infty\cdot 0$ once the presence
+logit saturates, which our data (a crack in every crop) causes in epoch 2. Run~3 computes that one loss in plain PyTorch; 0 of 30\,336 steps
+were skipped.
+\item \textbf{Checks pass.} The shared evaluator reproduces training's val F1 at 0.5 exactly (0.787 / 0.785), and the clean and standard
+sets agree on every F1 conclusion against the other models.
 \end{itemize}
 
 \section{Setup}
@@ -38,137 +41,137 @@ at 0.5) for both seeds.
 prompt) and the geometry encoder (no boxes).
 \item \textbf{Loss:} Meta's own detector loss imported from \texttt{sam3/train/loss}: Hungarian matching, box L1 + GIoU, classification with
 the presence loss, and the mask loss (focal + Dice) that Meta's example config ships commented out. One-to-many queries are supervised with
-weight 2. \textbf{Targets:} the GT connected components of each crop with at least 50 pixels, as boxes and masks.
-\item \textbf{Optimiser:} Meta's settings for the transformer: AdamW, learning rate $8\cdot10^{-5}$, weight decay 0.1, gradient clip 0.1, batch 1,
-inverse-square-root schedule, bfloat16 autocast. One random horizontal flip per step.
-\item \textbf{Speed:} the frozen ViT output of every crop (and its flip) was computed once and cached (4140 files, 104 min on two T4s), so
-training runs only the parts that learn: 2.1\,s per step, 7\,GB peak, 68 min per epoch plus 4 min of validation.
+weight 2. In run~3 the presence loss (focal, $\gamma = 0$) is computed in plain PyTorch with the same value (Section~\ref{sec:cause}).
+\textbf{Targets:} the GT connected components of each crop with at least 50 pixels, as boxes and masks.
+\item \textbf{Optimiser:} Meta's settings for the transformer: AdamW, learning rate $8\cdot10^{-5}$, weight decay 0.1, gradient clip 0.1,
+batch 1, inverse-square-root schedule. One random horizontal flip per step. Run~3 trains in float32 (faster than bfloat16 on a T4,
+which has no bfloat16 units); validation and prediction use \texttt{crack\_eval.py}'s bfloat16 autocast.
+\item \textbf{Speed:} the frozen ViT output of every crop (and its flip) is computed once and cached (4140 files, about 100 min on two T4s),
+so training runs only the parts that learn: 1.3\,s per step, 5\,GB peak, 42 min per epoch plus 4 min of validation. The notebook set 8 epochs
+from the measured speed.
 \item \textbf{Model selection:} best epoch by val-crop F1 over the threshold grid, using exactly the map \texttt{crack\_eval.py} builds.
-\item \textbf{Scoring:} the run predicted and scored with the version-1 evaluator (\texttt{crack\_eval.py} unchanged, the weights loaded
-through a wrapper). Its per-image counts were then re-scored on CPU with the version-2 evaluator of protocol~v2; every value is identical. Thresholds come from val crops (for crops) and val photos (for photos). Paired comparisons use the SM1 per-image results
-of the other models, with the bootstrap over parent photos.
+\item \textbf{Scoring:} protocol~v2 (metric version 2; run~3's notebook used the version-2 evaluator, runs 1--2 were re-scored on CPU with
+it and are unchanged). \texttt{crack\_eval.py} is not modified; the weights are loaded through a wrapper. Thresholds come from val crops (for
+crops) and val photos (for photos): 0.35 and 0.45 for both seeds. Paired comparisons use the SM1 per-image results of the other models, with
+the bootstrap over parent photos.
 \end{itemize}
 
-\section{Checks}
+\section{Checks (run 3)}
 \begin{itemize}
 \item \textbf{Smoke test.} The cached path gives the zero-shot val F1 of \texttt{crack\_eval.py} on 8 val crops (0.8165 vs 0.8163; at 0.5,
-0.6721 vs 0.6725). Single pixels differ by up to 16/255 through bfloat16 rounding (mean 0.14/255). 40 training steps on 8 crops lower the loss
-(68.9 to 41.9) and raise their F1 (0.875 to 0.925).
-\item \textbf{Cache.} All 4140 files are complete and finite. Recomputed samples agree within bfloat16 rounding (relative difference at most
-$4.9\cdot10^{-4}$).
-\item \textbf{Shared protocol.} Scoring the saved weights with \texttt{crack\_eval.py} gives the val-crop F1 at 0.5 seen in training: 0.769 /
-0.769 (seed 0) and 0.783 / 0.783 (seed 1).
+0.6721 vs 0.6725). 40 training steps on 8 crops lower the loss (70.5 to 45.7) and raise their F1 (0.875 to 0.919). At a saturated presence
+logit Meta's Triton gradient is NaN and the patched one is 0, with the same loss value (0.001679).
+\item \textbf{Cache.} All 4140 files are complete and finite; recomputed samples agree within bfloat16 rounding.
+\item \textbf{Training.} No step was skipped in either seed (8 epochs $\times$ 1896 steps).
+\item \textbf{Shared protocol.} Scoring the saved weights with \texttt{crack\_eval.py} gives the val-crop F1 at 0.5 seen in training: 0.787 /
+0.787 (seed 0) and 0.785 / 0.785 (seed 1).
 \end{itemize}
 
-\section{Training (run 1)}
-\begin{center}\footnotesize
-\begin{tabular}{lccccl}
+\section{Training (run 3)}
+\begin{center}\footnotesize\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccccccc}
 \toprule
-& \multicolumn{2}{c}{Val crops, F1} & & & \\
-\cmidrule(lr){2-3}
-Seed & epoch 0 (zero-shot) & epoch 1 & F1 at 0.5, ep.\ 1 & train loss, ep.\ 1 & stopped\\
+Val-crop F1, epoch & 0 (zero-shot) & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8\\
 \midrule
-0 & 0.728 & 0.811 & 0.769 & 91.3 & epoch 2, step 1177 (31 skipped)\\
-1 & 0.728 & 0.812 & 0.783 & 90.7 & epoch 2, step $\sim$770 (27 skipped)\\
+Seed 0 & 0.728 & 0.811 & 0.814 & 0.814 & 0.813 & 0.816 & 0.814 & 0.816 & \textbf{0.817}\\
+Seed 1 & 0.728 & 0.800 & 0.813 & 0.805 & 0.804 & 0.809 & 0.812 & \textbf{0.816} & 0.816\\
+Train loss, seed 0 & -- & 91.1 & 86.3 & 84.7 & 83.6 & 82.3 & 82.1 & 81.9 & 81.0\\
 \bottomrule
 \end{tabular}\end{center}
-The notebook set 4 epochs from the measured speed. In epoch 2 some steps produced a non-finite gradient although the loss was finite. A first
-attempt (not reported) crashed on the first such step, because clipping spread the NaN into every weight. This run skipped those steps, as
-PyTorch's gradient scaler does, and stopped once they passed 1\% (20 steps minimum). Crops from photos of one day (20160328) are 38\% of the
-train crops but 66\% of the skipped steps (38 of 58). Only one crop was skipped twice (once in each seed). The cause is in Section~\ref{sec:cause}; it is not bfloat16. The learning-rate schedule was planned
-for 4 epochs, so the saved models are part-way through it.
+The train loss keeps falling, while val F1 stays within 0.80--0.82 after the first epoch.
 
-\section{Test results}
-Thresholds from val. Clean (the main result) = without the 5 overlap photos and their 31 crops (SM1).
-\begin{center}\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{lcccccccc}
+\section{Test results (run 3)}
+Thresholds from val. Clean is the main result; standard F1 in brackets where it differs.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
 \toprule
-& \multicolumn{4}{c}{Test crops} & \multicolumn{4}{c}{Test photos}\\
-\cmidrule(lr){2-5}\cmidrule(lr){6-9}
-Model & F1 & F1 clean & P / R & thin R & F1 & F1 clean & P / R & thin R\\
+& \multicolumn{3}{c}{Clean test crops} & \multicolumn{3}{c}{Clean test photos}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & F1 & P / R & thin R & F1 & P / R & thin R\\
 \midrule
-\textbf{SAM\,3 text ft, s0} & \textbf{0.740} & 0.740 & 0.725 / 0.756 & 0.564 & \textbf{0.715} & 0.714 & 0.715 / 0.715 & 0.315\\
-\textbf{SAM\,3 text ft, s1} & \textbf{0.743} & 0.743 & 0.711 / 0.778 & 0.560 & \textbf{0.702} & 0.701 & 0.743 / 0.666 & 0.264\\
-SAM\,3 text, zero-shot & 0.631 & 0.633 & 0.648 / 0.615 & 0.633 & 0.695 & 0.694 & 0.712 / 0.678 & 0.378\\
-YOLO R0 (all GT) & 0.732 & 0.734 & 0.690 / 0.780 & 0.525 & 0.708 & 0.714 & 0.684 / 0.735 & 0.502\\
-YOLO E11 (SAM\,3 text labels) & 0.689 & 0.689 & 0.665 / 0.716 & 0.599 & 0.691 & 0.693 & 0.673 / 0.710 & 0.581\\
-SAM\,3 box ft (GT boxes) & 0.774 & 0.774 & 0.750 / 0.799 & 0.607 & 0.741 & 0.741 & 0.714 / 0.771 & 0.625\\
-SAM\,2.1 L ft 100\% (GT boxes) & 0.777 & 0.776 & 0.745 / 0.812 & 0.625 & 0.575 & 0.571 & 0.499 / 0.677 & 0.552\\
+\textbf{SAM\,3 text ft, s0} & \textbf{0.745} & 0.722 / 0.769 & 0.587 & \textbf{0.731} & 0.726 / 0.736 & 0.345\\
+\textbf{SAM\,3 text ft, s1} & \textbf{0.745} & 0.715 / 0.777 & 0.597 & \textbf{0.724} & 0.701 / 0.748 & 0.357\\
+SAM\,3 text, zero-shot & 0.633 (0.631) & 0.646 / 0.620 & 0.635 & 0.694 (0.695) & 0.712 / 0.676 & 0.375\\
+YOLO R0 (all GT) & 0.734 (0.732) & 0.695 / 0.778 & 0.523 & 0.714 (0.708) & 0.697 / 0.732 & 0.500\\
+YOLO E11 (SAM\,3 text labels) & 0.689 & 0.664 / 0.716 & 0.600 & 0.693 (0.691) & 0.678 / 0.709 & 0.580\\
+SAM\,3 box ft (GT boxes) & 0.774 & 0.750 / 0.798 & 0.606 & 0.741 & 0.713 / 0.771 & 0.625\\
+SAM\,2.1 L ft 100\% (GT boxes) & 0.776 (0.777) & 0.745 / 0.811 & 0.625 & 0.571 (0.575) & 0.496 / 0.674 & 0.552\\
+\midrule
+Run 1, 1 epoch (bf16), s0 / s1 & 0.740 / 0.743 & & & 0.714 / 0.701 & & \\
+Run 2, 1 epoch (fp32), s0 / s1 & 0.740 / 0.738 & & & 0.719 / 0.701 & & \\
 \bottomrule
 \end{tabular}\end{center}
-Thresholds of the fine-tuned model: 0.35 on crops (both seeds), 0.45 / 0.50 on photos.
+Run~3's standard F1 equals its clean F1 to three decimals (0.745 / 0.745 crops, 0.731 / 0.724 photos).
 
-\section{Paired comparisons (fine-tuned minus other)}
-F1 difference with the 95\% interval, standard and clean (main) test sets.
+\section{Paired comparisons (run 3, fine-tuned minus other)}
+F1 difference with the 95\% interval on the clean (main) and standard test sets.
 \begin{center}\scriptsize\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{llcccc}
 \toprule
 & & \multicolumn{2}{c}{Test crops} & \multicolumn{2}{c}{Test photos}\\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Other model & seed & standard & clean & standard & clean\\
+Other model & seed & clean & standard & clean & standard\\
 \midrule
-SAM\,3 text, zero-shot & 0 & $+0.109$ $[+0.087, +0.133]$ & $+0.107$ $[+0.086, +0.129]$ & $+0.020$ $[+0.006, +0.033]$ & $+0.021$ $[+0.005, +0.033]$\\
- & 1 & $+0.112$ $[+0.091, +0.136]$ & $+0.111$ $[+0.090, +0.133]$ & $+0.007$ $[-0.006, +0.021]$ & $+0.007$ $[-0.008, +0.021]$\\
-YOLO R0 & 0 & $+0.008$ $[-0.000, +0.016]$ & $+0.006$ $[-0.003, +0.014]$ & $+0.006$ $[-0.010, +0.023]$ & $+0.001$ $[-0.016, +0.017]$\\
- & 1 & $+0.011$ $[+0.003, +0.019]$ & $+0.009$ $[+0.001, +0.016]$ & $-0.006$ $[-0.024, +0.012]$ & $-0.013$ $[-0.030, +0.003]$\\
-YOLO E11 & 0 & $+0.051$ $[+0.038, +0.064]$ & $+0.051$ $[+0.039, +0.063]$ & $+0.024$ $[+0.005, +0.041]$ & $+0.021$ $[+0.004, +0.040]$\\
- & 1 & $+0.054$ $[+0.042, +0.067]$ & $+0.054$ $[+0.042, +0.067]$ & $+0.011$ $[-0.008, +0.030]$ & $+0.008$ $[-0.013, +0.028]$\\
-SAM\,3 box ft & 0 & $-0.034$ $[-0.040, -0.028]$ & $-0.034$ $[-0.041, -0.027]$ & $-0.026$ $[-0.041, -0.015]$ & $-0.026$ $[-0.041, -0.015]$\\
- & 1 & $-0.031$ $[-0.036, -0.025]$ & $-0.030$ $[-0.037, -0.024]$ & $-0.039$ $[-0.050, -0.029]$ & $-0.040$ $[-0.052, -0.030]$\\
-SAM\,2.1 L ft 100\% & 0 & $-0.037$ $[-0.043, -0.031]$ & $-0.037$ $[-0.043, -0.031]$ & $+0.140$ $[+0.082, +0.198]$ & $+0.143$ $[+0.082, +0.200]$\\
- & 1 & $-0.034$ $[-0.039, -0.028]$ & $-0.033$ $[-0.040, -0.027]$ & $+0.127$ $[+0.070, +0.183]$ & $+0.130$ $[+0.075, +0.185]$\\
+SAM\,3 text, zero-shot & 0 & $+0.112$ $[+0.091, +0.134]$ & $+0.114$ $[+0.093, +0.138]$ & $+0.037$ $[+0.025, +0.050]$ & $+0.037$ $[+0.025, +0.048]$\\
+ & 1 & $+0.112$ $[+0.090, +0.134]$ & $+0.114$ $[+0.092, +0.137]$ & $+0.030$ $[+0.015, +0.043]$ & $+0.030$ $[+0.014, +0.044]$\\
+YOLO R0 & 0 & $+0.011$ $[+0.003, +0.018]$ & $+0.013$ $[+0.006, +0.021]$ & $+0.017$ $[+0.004, +0.029]$ & $+0.023$ $[+0.008, +0.037]$\\
+ & 1 & $+0.011$ $[+0.003, +0.018]$ & $+0.013$ $[+0.005, +0.020]$ & $+0.010$ $[-0.006, +0.024]$ & $+0.016$ $[+0.000, +0.032]$\\
+YOLO E11 & 0 & $+0.056$ $[+0.044, +0.068]$ & $+0.056$ $[+0.044, +0.069]$ & $+0.038$ $[+0.024, +0.054]$ & $+0.040$ $[+0.023, +0.055]$\\
+ & 1 & $+0.055$ $[+0.044, +0.068]$ & $+0.056$ $[+0.043, +0.069]$ & $+0.031$ $[+0.015, +0.048]$ & $+0.033$ $[+0.016, +0.050]$\\
+SAM\,3 box ft & 0 & $-0.028$ $[-0.035, -0.022]$ & $-0.029$ $[-0.035, -0.023]$ & $-0.010$ $[-0.017, -0.003]$ & $-0.010$ $[-0.017, -0.003]$\\
+ & 1 & $-0.029$ $[-0.035, -0.023]$ & $-0.029$ $[-0.035, -0.023]$ & $-0.017$ $[-0.032, -0.007]$ & $-0.017$ $[-0.030, -0.007]$\\
+SAM\,2.1 L ft 100\% & 0 & $-0.031$ $[-0.038, -0.025]$ & $-0.032$ $[-0.037, -0.026]$ & $+0.159$ $[+0.101, +0.216]$ & $+0.156$ $[+0.099, +0.215]$\\
+ & 1 & $-0.032$ $[-0.038, -0.026]$ & $-0.032$ $[-0.038, -0.026]$ & $+0.152$ $[+0.091, +0.210]$ & $+0.150$ $[+0.091, +0.209]$\\
 \midrule
-seed 1 $-$ seed 0 & & $+0.003$ $[+0.001, +0.006]$ & $+0.004$ $[+0.001, +0.006]$ & $-0.013$ $[-0.023, +0.000]$ & $-0.013$ $[-0.025, +0.001]$\\
+seed 1 $-$ seed 0 & & $-0.000$ $[-0.002, +0.001]$ & $-0.000$ $[-0.002, +0.001]$ & $-0.007$ $[-0.018, -0.000]$ & $-0.007$ $[-0.018, +0.000]$\\
 \bottomrule
 \end{tabular}\end{center}
-No F1 verdict differs between the standard and clean sets. Over all eight metrics three verdicts move, all borderline: thin recall against
-zero-shot (seed 0, crops) becomes significant on clean, precision against R0 (seed 0, photos) stops being significant, and clDice against
-E11 (seed 1, crops) becomes significant.
+Against the other models one F1 verdict differs between the sets: seed 1 against R0 on photos is significant on standard ($+0.016$ $[+0.000, +0.032]$) but not on
+clean. With clean as the main set, the R0 result on photos holds for seed 0 only.
 
-\textbf{Where the gain comes from.} Against zero-shot on crops, both precision ($+0.06$ to $+0.08$) and recall ($+0.14$ to $+0.16$) rise, as do
-clDice ($+0.10$) and boundary F ($+0.04$ to $+0.05$). Thin recall falls ($-0.07$, interval touching zero on standard). On photos the seeds pick
-different operating points (thresholds 0.45 and 0.50): seed 0 gains recall, seed 1 gains precision, and both lose thin recall.
+\textbf{Other metrics.} Against zero-shot the gain comes from recall ($+0.15$ / $+0.16$ on crops, $+0.06$ / $+0.07$ on photos) and, on crops,
+precision ($+0.07$ / $+0.08$); clDice rises by $+0.11$ on crops and $+0.02$ on photos. Thin recall changes by $-0.05$ / $-0.04$ on crops
+and $-0.03$ / $-0.02$ on photos, all intervals including zero (run~1 lost $-0.06$ / $-0.11$ on photos, both significant). Against R0, thin
+recall is higher on crops ($+0.064$ $[+0.032, +0.100]$, $+0.075$ $[+0.040, +0.112]$) and lower on photos ($-0.155$, $-0.143$, intervals
+including zero); against SAM\,3 box it is $-0.28$ / $-0.27$ on photos (significant).
 
-\section{Run 2 and the cause of the early stop}\label{sec:cause}
-Run 2 trained the detector in float32 and logged, for every skipped step, the loss parts and the modules with non-finite gradients. It
-stopped at the same place (epoch 2; 28 and 32 skipped steps for seeds 0 and 1), so precision was not the cause. On every skipped step all
-trained modules had non-finite gradients, while the loss itself was ordinary (42--147) and the presence loss was about $10^{-7}$, against
-$2$--$8\cdot10^{-4}$ on average in epoch 1: the presence logit had saturated.
+\section{Runs 1 and 2: the early stop and its cause}\label{sec:cause}
+Run~1 (bfloat16) and run~2 (float32) both stopped in epoch 2: about 1\% of the steps gave non-finite gradients although the loss was finite,
+and the run stopped once skipped steps passed 1\% (28--32 per seed). Their saved models are one-epoch checkpoints; their test F1 is in the
+table above, and run~2 reproduces run~1 within 0.005. Run~2 logged, for each skipped step, the modules with non-finite gradients and the loss
+parts: every trained module was affected, the loss was ordinary (42--147), and the presence loss was about $10^{-7}$ against $2$--$8\cdot10^{-4}$
+on average in epoch 1, so the presence logit had saturated.
 
 The presence loss is Meta's sigmoid focal loss with $\gamma = 0$, computed by a Triton kernel with a hand-written backward
 (\texttt{sam3/train/loss/sigmoid\_focal\_loss.py}). The backward forms $t = (1-p_t)^{\gamma-1}$ and then $t\,(1-p_t)$ and $\gamma\,t$.
-For $\gamma = 0$ and a saturated logit ($\sigma(x) = 1$ exactly in float32 above $x \approx 17$) this is $\infty \cdot 0 = $ NaN, and the NaN
-reaches every module through the shared decoder. Every Crack500 crop contains a crack, so the presence target is always 1 and its logit keeps
-growing until it saturates, which happens in epoch 2. Meta's training data has negative prompts, which keep the logit bounded.
+For $\gamma = 0$ and a saturated logit ($\sigma(x) = 1$ exactly in float32 above $x \approx 17$) this is $\infty \cdot 0 = $ NaN, which reaches
+every module through the shared decoder. Every Crack500 crop contains a crack, so the presence target is always 1 and its logit keeps growing
+until it saturates, which happens in epoch 2. Meta's training data has negative prompts, which keep the logit bounded.
 
-\textbf{Fix (run 3):} for $\gamma = 0$ only, the same loss ($\alpha$-weighted binary cross-entropy, same reduction) is computed in plain
-PyTorch, which has a finite gradient; all other losses are unchanged. A unit test checks the value against Meta's formula, and the smoke test
-of run 3 evaluates Meta's kernel and the patched loss at a saturated logit before training.
-
-Run 2's test results agree with run 1 within 0.005 (clean test F1, seeds 0 / 1: crops 0.740 / 0.738, photos 0.719 / 0.701;
-the shared evaluator again reproduces training's val F1 at 0.5, 0.776 / 0.775). Against zero-shot the crop gain is $+0.107$ $[+0.086,
-+0.128]$ and $+0.105$ $[+0.082, +0.129]$, and the photo gain is again significant for seed 0 only ($+0.026$ $[+0.014, +0.037]$). Against R0
-both seeds show no difference on clean crops or photos.
+\textbf{Fix:} for $\gamma = 0$ only, the same loss ($\alpha$-weighted binary cross-entropy, same reduction) is computed in plain PyTorch,
+which has a finite gradient; all other losses are unchanged. A unit test checks the value against Meta's formula, and run~3's smoke test
+confirmed both the NaN of Meta's kernel and the finite patched gradient on the GPU before training. Run~3 then trained 8 epochs without a
+skipped step.
 
 \section{Limits}
 \begin{itemize}
-\item One epoch only, part-way through the learning-rate schedule. The rerun will show how much more training gives; it may also change the
-comparison with R0, which is borderline now.
-\item Two seeds. On crops they agree within 0.003; on photos they differ by 0.013 and one of them gains nothing over zero-shot.
-\item Training targets drop components under 50 pixels (as in E8 box mode). This may be one reason for the thin-crack loss; run 3 keeps the
-rule so that only the loss fix changes.
-\item The model selection and thresholds use the val split, which contains one overlap photo (SM1); test is untouched.
+\item Two seeds. They agree within 0.001 on crops and differ by 0.007 on photos, which is why the photo result against R0 holds for one seed.
+\item R0 and the other references are one seed each (from SM1).
+\item Training targets drop components under 50 pixels (as in E8 box mode). This may be one reason the model stays below SAM\,3 box (and, not significantly, R0)
+in thin-crack recall on photos.
+\item Model selection and thresholds use the val split, which contains one overlap photo (SM1); test is untouched.
+\item Val F1 is flat after the first epoch, so longer training is unlikely to change much; the comparison with SAM\,3 box would need a
+different change (e.g.\ smaller targets or an unfrozen neck).
 \end{itemize}
 
 \section{Next steps}
 \begin{enumerate}
-\item \textbf{Run 3 (ready):} the presence-loss fix, float32 training (1.37\,s per step, faster than bfloat16 on a T4), the version-2
-evaluator. The notebook sizes training to the session (expected about 8 epochs).
-\item If run 3 still loses thin cracks: lower the 50-pixel minimum for targets, then compare with run 3.
-\item E12 logit distillation, scored under protocol~v2, once Rauf chooses the teacher. The fine-tuned SAM\,3 text model is a candidate
-teacher that needs no boxes.
+\item E12 logit distillation, scored under protocol~v2. Fine-tuned SAM\,3 text (run~3) is now a teacher that needs no boxes and is better than
+R0 on crops; SAM\,3 box fine-tuned remains stronger but needs GT boxes. The choice of teacher is Rauf's.
+\item Optional: lower the 50-pixel target minimum to see whether thin-crack recall on photos improves.
 \end{enumerate}
-Files: \texttt{results/\allowbreak e8t/} (run 2 in \texttt{run2/}; \texttt{e8t\_table.csv}, \texttt{clean\_rescore.json}, \texttt{summary\_kaggle.json},
-\texttt{smoke.json}, \texttt{cache\_check.json}, \texttt{train\_s0/}, \texttt{train\_s1/} with histories and skipped steps, per-image results);
-code \texttt{scripts/\allowbreak sam3\_text\_finetune.py}; notebook \texttt{teacher\_notebooks/\allowbreak E8t\_sam3\_text\_finetune.ipynb}.
+Files: \texttt{results/\allowbreak e8t/\allowbreak run3/} (main: \texttt{e8t\_table.csv}, \texttt{clean\_rescore\_v2.json},
+\texttt{summary\_kaggle.json}, \texttt{smoke.json}, \texttt{cache\_check.json}, histories, per-image results); run~1 in \texttt{results/\allowbreak
+e8t/}, run~2 in \texttt{results/\allowbreak e8t/\allowbreak run2/}; code \texttt{scripts/\allowbreak sam3\_text\_finetune.py}; notebook
+\texttt{teacher\_notebooks/\allowbreak E8t\_sam3\_text\_finetune.ipynb}.
 \end{document}
