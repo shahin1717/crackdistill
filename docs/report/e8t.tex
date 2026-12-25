@@ -30,8 +30,8 @@ including zero); on crops it is above R0 ($+0.06$ / $+0.08$, significant).
 \item \textbf{The early stop of runs 1 and 2 was a bug in Meta's presence loss}: its Triton backward gives $\infty\cdot 0$ once the presence
 logit saturates, which our data (a crack in every crop) causes in epoch 2. Run~3 computes that one loss in plain PyTorch; 0 of 30\,336 steps
 were skipped.
-\item \textbf{Checks pass.} The shared evaluator reproduces training's val F1 at 0.5 exactly (0.787 / 0.785), and the clean and standard
-sets agree on every F1 conclusion against the other models.
+\item \textbf{Checks pass.} The shared evaluator reproduces training's val F1 at 0.5 exactly (0.787 / 0.785). The clean and standard
+sets agree on all F1 conclusions except seed 1 versus R0 on photos, which is significant only on the standard set.
 \end{itemize}
 
 \section{Setup}
